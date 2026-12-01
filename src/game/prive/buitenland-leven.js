@@ -62,7 +62,9 @@ export const BUITENLAND_ACTIES = {
   stad:{n:'De stad ontdekken met teamgenoten', s:'Taal +2 · heimwee −5 · band met een teamgenoot +5'},
 };
 export const lesPrijs = () => clamp(Math.round(Math.max(150, S.sp.salaris * .01) / 10) * 10, 150, 2000);
-export const vluchtPrijs = () => ({Mexico:1100, 'Verenigde Staten':900, Engeland:400, 'België':150, Duitsland:300, Frankrijk:350, Spanje:600, 'Italië':550, Portugal:700, Turkije:450, 'Tsjechië':300, Griekenland:450, Polen:300, Denemarken:250, Noorwegen:400, Zwitserland:350})[thuisLand()] ?? 500;
+// Een vlucht (heen en terug) tussen dat land en thuis
+export const VLUCHT = {Mexico:1100, 'Verenigde Staten':900, Engeland:400, 'België':150, Duitsland:300, Frankrijk:350, Spanje:600, 'Italië':550, Portugal:700, Turkije:450, 'Tsjechië':300, Griekenland:450, Polen:300, Denemarken:250, Noorwegen:400, Zwitserland:350};
+export const vluchtPrijs = () => VLUCHT[thuisLand()] ?? 500;
 export const kanBuitenlandActie = () => inBuitenland() && S.week && !S.week.buitenlandActie && !S.sp.clubloos;
 export function doeBuitenlandActie(id){
   const sp = S.sp, w = S.week; if (!kanBuitenlandActie()) return;

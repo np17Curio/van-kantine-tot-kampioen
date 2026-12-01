@@ -17,8 +17,13 @@ const cijferPunten = c => (c - 6.5) * 8;
 function spreiding(sleutel){ let h = 2166136261; for (let i = 0; i < sleutel.length; i++){ h ^= sleutel.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000 * 2 - 1; }
 
 // Waarom je (niet) mee mag doen
+// Pas tijdens het seizoen bij je club gekomen (een overstap of huur in de winter: S.ss.delen)? Dan tellen alleen je wedstrijden
+// bij deze club, en moet dat het grootste deel van het seizoen zijn: wie maar een half jaar bij een club speelt, wordt geen Speler van het Seizoen
+export const HIER_DEEL = .7;
+export const wedHier = () => { const d = S.ss && S.ss.delen; return d && d.length ? (S.ss.wed || 0) - (d[d.length - 1].wed || 0) : null; };
 export function magMeedoen(wed, basis, gem){
-  const MIN_WED = minWedSeizoen(), MIN_BASIS = minBasisSeizoen(club().t);
+  const MIN_WED = minWedSeizoen(), MIN_BASIS = minBasisSeizoen(club().t), hier = wedHier();
+  if (hier !== null && hier < Math.round((rondesVan(club().t) || AANTAL_RONDES) * HIER_DEEL)) return `Je kwam pas tijdens het seizoen bij ${club().n}. Alleen wie (bijna) het hele seizoen bij één club speelde, kan Speler van het Seizoen worden.`;
   if (wed < MIN_WED) return `Je speelde maar ${wed} wedstrijden (minstens ${MIN_WED} nodig).`;
   if (basis < MIN_BASIS) return `Je stond maar ${basis} keer in de basis (minstens ${MIN_BASIS} nodig).`;
   if (gem === null || gem < MIN_CIJFER) return `Je gemiddelde cijfer was te laag (minstens ${MIN_CIJFER.toFixed(1).replace('.', ',')} nodig).`;

@@ -909,4 +909,15 @@ export const EN_EXTRA = {
   // ---- Interlands ----
   "Alleen oefeninterlands (officieel vanaf klasse *)":"Friendlies only (official from rating *)",
   "De bondscoach van * kiest voor een eindtoernooi alleen spelers van het hoogste niveau. Met jouw klasse word je nog niet meegenomen naar *.":"The * national coach only picks top-level players for a tournament. With your rating you're not taken to * yet.",
+  // ---- Vriend in het buitenland ----
+  "Hem opzoeken in *":"Visit him in *",
+  "Haar opzoeken in *":"Visit her in *",
+  "Online samen gamen":"Gaming together online",
+  "fitheid −# (de reis)":"fitness −# (the trip)",
+  "Je vliegt op je vrije dag naar * om * op te zoeken (*). Hij laat je zijn stad zien en jullie eten in zijn favoriete restaurant. Net als vroeger, maar dan ver weg.":"On your day off you fly to * to visit * (*). He shows you his city and you eat at his favourite restaurant. Just like old times, only far away.",
+  "Je vliegt op je vrije dag naar * om * op te zoeken (*). Zij laat je haar stad zien en jullie eten in haar favoriete restaurant. Net als vroeger, maar dan ver weg.":"On your day off you fly to * to visit * (*). She shows you her city and you eat at her favourite restaurant. Just like old times, only far away.",
+  "Jullie gamen online tot middernacht, met een headset op en een paar uur tijdsverschil. * wint, zoals altijd. Hij zegt het, zoals altijd.":"You game online until midnight, headsets on and a few hours of time difference. * wins, as always. He says so, as always.",
+  "Jullie gamen online tot middernacht, met een headset op en een paar uur tijdsverschil. * wint, zoals altijd. Zij zegt het, zoals altijd.":"You game online until midnight, headsets on and a few hours of time difference. * wins, as always. She says so, as always.",
+  // ---- Speler van het Seizoen ----
+  "Je kwam pas tijdens het seizoen bij *. Alleen wie (bijna) het hele seizoen bij één club speelde, kan Speler van het Seizoen worden.":"You only joined * during the season. Only players who spent (almost) the whole season at one club can be Player of the Season.",
 };

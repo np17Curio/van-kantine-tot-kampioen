@@ -9,6 +9,7 @@ import { BEKERS } from '../competitie/beker.js';
 import { herschik } from '../transfers/markt.js';
 import { krantMelding } from '../media/roddel.js';
 import { social } from '../prive/social.js';
+import { VLUCHT } from '../prive/buitenland-leven.js';
 import { modFans, rivaal as derbyVan } from '../wedstrijd/fans-pers.js';
 import { PERS, karakter } from './persoonlijkheid.js';
 import { groeiSeizoen, plaats as plaatsRivaal, degradeerHoofdRivaal, alleRivalen, rivaalSpeler } from './rivaal.js';
@@ -483,12 +484,18 @@ export function vriendNa(i){
 export const VRIEND_ACTIES = {
   bellen: {n:'Appen en bellen', s:'band +3'},
   trainen:{n:'Samen extra trainen', s:'band +6 · fitheid −6 · kans op groei', zelfde:true},
-  chillen:{n:'Samen gamen of chillen', s:'band +5 · moraal +3 · fitheid −2'},
-  eten:   {n:'Samen uit eten · €80', s:'band +8', prijs:80},
+  // (speelt hij in een ander land, dan game je online, en uit eten wordt hem opzoeken: een vlucht plus het etentje)
+  chillen:{get n(){ return vriendVer() ? 'Online samen gamen' : 'Samen gamen of chillen'; }, s:'band +5 · moraal +3 · fitheid −2'},
+  eten:   {get n(){ return vriendVer() ? `${vr.Hem} opzoeken in ${vriendLand()} · €${this.prijs}` : 'Samen uit eten · €80'; }, get s(){ return vriendVer() ? 'band +12 · moraal +3 · fitheid −3 (de reis)' : 'band +8'; },
+    get prijs(){ return vriendVer() ? reisPrijs() + 80 : 80; }},
   advies: {n:'Om advies vragen', s:'band +4 · focus +3'},
   overhalen:{get n(){ return `Vragen of ${vr.hij} bij jouw club komt`; }, get s(){ return `${vr.hij} beslist zelf`; }, komen:true},
   afstand:{n:'Afstand nemen', s:'band −10 · jullie groeien uit elkaar'},
 };
+// Wonen jullie in een ander land? (hij speelt in het buitenland, of jij)
+export const vriendVer = () => vriendLand() !== thuisLand();
+// Een vlucht naar hem toe: de duurste van zijn land en het jouwe (gezien vanuit je thuisland)
+const reisPrijs = () => Math.max(VLUCHT[vriendLand()] ?? 500, VLUCHT[thuisLand()] ?? 0);
 export const kanVriendActie = id => { const sp = S.sp, a = VRIEND_ACTIES[id]; return vriendActief() && S.week && !S.week.vriend && !sp.clubloos && (!a.zelfde || bijJou()) && (!a.komen || kanVragen()) && (!a.prijs || sp.geld >= a.prijs); };
 export function vriendActie(id){
   if (!kanVriendActie(id)) return;
@@ -496,8 +503,10 @@ export function vriendActie(id){
   if (id === 'bellen'){ zetBand(3); t = pick([`Je belt een uur met ${vn}. Over voetbal, over ${vp.jongens}, over vroeger.`, `${vn} stuurt een filmpje van ${vr.zijn} mislukte rabona. Jullie appen de hele avond.`]); }
   else if (id === 'trainen'){ zetBand(6); mod('fit', -6); const groei = rnd() < .3 * weekFactor() + .05; if (groei){ const k = pick(['afw', 'pas', 'drib', 'verd', 'cond']); sp.a[k] = Math.min(99, sp.a[k] + 1); if (rnd() < .4) vriendGroei(1); }
     t = `Na de training blijven ${vn} en jij nog een uur op het veld.${groei ? ' Je wordt er echt beter van.' : ' Lekker gewerkt.'}`; }
-  else if (id === 'chillen'){ zetBand(5); mod('moraal', 3); mod('fit', -2); t = `Jullie gamen tot middernacht. ${vn} wint, zoals altijd. ${vr.Hij} zegt het, zoals altijd.`; }
-  else if (id === 'eten'){ sp.geld -= VRIEND_ACTIES.eten.prijs; zetBand(8); t = `Samen uit eten. ${vn} vertelt over ${vr.zijn} familie, jij over je dromen. Net als vroeger.`; }
+  else if (id === 'chillen'){ zetBand(5); mod('moraal', 3); mod('fit', -2); t = vriendVer() ? `Jullie gamen online tot middernacht, met een headset op en een paar uur tijdsverschil. ${vn} wint, zoals altijd. ${vr.Hij} zegt het, zoals altijd.` : `Jullie gamen tot middernacht. ${vn} wint, zoals altijd. ${vr.Hij} zegt het, zoals altijd.`; }
+  else if (id === 'eten'){ const prijs = VRIEND_ACTIES.eten.prijs; sp.geld -= prijs;
+    if (vriendVer()){ zetBand(12); mod('moraal', 3); mod('fit', -3); t = `Je vliegt op je vrije dag naar ${vriendLand()} om ${vn} op te zoeken (€${prijs}). ${vr.Hij} laat je ${vr.zijn} stad zien en jullie eten in ${vr.zijn} favoriete restaurant. Net als vroeger, maar dan ver weg.`; }
+    else { zetBand(8); t = `Samen uit eten. ${vn} vertelt over ${vr.zijn} familie, jij over je dromen. Net als vroeger.`; } }
   else if (id === 'advies'){ zetBand(4); mod('focus', 3); t = `Je vraagt ${vn} wat ${vr.hij} van je laatste wedstrijden vond. ${vr.Hij} is eerlijk, en ${vr.hij} heeft gelijk.`; }
   else if (id === 'overhalen') t = vraagOverkomen();
   else if (id === 'afstand'){ zetBand(-10); t = `Je reageert niet meer op de berichtjes van ${vn}. ${vr.Hij} merkt het wel.`; }
