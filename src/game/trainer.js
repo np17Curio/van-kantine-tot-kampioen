@@ -17,7 +17,7 @@ import { dramaAuto, dramaNaWedstrijd, fans, maakDrama } from './trainer/drama.js
 import { fansNaWedstrijd, fansWeek, maakPersVoor } from './trainer/pers.js';
 import { trainerPriveWeek, trainerSalaris } from './trainer/prive.js';
 import { verhuurBijVertrek, verhuurSeizoenEinde, verhuurVensterOpen } from './trainer/verhuur.js';
-import { BUDGET, maakMarkt } from './trainer/transfers.js';
+import { BUDGET, deadlineDay, maakMarkt, marktWeek, vensterTot } from './trainer/transfers.js';
 import { assistentKost, coach, heeftDiploma, pasAdviesToe, heeftStaf, magLeague, maakO23Sel, nieuweO23Tab, o23Groei, o23NieuwSeizoen, o23Ronde, o23Stand, stafKosten, trainerNiveau } from './trainer/loopbaan.js';
 import { gewogen } from './competitie/spelers.js';
 import { animPush, reeksStrafschoppen } from '../render/pitch.js';
@@ -111,10 +111,23 @@ export function startTrainer(){
 }
 // Een transfervenster openen: de markt voor jou, en de andere clubs kopen en verkopen ook
 function openVenster(soort){
-  const T0 = S.trainer; T0.venster = soort; T0.bod = null; T0.gekochtVenster = 0; T0.versterkingGevraagd = false; T0.vensterBudget = T0.budget;
+  const T0 = S.trainer; T0.venster = soort; T0.vensterTot = vensterTot(soort, WINTER); T0.marktNieuws = []; T0.marktWeek = `${S.jaar}|${S.ronde}`; T0.bod = null;
+  if (soort === 'winter') T0.vensterRonde = `${S.jaar}|winter`; T0.gekochtVenster = 0; T0.versterkingGevraagd = false; T0.vensterBudget = T0.budget;
   clubTransfers(soort, {zonderMijn:true});
   maakMarkt();
   verhuurVensterOpen(); // (verhuur.js: huurlingen tot de winterstop komen terug, clubs bieden op je leenlijst)
+}
+// Elke week: is het venster voorbij, dan gaat het dicht (met een bericht); anders komen er spelers bij of gaan er weg
+function vensterWeek(){
+  const T0 = S.trainer; if (!T0.venster) return;
+  if (T0.vensterTot == null || S.ronde >= T0.vensterTot){
+    const n = T0.gekochtVenster || 0;
+    T0.venster = null; T0.markt = null; T0.bod = null; T0.bodQ = []; T0.marktNieuws = null;
+    krantMelding('Het transfervenster is dicht', n ? `${CLUBS[T0.club].n} haalde deze transferperiode ${n === 1 ? 'één nieuwe speler' : `${n} nieuwe spelers`}. Met deze selectie moet het nu gebeuren.` : `${CLUBS[T0.club].n} deed deze transferperiode geen aankopen. Met deze selectie moet het nu gebeuren.`, KRANTEN[CLUBS[T0.club].t]);
+    return;
+  }
+  const nieuws = marktWeek(); T0.marktNieuws = nieuws;
+  if (deadlineDay()) krantMelding('Deadline day!', `De laatste week van de transferperiode. Clubs zoeken nog snel versterking en bieden spelers met korting aan. Slaat ${CLUBS[T0.club].n} nog toe?`, KRANTEN[CLUBS[T0.club].t]);
 }
 // Begin van een seizoen bij een club (of halverwege, na een ontslag elders): budget, eisen, opstelling en transfervenster
 export function seizoenStart(){
@@ -132,7 +145,8 @@ export function seizoenStart(){
   for (const x of mijnSel()){ x.bT = 0; if (x.fit === undefined) x.fit = 100; }
   T0.opstelling = null; opst(); vulAan();
   maakEisen(halverwege);
-  if (S.ronde === 0) openVenster('zomer'); else if (S.ronde === WINTER) openVenster('winter'); else T0.venster = null;
+  // (ook wie halverwege begint, kan nog kopen als het venster nog open is)
+  if (S.ronde < vensterTot('zomer')) openVenster('zomer'); else if (S.ronde >= WINTER && S.ronde < vensterTot('winter', WINTER)) openVenster('winter'); else T0.venster = null;
   maakPersVoor(volgendeWedstrijd());
 }
 // Oude opslag: wat er nog niet is, aanvullen
@@ -209,7 +223,7 @@ function bereid(){
   S.krantWacht = []; S.M = null;
   zorgVoorTrainer(); dramaAuto();
   const T0 = S.trainer, c = CLUBS[T0.club], W = volgendeWedstrijd(), opp = CLUBS[W.opp], tk = T0.tactiek, tr = T0.training, bs = T0.bespreking, E = T0.persEffect;
-  T0.venster = null; T0.markt = null; T0.bod = null; // het transfervenster gaat dicht
+  T0.bod = null; // (een bod waar je niet op reageerde, vervalt; het transfervenster blijft een paar weken open)
   const advies = T0.assistent && T0.assistent.auto ? pasAdviesToe() : null; // de assistent zet de opstelling klaar
   const trainingTekst = doeTraining(T0), vervangen = vulAan(), finale = W.beker && W.beker.ronde === 'Finale';
   // de O23: de beste fitte elf (met groei en doorstromers) als basis, net als bij het eerste elftal telt vermoeidheid als verschil
@@ -489,7 +503,8 @@ function trainerVolgende(){
     if (S.ronde === WINTER || fixture(S.ronde)) break;
     speelRonde(S.ronde, 0, 0, null); S.ronde++; // speelvrij voor jouw league (de andere league speelt wel)
   }
-  if (S.ronde === WINTER && T0.vensterRonde !== `${S.jaar}|${S.ronde}` && !(T0.bekerQ || []).length){ T0.vensterRonde = `${S.jaar}|${S.ronde}`; openVenster('winter'); } // de winterstop
+  vensterWeek(); // het transfervenster: dicht na een paar weken, en zolang het open is leeft de markt
+  if (S.ronde >= WINTER && S.ronde < vensterTot('winter', WINTER) && T0.vensterRonde !== `${S.jaar}|winter` && !T0.venster && !(T0.bekerQ || []).length){ T0.vensterRonde = `${S.jaar}|winter`; openVenster('winter'); } // de winterstop
   S.fase = 'trainer';
   fansWeek(); maakDrama(); maakPersVoor(volgendeWedstrijd());
   trainerPriveWeek(); // je privéleven (kan een gebeurtenis openen; daarna terug naar de trainer)

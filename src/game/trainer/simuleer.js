@@ -8,6 +8,7 @@ import { dramaAuto, dramaKeuze } from './drama.js';
 import { rivaalClub } from './pers.js';
 import { geldig, vulAan } from './ploeg.js';
 import { o23Stand } from './loopbaan.js';
+import { deadlineDay, vensterSleutel } from './transfers.js';
 
 /* ===================== Trainer: belangrijke wedstrijden en een seizoen simuleren ===================== */
 
@@ -81,6 +82,7 @@ export function simuleerTrainer(modus = 'moment'){
   const c = CLUBS[T0.club], tabel = () => T0.o23 ? o23Stand() : stand(c.t);
   const V = {modus, jaar:S.jaar, wed:[], krant:[], aangevuld:0, plekVoor:tabel().indexOf(T0.club) + 1, ptVoor:T0.o23 ? null : (S.tab[T0.club] || {}).pt || 0, rondeVoor:S.ronde, reden:null, uitleg:''};
   const stop = (reden, uitleg) => { V.reden = reden; V.uitleg = uitleg; return true; };
+  if (T0.venster) T0.simVenster = simVensterSleutel(); // (het venster dat je nu al ziet, hoeft het simuleren niet te stoppen)
   let eerste = true, vorige = null;
   for (let n = 0; n < MAX_STAPPEN; n++){
     // ergens anders beland (een gebeurtenis, het einde van het seizoen, ontslagen …)? Dan stoppen
@@ -118,7 +120,9 @@ export function simuleerTrainer(modus = 'moment'){
 function redenVoorStop(V, T0){
   const W = volgendeWedstrijd(), D = W && trainerDuel(W);
   if (D){ V.reden = 'duel'; V.uitleg = `Belangrijke wedstrijd: ${D.kop}.`; V.duel = D.k; return true; }
-  if (T0.venster){ V.reden = 'venster'; V.uitleg = `Het transfervenster is open (${T0.venster === 'winter' ? 'de winterstop' : 'de zomer'}).`; return true; }
+  // het transfervenster: stoppen als het opengaat en op deadline day (niet elke week dat het open is)
+  if (T0.venster && T0.simVenster !== simVensterSleutel()){ T0.simVenster = simVensterSleutel(); V.reden = 'venster';
+    V.uitleg = deadlineDay() ? 'Deadline day: de laatste week van de transferperiode.' : `Het transfervenster is open (${T0.venster === 'winter' ? 'de winterstop' : 'de zomer'}).`; return true; }
   if (T0.drama && !T0.drama.klaar){ V.reden = 'drama'; V.uitleg = T0.drama.soort === 'bod' ? 'Er ligt een bod op een van je beste spelers.' : 'Er speelt iets in de kleedkamer.'; return true; }
   if (T0.pers && ['nieuw', 'derby', 'beker'].includes(T0.pers.soort)){ V.reden = 'pers'; V.uitleg = 'De pers wil je spreken voor een grote wedstrijd.'; return true; }
   return false;
@@ -132,6 +136,7 @@ function fase(V, T0){
   else if (f === 'trainerUitslag'){ V.reden = T0.ontslag ? 'ontslag' : 'uitslag'; V.uitleg = T0.ontslag ? 'Je bent ontslagen.' : 'De uitslag van de laatste wedstrijd.'; }
   else { V.reden = 'anders'; V.uitleg = 'Het simuleren is gestopt.'; }
 }
+const simVensterSleutel = () => `${vensterSleutel()}${deadlineDay() ? '|deadline' : ''}`;
 // Modus 'seizoen': het transfervenster gaat dicht zonder transfers (dat doet de eerste wedstrijd ook)
 function sluitVenster(T0){ T0.venster = null; T0.markt = null; }
 // Hoeveel wedstrijden nog te gaan dit seizoen (voor de knop)

@@ -1,6 +1,6 @@
 import { spelerFoto } from './loopbaan.js';
 import { S, tmp } from '../../core/state.js';
-import { clamp, geldTxt, pick, rnd } from '../../core/utils.js';
+import { clamp, geldTxt, pick, randInt, rnd } from '../../core/utils.js';
 import { CLUBS, LAAGSTE, divClubs } from '../../data/gegevens.js';
 import { POS_NAAM, selectie } from '../competitie/spelers.js';
 import { metVoorletter } from '../media/nieuws.js';
@@ -26,17 +26,7 @@ export function herbereken(voor){ const c = CLUBS[S.trainer.club]; c.s = clamp(M
 // De markt van dit venster: 10 spelers van clubs rond jouw niveau, vooral op plekken waar je basis zwak is
 export function maakMarkt(){
   const T0 = S.trainer, mijn = T0.club, t = CLUBS[mijn].t, sel = mijnSel(), ref = refKracht();
-  const zwak = pos => { const b = sel.filter(x => x.pos === pos && x.basis).map(x => x.k); return b.length ? Math.min(...b) : 0; };
-  const clubs = [t - 1, t, t + 1].filter(x => x >= 1 && x <= LAAGSTE).flatMap(x => divClubs(x)).filter(i => i !== mijn);
-  const kand = clubs.flatMap(i => selectie(i).filter(x => x.pos !== 'K' || rnd() < .3).map(x => ({x, van:i})))
-    .filter(({x}) => x.k >= ref - 8 && x.k <= ref + 9 && !sel.some(y => y.n === x.n));
-  const uit = [], gewicht = ({x}) => 1 + Math.max(0, x.k - zwak(x.pos)) / 3;
-  for (let i = 0; i < 10 && kand.length; i++){
-    let tot = kand.reduce((a, k) => a + gewicht(k), 0), r = rnd() * tot, j = 0;
-    for (; j < kand.length - 1; j++){ r -= gewicht(kand[j]); if (r <= 0) break; }
-    const {x, van} = kand.splice(j, 1)[0];
-    uit.push({n:x.n, v:x.v, pos:x.pos, k:x.k, lft:x.lft, van, basis:!!x.basis, prijs:Math.round(prijs(x) * (x.basis ? 1.15 : 1) / 1000) * 1000});
-  }
+  const uit = marktKandidaten(10);
   // Een toptrainer trekt een ster aan: de beste speler (boven jouw niveau) van een club een league hoger, of van een andere topclub
   if (trainerNiveau().ster){
     const hoger = (t > 1 ? divClubs(t - 1) : divClubs(t).filter(i => i !== mijn));
@@ -46,6 +36,50 @@ export function maakMarkt(){
   T0.markt = uit.sort((a, b) => b.k - a.k);
   T0.onderh = null; T0.termijnBetaald = null; betaalTermijnen(); // (een nieuw venster: geen open onderhandeling meer, wel de termijnen van vorige keer)
   ongevraagdeBiedingen(); // (andere clubs kloppen uit zichzelf aan voor jouw spelers)
+}
+// Spelers voor de markt: van clubs rond jouw niveau, vooral op plekken waar je basis zwak is (zonder wie al op de markt staat)
+function marktKandidaten(aantal, al = []){
+  const T0 = S.trainer, mijn = T0.club, t = CLUBS[mijn].t, sel = mijnSel(), ref = refKracht();
+  const zwak = pos => { const b = sel.filter(x => x.pos === pos && x.basis).map(x => x.k); return b.length ? Math.min(...b) : 0; };
+  const clubs = [t - 1, t, t + 1].filter(x => x >= 1 && x <= LAAGSTE).flatMap(x => divClubs(x)).filter(i => i !== mijn);
+  const kand = clubs.flatMap(i => selectie(i).filter(x => x.pos !== 'K' || rnd() < .3).map(x => ({x, van:i})))
+    .filter(({x}) => x.k >= ref - 8 && x.k <= ref + 9 && !sel.some(y => y.n === x.n) && !al.some(m => m.n === x.n && m.v === x.v));
+  const uit = [], gewicht = ({x}) => 1 + Math.max(0, x.k - zwak(x.pos)) / 3;
+  for (let i = 0; i < aantal && kand.length; i++){
+    let tot = kand.reduce((a, k) => a + gewicht(k), 0), r = rnd() * tot, j = 0;
+    for (; j < kand.length - 1; j++){ r -= gewicht(kand[j]); if (r <= 0) break; }
+    const {x, van} = kand.splice(j, 1)[0];
+    uit.push({n:x.n, v:x.v, pos:x.pos, k:x.k, lft:x.lft, van, basis:!!x.basis, prijs:Math.round(prijs(x) * (x.basis ? 1.15 : 1) / 1000) * 1000});
+  }
+  return uit;
+}
+// Hoe lang het transfervenster openstaat: in de zomer de eerste 5 weken van het seizoen, in de winter 4 weken vanaf de winterstop
+export const VENSTER_WEKEN = {zomer:5, winter:4};
+export const vensterTot = (soort, winter) => soort === 'winter' ? winter + VENSTER_WEKEN.winter : VENSTER_WEKEN.zomer;
+export const nogWeken = () => { const T0 = S.trainer; return T0 && T0.venster && T0.vensterTot != null ? Math.max(1, T0.vensterTot - S.ronde) : 1; };
+export const deadlineDay = () => vensterOpen() && nogWeken() === 1;
+// Elke week dat het venster open is: de markt leeft. Andere clubs kapen spelers weg, er komen nieuwe bij, en op deadline day
+// bieden clubs in paniek nog een paar spelers aan met korting. Geeft het nieuws terug (voor de krant)
+export function marktWeek(){
+  const T0 = S.trainer; if (!vensterOpen() || !T0.markt) return [];
+  const sleutel = `${S.jaar}|${S.ronde}`; if (T0.marktWeek === sleutel) return []; T0.marktWeek = sleutel;
+  const O = T0.onderh, nieuws = [];
+  // weg naar een andere club (niet wie jij in onderhandeling hebt)
+  const vrij = T0.markt.filter(m => !(O && O.n === m.n && O.v === m.v) && !m.weg);
+  for (const m of vrij) if (rnd() < .18 && T0.markt.length > 4){ T0.markt.splice(T0.markt.indexOf(m), 1); nieuws.push(`${metVoorletter(m)} is van de markt: een andere club was je voor.`); }
+  const dl = deadlineDay(), erbij = marktKandidaten(dl ? 3 : randInt(1, 3), T0.markt);
+  for (const m of erbij){ if (dl){ m.deadline = true; m.prijs = Math.round(m.prijs * .82 / 1000) * 1000; } T0.markt.push(m); }
+  if (erbij.length) nieuws.push(dl ? `Deadline day! ${erbij.length} clubs bieden op het laatste moment spelers aan, met korting.` : `Nieuw op de markt: ${erbij.map(m => metVoorletter(m)).join(', ')}.`);
+  T0.markt.sort((a, b) => b.k - a.k);
+  while (T0.markt.length > 14){ const j = T0.markt.findLastIndex(m => !(O && O.n === m.n && O.v === m.v)); if (j < 0) break; T0.markt.splice(j, 1); } // (niet eindeloos groeien)
+  // ook voor jouw spelers kan er nog een bod komen (op deadline day vaker)
+  if (!T0.o23 && rnd() < (dl ? .45 : .2)){
+    const sel = mijnSel(), keepers = sel.filter(x => x.pos === 'K').length, wijzer = sel.filter(x => !x.kind && !x.vriend && x.gekochtSz !== S.jaar && !(x.pos === 'K' && keepers <= MIN_KEEPERS) && !(T0.bodQ || []).some(b => b.naam === x.n) && !(T0.bod && T0.bod.naam === x.n));
+    const x = wijzer.find(x => x.wilWeg) || pick(wijzer.sort((a, b) => b.k - a.k).slice(0, 10));
+    const b = x && maakBod(x); if (b){ (T0.bodQ = T0.bodQ || []).push(b); nieuws.push(`Er is een nieuw bod binnengekomen op ${metVoorletter(x)}.`); }
+  }
+  if (!T0.bod && (T0.bodQ || []).length) T0.bod = T0.bodQ.shift();
+  return nieuws;
 }
 // Wat mag je op jouw trainersniveau? (null = mag)
 export function magKopen(som){

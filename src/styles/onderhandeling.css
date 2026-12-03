@@ -53,3 +53,10 @@
   .oh-deal-woord{font-size:1.8rem}
 }
 @media (prefers-reduced-motion:reduce){.oh-deal-woord,.oh-info{animation:none}}
+
+/* Transfervenster: deadline day en het marktnieuws van deze week */
+.melding.deadline{border-color:#f97316;color:#fdba74;background:rgba(249,115,22,.08);animation:dl-puls 1.6s ease-in-out infinite}
+@keyframes dl-puls{50%{box-shadow:0 0 0 3px rgba(249,115,22,.18)}}
+@media (prefers-reduced-motion:reduce){.melding.deadline{animation:none}}
+.marktnieuws{margin:6px 0;padding-left:18px;color:var(--muted, #9aa)}
+.marktnieuws li{margin:2px 0}

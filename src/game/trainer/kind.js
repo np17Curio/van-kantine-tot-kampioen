@@ -5,7 +5,10 @@ import { kinderen, kindLeeftijd } from '../prive/gezin.js';
 import { krantMelding } from '../media/roddel.js';
 import { KRANTEN } from '../media/nieuws.js';
 import { team } from '../../core/geslacht.js';
-import { mijnSel } from './ploeg.js';
+import { mijnSel, pasToe } from './ploeg.js';
+import { kindProf } from '../prive/kindvoetbal.js';
+import { prijs } from './transfers.js';
+import { geldTxt } from '../../core/utils.js';
 
 /* ===================== Trainer: je eigen kind in je selectie ===================== */
 // Ben je trainer en is je kind oud genoeg (16 bij de O23, 17 bij een eerste elftal), dan vraagt het of het bij jou mag spelen.
@@ -26,17 +29,39 @@ export function kindWeek(){
   }
   if (S.wachtEv || S.ev) return;
   const vrouwen = S.wereld === 'v';
-  const k = kinderen().find(k => !k.eigenWeg && k.jongen === !vrouwen && k.teamVraag !== S.jaar && kindLeeftijd(k) >= minLeeftijd() && kindLeeftijd(k) <= 30 && !inSelectie(k));
-  if (k){ k.teamVraag = S.jaar; S.wachtEv = vraagEvent(k); }
+  // (al bij jou, of door jou verhuurd: dan niet vragen; speelt je kind bij een andere club, dan vraagt het om een transfer)
+  const k = kinderen().find(k => { if (k.eigenWeg || k.jongen !== !vrouwen) return false; const P = kindProf(k);
+    return k.teamVraag !== S.jaar && kindLeeftijd(k) >= minLeeftijd() && kindLeeftijd(k) <= 30 && !(P && (P.bijJou || P.huur)) && !inSelectie(k); });
+  if (k){ k.teamVraag = S.jaar; const P = kindProf(k); S.wachtEv = P && !T0.o23 ? transferEvent(k, P) : P ? null : vraagEvent(k); }
 }
 function vraagEvent(k){
   const T0 = S.trainer, c = CLUBS[T0.club], lft = kindLeeftijd(k), zij = team.hij, Zij = team.Hij, zoon = team.zoon;
-  return {soort:'prive', tekst:`${k.naam} (${lft}) staat in de deuropening van je kantoor, met ${team.zijn} voetbalschoenen in de hand. "${S.sp.vrouw ? 'Mam' : 'Pap'}... ik wil bij jouw ${T0.o23 ? 'O23' : 'selectie'} spelen. Geef me een kans. Ik laat zien dat ik het kan." Je ${zoon} speelt al jaren in de jeugd van ${c.n}.`, opts:[
+  return {soort:'prive', tekst:`${k.naam} (${lft}) staat in de deuropening van je kantoor, met ${team.zijn} voetbalschoenen in de hand. "${S.sp.vrouw ? 'Mam' : 'Pap'}... ik wil bij jouw ${T0.o23 ? 'O23' : 'selectie'} spelen. Geef me een kans. Ik laat zien dat ik het kan." Je ${zoon} speelt al jaren in de jeugd${k.vb && k.vb.club ? ` van ${k.vb.club}` : ''}.`, opts:[
     {l:`${k.naam} in je ${T0.o23 ? 'O23' : 'selectie'} opnemen`, toon:'bal', f(){ const x = neemOp(k); mod('moraal', 6); T0.moraal = clamp((T0.moraal ?? 60) - 2, 0, 100);
       krantMelding(`Trainer ${S.sp.naam} haalt eigen ${zoon} naar de selectie`, `${k.naam} ${achternaam()} (${lft}) maakt de overstap naar ${T0.o23 ? 'de O23' : 'het eerste elftal'} van ${c.n}. "Thuis is ${zij} mijn kind. Op het veld is ${zij} gewoon een speler."`, KRANTEN[c.t] || KRANTEN[1]);
       return `${k.naam} vliegt je om de nek. ${Zij} krijgt rugnummer ${x.nr} en speelt als ${({K:'keeper', V:'verdediger', M:'middenvelder', A:'aanvaller'})[x.pos]}. Een paar spelers kijken je even aan: krijgt de ${zoon} van de trainer een voorkeursbehandeling? Laat maar zien van niet.`; }},
     {l:'Nog niet: eerst een seizoen bij de jeugd', toon:'kalm', f(){ return `"Nog een jaartje rijpen," zeg je. ${k.naam} baalt, maar knikt. Volgend seizoen praten jullie verder.`; }},
     {l:`${Zij} moet ${team.zijn} eigen weg gaan`, toon:'fel', f(){ k.eigenWeg = true; mod('moraal', -3); return `"Ik wil niet dat iedereen zegt dat je er alleen door mij in staat." ${k.naam} loopt stil weg. Later begrijpt ${zij} het misschien.`; }}]};
+}
+// Je kind speelt in het eerste elftal van een andere club (vaak je oude club, misschien in een ander land) en wil bij jou komen.
+// Dat is een echte transfer: zijn club wil er wel geld voor zien (een vriendenprijs: 60% van zijn waarde)
+function transferEvent(k, P){
+  const T0 = S.trainer, c = CLUBS[T0.club], x = P.x, zij = team.hij, Zij = team.Hij, zoon = team.zoon;
+  const som = Math.max(1000, Math.round(prijs(x) * .6 / 1000) * 1000), genoeg = (T0.budget || 0) >= som;
+  return {soort:'prive', tekst:`Je telefoon gaat: ${k.naam} (${kindLeeftijd(k)}). ${Zij} speelt in het eerste elftal van ${P.naam}${P.buiten ? ` in ${P.land}` : ''}. "${S.sp.vrouw ? 'Mam' : 'Pap'}, ik mis het om onder jou te spelen. Kun je me niet naar ${c.n} halen?" ${P.naam} wil ${team.hem || 'hem'} wel laten gaan voor ${geldTxt(som)}.`, opts:[
+    {l:`${k.naam} naar ${c.n} halen (${geldTxt(som)})${genoeg ? '' : ' · het bestuur moet bijspringen'}`, toon:'bal', f(){ haalKind(k, som); mod('moraal', 6);
+      krantMelding(`${S.sp.naam} haalt eigen ${zoon} naar ${c.n}`, `${k.naam} ${achternaam()} (${kindLeeftijd(k)}) komt over van ${P.naam}${P.buiten ? ` uit ${P.land}` : ''} voor ${geldTxt(som)}. "Thuis is ${zij} mijn kind. Op het veld is ${zij} gewoon een speler."`, KRANTEN[c.t] || KRANTEN[1]);
+      return `${k.naam} komt naar ${c.n}! ${genoeg ? '' : 'Je budget was niet genoeg: het bestuur betaalde mee en is daar niet blij mee. '}Een paar spelers kijken je even aan: krijgt de ${zoon} van de trainer een voorkeursbehandeling? Laat maar zien van niet.`; }},
+    {l:`${Zij} speelt daar goed: laat ${team.hem || 'hem'} daar`, toon:'kalm', f(){ return `"Je speelt daar elke week, dat is goud waard," zeg je. ${k.naam} snapt het. Volgend seizoen praten jullie verder.`; }},
+    {l:`${Zij} moet ${team.zijn} eigen weg gaan`, toon:'fel', f(){ k.eigenWeg = true; mod('moraal', -3); return `"Ik wil niet dat iedereen zegt dat je er alleen door mij staat." ${k.naam} hangt stil op. Later begrijpt ${zij} het misschien.`; }}]};
+}
+function haalKind(k, som){
+  const T0 = S.trainer, P = kindProf(k); if (!P || !P.key) return;
+  const oud = S.sel[P.key], i = oud.indexOf(P.x); if (i >= 0) oud.splice(i, 1);
+  const sel = mijnSel(), bezet = new Set(sel.map(x => x.nr)), nr = !bezet.has(P.x.nr) ? P.x.nr : Array.from({length:40}, (_, j) => j + 2).find(n => !bezet.has(n)) || 99;
+  sel.push({...P.x, nr, basis:false, fit:100, bles:0, bT:0, kindJaar:S.jaar});
+  if ((T0.budget || 0) >= som) T0.budget -= som; else { T0.budget = 0; T0.bestuur = clamp((T0.bestuur ?? 60) - 6, 0, 100); }
+  pasToe();
 }
 // Je kind in je selectie: jouw achternaam, een vrij rugnummer en een klasse rond de onderkant van je selectie (met wat van jouw talent)
 function neemOp(k){

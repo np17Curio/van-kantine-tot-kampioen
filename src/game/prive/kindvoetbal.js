@@ -2,6 +2,8 @@ import { S, mod } from '../../core/state.js';
 import { clamp, pick, randInt, rnd } from '../../core/utils.js';
 import { CLUBS } from '../../data/gegevens.js';
 import { kinderen, kindLeeftijd } from './gezin.js';
+import { thuisLand } from '../../data/landen.js';
+import { ck, vreemdeClub } from '../transfers/buitenland.js';
 
 /* ===================== Je kinderen in de jeugd: team, positie, goals en de stand ===================== */
 // Vanaf 6 jaar voetballen je kinderen (in het jeugdvoetbal heet een team naar de leeftijdsgrens: wie 14 is, speelt in de JO15).
@@ -16,6 +18,22 @@ const hij = k => k.jongen ? 'hij' : 'zij', Hij = k => k.jongen ? 'Hij' : 'Zij', 
 // Jouw club (als speler of trainer): de jeugdopleiding waar je kind kan spelen
 const profClub = () => { const id = S.trainer && !S.trainer.gestopt ? S.trainer.club : S.sp && S.sp.club; return id != null && CLUBS[id] ? CLUBS[id] : null; };
 
+// Speelt je kind al in een eerste elftal (in jouw selectie als trainer, of bij een club waar je eerder trainde, ook in een ander
+// land, of verhuurd)? Dan geen jeugdvoetbal meer. Geeft {x (de speler), key, id, land, naam (club), bijJou, buiten, huur} of null
+export function kindProf(k){
+  if (!S || !k) return null;
+  const T0 = S.trainer && !S.trainer.gestopt ? S.trainer : null, mijnKey = T0 ? String(ck(T0.club)) : null;
+  for (const key in (S.sel || {})){
+    const x = (S.sel[key] || []).find(y => y && y.kind && y.kindNaam === k.naam); if (!x) continue;
+    const i = key.indexOf('|'), id = Number(i >= 0 ? key.slice(i + 1) : key);
+    const land = i >= 0 ? key.slice(0, i) : id < 8 ? thuisLand() : 'Nederland'; // (zonder land ervoor: Nederland, of de Europese Elite)
+    const thuis = land === thuisLand(), c = thuis ? CLUBS[id] : vreemdeClub(land, id);
+    return {x, key, id, land, naam:c ? c.n : '?', bijJou:key === mijnKey, buiten:!thuis, huur:false};
+  }
+  const L = T0 && (T0.verhuurd || []).find(L => L.speler && L.speler.kind && L.speler.kindNaam === k.naam);
+  if (L) return {x:L.speler, key:null, id:L.club, land:thuisLand(), naam:CLUBS[L.club] ? CLUBS[L.club].n : '?', bijJou:false, buiten:false, huur:true};
+  return null;
+}
 // Het voetbal van één kind: talent (vast, met wat van jouw talent), positie en het huidige seizoen
 export function kindVoetbal(k){
   if (kindLeeftijd(k) < KIND_MIN || k.geenVoetbal) return null;
@@ -49,7 +67,7 @@ export function rangVan(sz){
 // Elke week (game/week.js en trainer/prive.js): een jeugdwedstrijd voor elk kind dat voetbalt
 export function kindVoetbalWeek(){
   for (const k of kinderen()){
-    const lft = kindLeeftijd(k); if (lft > KIND_MAX) continue;
+    const lft = kindLeeftijd(k); if (lft > KIND_MAX || kindProf(k)) continue; // (al in een eerste elftal: geen jeugd meer)
     const V = kindVoetbal(k); if (!V) continue;
     const sz = V.sz; if (sz.wed >= 22 || rnd() > .7) continue; // (een jeugdseizoen: zo'n 22 wedstrijden, met vrije weken)
     // Nieuw seizoen, eerste wedstrijd: vertel waar je kind dit jaar speelt

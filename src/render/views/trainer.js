@@ -10,7 +10,7 @@ import { promotieStatus, vPromotiePaneel, vZoneLegenda } from '../../game/traine
 import { BESPREKING, TACTIEK, TRAINING, aanbodInfo, kiesTrainerClub, stopTrainer, trainerAndereClub, trainerNieuwSeizoen, trainerVerder, trainerWedstrijd, zorgVoorTrainer } from '../../game/trainer.js';
 import { score, status } from '../../game/trainer/bestuur.js';
 import { FORMATIES, LINIE, elfKracht, fit, geldig, kiesFormatie, mijnSel, opst, refKracht, telling, vulBesteElf, wissel } from '../../game/trainer/ploeg.js';
-import { MAX_SEL, accepteerBod, biedAan, prijs, vensterOpen, vraagVersterking, weigerBod } from '../../game/trainer/transfers.js';
+import { MAX_SEL, accepteerBod, biedAan, deadlineDay, nogWeken, prijs, vensterOpen, vraagVersterking, weigerBod } from '../../game/trainer/transfers.js';
 import { afgehaakt, onderh, onderhandelMarkt } from '../../game/trainer/onderhandeling.js';
 import { vOnderhandeling } from './trainer-onderhandeling.js';
 import { ASSISTENTEN, DIPLOMAS, NIVEAUS, STAF, assistent, assistentAdvies, assistentKost, coach, neemAssistent, ontslaAssistent, pasAdviesToe, cursusAntwoord, cursusPrijs, cursusWanneer, DOOR_WED, doorstroom, heeftDiploma, kanDoorstromen, o23Stand, ontslaStaf, sluitCursus, startCursus, stafKosten, trainerNiveau, volgendNiveau, volgendeCursus, vraagStaf, zwaksteBasis } from '../../game/trainer/loopbaan.js';
@@ -106,16 +106,19 @@ function vOpstellingTab(){
 }
 function vTransferTab(){
   const T0 = S.trainer, sel = mijnSel();
-  if (!vensterOpen()) return `<div class="paneel"><span class="label">Transfers</span><p>Het transfervenster is dicht. ${S.ronde < 7 ? 'Het gaat weer open in de winterstop (na wedstrijd 7).' : 'Het gaat weer open in de zomer.'}</p><p class="muted">Budget: <b>${geldTxt(T0.budget)}</b></p></div>` + vScoutPaneel(fn => () => { tmp.trMelding = fn(); }) + vVerhuurPaneel(fn => () => { tmp.trMelding = fn(); }) + (tmp.trMelding ? `<p class="melding">${esc(tmp.trMelding)}</p>` : '');
+  if (!vensterOpen()) return `<div class="paneel"><span class="label">Transfers</span><p>Het transfervenster is dicht. ${S.ronde < WINTER ? `Het gaat weer open in de winterstop (na week ${WINTER}).` : 'Het gaat weer open in de zomer.'}</p><p class="muted">Budget: <b>${geldTxt(T0.budget)}</b></p></div>` + vScoutPaneel(fn => () => { tmp.trMelding = fn(); }) + vVerhuurPaneel(fn => () => { tmp.trMelding = fn(); }) + (tmp.trMelding ? `<p class="melding">${esc(tmp.trMelding)}</p>` : '');
   const m = tmp.trMelding ? `<p class="melding">${esc(tmp.trMelding)}</p>` : '';
   const zeg = fn => () => { tmp.trMelding = fn(); }, N = trainerNiveau(), beg = N.k === 'beginnend';
   const O = onderh(), koopKnop = x => beg ? '' : afgehaakt(x) ? '<span class="tag fouttxt">afgehaakt</span>' : O && O.bron === 'markt' && O.n === x.n && O.v === x.v ? '<span class="tag">in gesprek</span>' : knop('Koop', zeg(() => { tmp.scrollNaar = '.onderh'; return onderhandelMarkt(T0.markt.indexOf(x)); }), 'klein', 'data-blijf');
-  return `${vOnderhandeling(zeg)}<div class="paneel"><span class="label">Transfervenster (${T0.venster}) · budget ${geldTxt(T0.budget)} · selectie ${sel.length}/${MAX_SEL}</span>${m}
+  const wk = nogWeken(), dl = deadlineDay(), nieuws = T0.marktNieuws || [];
+  const klok = dl ? '<p class="melding deadline">⏰ <b>Deadline day!</b> Dit is de laatste week van de transferperiode. Na de volgende wedstrijd gaat het venster dicht.</p>'
+    : `<p class="klein-tekst">${wk === 1 ? '⏳ Het venster is nog 1 week open.' : `⏳ Het venster is nog ${wk} weken open.`} Elke week komen er spelers bij en gaan er andere weg.</p>`;
+  return `${vOnderhandeling(zeg)}<div class="paneel"><span class="label">Transfervenster (${T0.venster}) · budget ${geldTxt(T0.budget)} · selectie ${sel.length}/${MAX_SEL}</span>${klok}${nieuws.length ? `<ul class="marktnieuws klein-tekst">${nieuws.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${m}
     <p class="klein-tekst">Jouw trainersniveau: <b>${N.n}</b>. ${esc(N.d)}${N.maxKoop ? ` (Deze periode gekocht: ${T0.gekochtVenster || 0} van ${N.maxKoop}.)` : ''}</p>
     ${beg ? (T0.versterkingGevraagd ? '<p class="muted klein-tekst">Je hebt deze transferperiode al om een versterking gevraagd.</p>' : knop('Vraag de technisch directeur om een versterking', zeg(vraagVersterking), 'klein', 'data-blijf')) : ''}
     ${T0.bod ? vBodKeuze(zeg) : ''}</div>
     <div class="paneel"><span class="label">Op de markt</span><table class="tabel trsel"><thead><tr><th>Speler</th><th>Club</th><th>Lft</th><th>Klasse</th><th>Prijs</th><th></th></tr></thead><tbody>${(T0.markt || []).map(x =>
-      `<tr><td>${esc(metVoorletter(x))} <span class="muted klein-tekst">${POS_NAAM[x.pos].toLowerCase()}${x.basis ? ', basis' : ''}</span></td><td class="klein-tekst">${esc(CLUBS[x.van].n)}</td><td>${x.lft}</td><td><b>${x.k}</b></td><td>${geldTxt(x.prijs)}</td><td>${koopKnop(x)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Geen spelers meer op de markt.</td></tr>'}</tbody></table></div>
+      `<tr><td>${esc(metVoorletter(x))} <span class="muted klein-tekst">${POS_NAAM[x.pos].toLowerCase()}${x.basis ? ', basis' : ''}</span>${x.deadline ? ' <span class="tag" title="Op het laatste moment aangeboden, met korting">⏰ deadline</span>' : ''}</td><td class="klein-tekst">${esc(CLUBS[x.van].n)}</td><td>${x.lft}</td><td><b>${x.k}</b></td><td>${geldTxt(x.prijs)}</td><td>${koopKnop(x)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Geen spelers meer op de markt.</td></tr>'}</tbody></table></div>
     <div class="paneel"><span class="label">Jouw selectie: verkopen</span><table class="tabel trsel"><thead><tr><th>Speler</th><th>Lft</th><th>Klasse</th><th>Waarde</th><th></th></tr></thead><tbody>${sel.slice().sort((a, b) => b.k - a.k).map(x =>
       `<tr class="${x.basis ? 'mij' : ''}"><td>${esc(metVoorletter(x))} <span class="muted klein-tekst">${POS_NAAM[x.pos].toLowerCase()}</span>${eisTags(x)}</td><td>${x.lft ?? ''}</td><td><b>${x.k}</b></td><td>${geldTxt(prijs(x))}</td><td>${beg ? '' : knop('Aanbieden', zeg(() => biedAan(x.n)), 'klein', 'data-blijf')}</td></tr>`).join('')}</tbody></table></div>
     ${vVerhuurPaneel(zeg)}
