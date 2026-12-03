@@ -1674,4 +1674,8 @@ export const EN_EXTRA = {
   "\"Bijna wel. Maar zoveel tegengoals moeten we niet willen.\"":"\"Almost. But we shouldn't want to concede that many.\"",
   "\"Wat een wedstrijd. Hier word je voetballer voor.\"":"\"What a game. This is why you become a footballer.\"",
   "\"Voorin deden we ons werk. Achterin was het een gatenkaas.\"":"\"Up front we did our job. At the back it was a sieve.\"",
+  // ---- Instelling persconferenties ----
+  "Persconferenties":"Press conferences",
+  "Vragen van journalisten na je wedstrijden (als speler) of voor je wedstrijden (als trainer). Bij \"Alleen belangrijke\" krijg je ze alleen bij een derby, een topper, een finale, een duel met je rivaal of na een hele grote uitslag.":"Questions from journalists after your matches (as a player) or before your matches (as a coach). With \"Only important ones\" you only get them for a derby, a top match, a final, a duel with your rival or after a huge result.",
+  "Alleen belangrijke":"Only important ones",
 };

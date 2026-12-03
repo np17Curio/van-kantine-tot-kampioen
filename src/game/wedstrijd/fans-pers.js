@@ -94,6 +94,8 @@ export function vFans(){
 // Persconferentie na de wedstrijd: een vraag en drie soorten antwoorden
 // Wie mag naar de persconferentie? Alleen het gezicht van het team: de aanvoerder, een fanfavoriet of clublegende,
 // of een grote speler (minstens vaste waarde en duidelijk beter dan het team, of een grote naam). Een jonkie of bankspeler niet
+// De instelling voor persconferenties (in het menu ?): aan, alleen bij belangrijke momenten, of uit
+export const persInstel = () => (S.instel && S.instel.pers) || 'aan';
 export function persWaardig(){
   const sp = S.sp; if (!sp || sp.o23) return false;
   const n = statusNiveau();

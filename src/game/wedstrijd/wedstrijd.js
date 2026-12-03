@@ -30,7 +30,7 @@ import { opstellingReden, opstellingScore } from '../team/opstelling.js';
 import { clubTactiek, erbij, matchup } from '../team/tactiek.js';
 import { openVenster } from '../transfers/transfers.js';
 import { agentCheck } from '../transfers/zaakwaarnemer.js';
-import { fansNaWedstrijd, fansVoorAftrap, isDerby, maakPers, modFans, persWaardig } from './fans-pers.js';
+import { fansNaWedstrijd, fansVoorAftrap, isDerby, maakPers, modFans, persInstel, persWaardig } from './fans-pers.js';
 import { focusNaWedstrijd } from './focus.js';
 import { FLOW, MOMENTS, SLECHTE_FOCUS, bouwMoment, focusBoost, kans, kiesMomentType, pOpts } from './momenten.js';
 import { gebruik, staminaNaWedstrijd, staminaStart, wisselCheck } from './stamina.js';
@@ -44,7 +44,7 @@ import { vrijeTrapGoal } from '../speler/handelsmerk.js';
 import { strafschopKies } from './strafschoppen.js';
 import { reeksTekst, vormBonus } from '../competitie/vorm.js';
 import { krantMelding } from '../media/roddel.js';
-import { groteUitslagKrant } from '../media/grote-uitslag.js';
+import { groteUitslagKrant, isGroot } from '../media/grote-uitslag.js';
 import { merkenNaWedstrijd } from '../prive/merken.js';
 
 /* ===================== Wedstrijd ===================== */
@@ -681,7 +681,8 @@ export function eindeWedstrijd(){
   // en dan vaker na een opvallende wedstrijd (bescheiden/zelfverzekerd/uitdagend = kalm/gebalanceerd/fel)
   if (speelde){ S.ss.persNa = (S.ss.persNa || 0) + 1;
     const opvallend = M.cijfer != null && (M.cijfer >= 8.5 || M.cijfer <= 5);
-    if (persWaardig() && (M.rivaal || M.derby || M.rood || M.ploegRivaal || vriendBijTegenstander(M.opp) || (S.ss.persNa > 3 && rnd() < (opvallend ? .45 : .2)))){ M.pers = maakPers(M); S.ss.persNa = 0; } } // (alleen als aanvoerder of grote speler: fans-pers.js persWaardig)
+    const pi = persInstel(), belangrijk = M.rivaal || M.derby || isGroot(M.us, M.them); // (instelling: aan / alleen belangrijk / uit)
+    if (pi !== 'uit' && persWaardig() && (belangrijk || (pi === 'aan' && (M.rood || M.ploegRivaal || vriendBijTegenstander(M.opp) || (S.ss.persNa > 3 && rnd() < (opvallend ? .45 : .2)))))){ M.pers = maakPers(M); S.ss.persNa = 0; } } // (alleen als aanvoerder of grote speler: fans-pers.js persWaardig)
   if (speelde) volgersNaWedstrijd(M);
   if (speelde) partnerNaWedstrijd(M);
   if (speelde){ if (sp.huur) sp.huur.cijfers.push(M.cijfer); M.o23Tekst = checkO23(); }

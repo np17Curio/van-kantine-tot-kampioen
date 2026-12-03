@@ -3,7 +3,7 @@ import { clamp, pick, rnd } from '../../core/utils.js';
 import { CLUBS } from '../../data/gegevens.js';
 import { ACHTERNAMEN } from '../competitie/spelers.js';
 import { stand } from '../competitie/spelers.js';
-import { rivaal } from '../wedstrijd/fans-pers.js';
+import { persInstel, rivaal } from '../wedstrijd/fans-pers.js';
 import { fans } from './drama.js';
 import { vrouwenWereld } from '../../core/geslacht.js';
 import { algemeneVragen, gewoneOpening, situatieVragen } from './persvragen.js';
@@ -28,14 +28,14 @@ export function noteerDuel(opp, a, b){
 // De persconferentie voor de wedstrijd: bij een derby, een topper, de laatste rondes van een beker, of zomaar.
 // Eerst de vraag over de wedstrijd, daarna nog een of twee vragen van andere journalisten (bij een derby of finale twee)
 export function maakPersVoor(W){
-  const T0 = S.trainer; T0.pers = null; if (!W) return;
+  const T0 = S.trainer; T0.pers = null; if (!W || persInstel() === 'uit') return; // (persconferenties uitgezet in het menu)
   // De eerste persconferentie bij een nieuwe club: de pers wil weten wie je bent en wat je hier komt doen (T0.persClub: waar je al was)
   if (T0.persClub === undefined && T0.duels && Object.keys(T0.duels).length) T0.persClub = T0.club; // (oude opslag: al een tijd trainer hier)
   if (T0.persClub !== T0.club){ T0.persClub = T0.club; return persNieuweTrainer(W); }
   const opp = W.opp, n = trainerVan(opp), zij = CLUBS[opp].n, derby = opp === rivaalClub(), top = !T0.o23 && stand(CLUBS[T0.club].t).indexOf(opp) < 3 && stand(CLUBS[T0.club].t).indexOf(opp) >= 0;
   const groot = W.beker && /finale/i.test(W.beker.ronde);
   const lt = T0.laatste, mega = lt && lt.a != null && (Math.abs(lt.a - lt.b) >= 4 || (lt.a + lt.b >= 8 && Math.abs(lt.a - lt.b) <= 2)); // (na een hele grote uitslag wil de pers je altijd spreken)
-  if (!(derby || top || groot || mega || rnd() < .4)) return;
+  if (!(derby || top || groot || mega || (persInstel() === 'aan' && rnd() < .4))) return; // ('belangrijk': alleen derby, topper, finale of na een hele grote uitslag)
   const soort = derby ? 'derby' : groot ? 'beker' : top ? 'top' : 'gewoon';
   const drukVraag = 'Er wordt gespeculeerd over uw positie. Voelt u de druk?';
   const vraag = soort === 'derby' ? `Zondag de derby tegen ${zij}. Hun trainer ${n} zei vanochtend: "Wij zijn de beste club van de regio." Uw reactie?`
