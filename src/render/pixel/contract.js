@@ -71,7 +71,7 @@ function shirtToon(nr, strepen){
 
 // In het spel: een groter shirt (40×26) met je naam en je nummer op de rug, zoals een echt wedstrijdshirt.
 // (sleutels ( ) [ zoals hierboven; de naam in het 3×5-font, het nummer twee keer zo groot)
-function shirtMetNaam(naam, nr, strepen){
+export function shirtMetNaam(naam, nr, strepen){
   return sprite(40, 26, c => {
     c.rect(6, 0, 28, 26, '(');
     if (strepen) for (let x = 6; x < 34; x++) if (((x - 6) >> 1) % 2) c.rect(x, 0, 1, 26, '[');

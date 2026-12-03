@@ -1,4 +1,4 @@
-import { S } from '../../core/state.js';
+import { S, tmp } from '../../core/state.js';
 import { clamp, geldTxt, pick, randInt, rnd } from '../../core/utils.js';
 import { CLUBS, LAAGSTE, clubNaam, divClubs } from '../../data/gegevens.js';
 import { LAND_DATA, SPEEL_LANDEN, thuisLand } from '../../data/landen.js';
@@ -155,5 +155,6 @@ export function koopGescout(id){
   T0.budget -= som; T0.sz.saldo -= som; T0.sz.gekocht.push(x.k);
   herbereken(voor); pasToe(); verwijderRapport(id);
   krantMelding(`${CLUBS[T0.club].n} haalt ${r.soort === 'jeugd' ? 'talent ' : ''}${metVoorletter(x)} uit ${r.land}`, `De ${POS_NAAM[x.pos].toLowerCase()} (${x.lft}) komt over van ${r.club} voor ${geldTxt(som)}. Gescout door ${r.scout}. Trainer ${S.sp.naam}: "We volgen hem al een tijdje."`, undefined, spelerFoto(x, T0.club));
+  tmp.presentatie = {n:x.n, som, van:r.club}; // (de presentatie in het stadion: core/ui.js)
   return `Gelukt! ${metVoorletter(x)} komt voor ${geldTxt(som)} van ${r.club}. Zijn echte klasse: ${x.k}${r.kLo != null ? ` (je scout schatte ${r.kLo}-${r.kHi})` : ''}.`;
 }

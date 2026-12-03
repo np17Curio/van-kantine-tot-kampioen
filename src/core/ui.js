@@ -74,6 +74,8 @@ export function render(){
   markeerSneltoetsen(veld);
   if (S) bewaar();
   // Net getekend bij een nieuwe club? Dan de animatie (over het spel heen; het spel zelf is al bijgewerkt)
+  // Als trainer een speler gekocht? Dan de presentatie in het stadion (rugnummer, shirt, hooghouden, de pers)
+  if (S && tmp.presentatie){ const o = tmp.presentatie; tmp.presentatie = null; speelPresentatieNu(o); }
   if (S && tmp.ondertekening){ const o = tmp.ondertekening; tmp.ondertekening = null; if (instel().transferAnim !== 'uit') speelOndertekening(o); }
   // Net een activiteit gekozen in het weekoverzicht? Dan een korte animatie van die training (render/trainingscene.js)
   if (S && tmp.trainAnim){ const o = tmp.trainAnim; tmp.trainAnim = null; if (!tmp.simBezig && instel().trainAnim !== 'uit') speelTrainingNu(o); }
@@ -153,6 +155,11 @@ function persCheck(){
   if (S.fase === 'matchEnd' && openAnims(S.M).length && instel().anim !== 'uit'){ clearTimeout(persWacht); persWacht = setTimeout(() => { if (S && persOpenNu() === P) persCheck(); }, 600); return; }
   P.getoond = true; bewaar();
   (PERS || (PERS = import('../render/persscene.js'))).then(m => m.speelPersconferentie()).catch(e => console.warn('persconferentie', e)).finally(() => { if (S) render(); });
+}
+let PRESENTATIE = null;
+function speelPresentatieNu(o){
+  if (instel().transferAnim === 'uit' || tmp.simBezig) return import('../game/trainer/presentatie.js').then(m => { m.rondPresentatieAf(o.n, {}); bewaar(); }).catch(e => console.warn('presentatie', e));
+  return (PRESENTATIE || (PRESENTATIE = import('../render/presentatiescene.js'))).then(m => m.speelPresentatie(o)).catch(e => console.warn('presentatie', e)).finally(() => { if (S) render(); });
 }
 let CONTRACT = null;
 export function speelOndertekening(o){

@@ -79,7 +79,7 @@ async function toonHulp(){
   const anim = S ? instel().anim : null;
   const ta = S ? instel().transferAnim || 'aan' : null, magBekijken = S && S.sp && !S.sp.clubloos && !S.trainer;
   const instellingen = S ? `<h3>Animaties in de wedstrijd</h3><div class="rij">${['normaal', 'snel', 'uit'].map(v => `<label class="radio"><input type="radio" name="anim" value="${v}" ${anim === v ? 'checked' : ''}> ${v[0].toUpperCase() + v.slice(1)}</label>`).join('')}</div>
-    <h3>Animatie bij een transfer</h3><p class="muted klein-tekst">Je tekent je contract bij de voorzitter, geeft hem een hand en houdt je nieuwe shirt omhoog.</p>
+    <h3>Animatie bij een transfer</h3><p class="muted klein-tekst">${S.trainer ? 'Je presenteert je nieuwe speler in het stadion: jij kiest zijn rugnummer, hij tekent, jullie houden samen zijn shirt omhoog en hij gaat hooghouden voor het publiek. Bij "Uit" krijgt hij meteen een rugnummer.' : 'Je tekent je contract bij de voorzitter, geeft hem een hand en houdt je nieuwe shirt omhoog.'}</p>
     <div class="rij">${['aan', 'uit'].map(v => `<label class="radio"><input type="radio" name="transferAnim" value="${v}" ${ta === v ? 'checked' : ''}> ${v[0].toUpperCase() + v.slice(1)}</label>`).join('')}</div>
     ${magBekijken ? '<p><button class="klein" id="bekijkTransfer" type="button">✍️ Bekijk de animatie (bij je huidige club)</button></p>' : ''}
     <h3>Huldiging na een prijs</h3><p class="muted klein-tekst">Na een titel, een beker of een toernooi staat het team op het podium en til jij de prijs boven je hoofd. Na een promotie rijden jullie in een open bus door de stad.</p>
