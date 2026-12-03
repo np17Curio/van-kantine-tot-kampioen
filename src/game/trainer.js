@@ -105,10 +105,11 @@ export function zorgVoorTrainer(){
   if (T0.budget === undefined) T0.budget = Math.round(BUDGET[CLUBS[T0.club].t] * geldF() * .5 / 1000) * 1000;
   opst();
   if (!T0.eisen || T0.eisen.jaar !== S.jaar) maakEisen(S.ronde > 0);
+  if (T0.hier === undefined) T0.hier = 1; // oude opslag: niet meer je eerste wedstrijd bij deze club
 }
 export function kiesTrainerClub(id){
   const vorig = S.trainer, o23 = !!S.trainerAanbodO23; // (je assistent gaat met je mee naar je nieuwe club)
-  S.trainer = {club:id, o23, staf:[], fans:50, duels:vorig ? vorig.duels || {} : {}, assistent:vorig ? vorig.assistent || null : null, rep:trainerRep(), wed:0, w:0, g:0, v:0, prijzen:vorig ? vorig.prijzen : [], hist:vorig ? vorig.hist : [], ontslagen:vorig ? vorig.ontslagen || 0 : 0, bestuur:60, moraal:60, tactiek:'balans', training:'tactiek', bespreking:null, seizoenen:vorig ? vorig.seizoenen : 0, laatste:null, totW:vorig ? vorig.totW : 0, totWed:vorig ? vorig.totWed : 0};
+  S.trainer = {club:id, o23, staf:[], fans:50, hier:0, duels:vorig ? vorig.duels || {} : {}, assistent:vorig ? vorig.assistent || null : null, rep:trainerRep(), wed:0, w:0, g:0, v:0, prijzen:vorig ? vorig.prijzen : [], hist:vorig ? vorig.hist : [], ontslagen:vorig ? vorig.ontslagen || 0 : 0, bestuur:60, moraal:60, tactiek:'balans', training:'tactiek', bespreking:null, seizoenen:vorig ? vorig.seizoenen : 0, laatste:null, totW:vorig ? vorig.totW : 0, totWed:vorig ? vorig.totWed : 0};
   S.sp.club = id; S.krantWacht = []; // oud nieuws uit je vorige baan hoort hier niet meer
   // Begin van een nieuw seizoen (na je spelerscarrière of na de zomer); na een ontslag midden in het seizoen ga je gewoon verder
   if (S.ronde >= AANTAL_RONDES || !vorig){ S.jaar++; S.ronde = 0; S.tab = nieuweTabellen(); S.ss = {wed:0, g:0, a:0, c:[], bods:0}; }
@@ -364,7 +365,7 @@ function rondAf(L){
   const won = a > b, gel = a === b, verwacht = c.s - opp.s, bs = L.bs; // (bij de O23 net zo: de O23 van een sterke club is sterker)
   // tellers voor de eisen van het bestuur
   const z = T0.sz; if (L.thuis){ z.thuisGes++; if (won) z.thuisW++; } if (L.opp === rivaal(T0.club)){ z.rivaalGes++; if (won) z.rivaalW++; z.rivaalPt = (z.rivaalPt || 0) + (won ? 3 : a === b ? 1 : 0); }
-  T0.wed++; T0.totWed++; if (won){ T0.w++; T0.totW++; } else if (gel) T0.g++; else T0.v++;
+  T0.wed++; T0.totWed++; T0.hier = (T0.hier || 0) + 1; if (won){ T0.w++; T0.totW++; } else if (gel) T0.g++; else T0.v++;
   T0.moraal = clamp(T0.moraal + (won ? (bs === 'motiveren' ? 7 : 6) : gel ? 0 : bs === 'motiveren' ? -9 : bs === 'rustig' ? -3 : -6), 20, 100);
   dramaNaWedstrijd(regels);
   const blessures = naWedstrijd({rotatie:L.tk === 'rotatie', conditie:L.tr === 'conditie', gewisseld:L.eruit || []});
@@ -396,7 +397,7 @@ function rondAfBeker(L){
   const r = B.rondes[B.rondes.length - 1], m = r.find(x => x.wacht && (x.h === T0.club || x.u === T0.club));
   if (m){ Object.assign(m, {gh:L.thuis ? a : b, gu:L.thuis ? b : a, pen:pens ? (winst === L.thuis ? 'h' : 'u') : null, w:winst ? T0.club : L.opp}); delete m.wacht; }
   bekerRondeKlaar(k); T0.bekerQ.shift();
-  T0.totWed++; if (winst) T0.totW++;
+  T0.totWed++; T0.hier = (T0.hier || 0) + 1; if (winst) T0.totW++;
   T0.moraal = clamp(T0.moraal + (winst ? 5 : -5), 20, 100);
   if (L.scorers.length) regels.push(`Doelpunten: ${L.scorers.join(', ')}.`);
   regels.push(...L.regelsVoor);

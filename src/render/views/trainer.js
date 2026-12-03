@@ -5,17 +5,20 @@ import { AANTAL_RONDES, CLUBS, DIVS, WINTER, rondesVan, rondesVoor } from '../..
 import { clubLogo } from '../../data/logos.js';
 import { POS_NAAM, stand } from '../../game/competitie/spelers.js';
 import { vormBolletjes, vormLabel } from '../../game/competitie/vorm.js';
-import { metVoorletter, vKrant } from '../../game/media/nieuws.js';
+import { metVoorletter, vKrant, zone, zoneNaam } from '../../game/media/nieuws.js';
+import { promotieStatus, vPromotiePaneel, vZoneLegenda } from '../../game/trainer/promotie.js';
 import { BESPREKING, TACTIEK, TRAINING, kiesTrainerClub, stopTrainer, trainerAndereClub, trainerNieuwSeizoen, trainerVerder, trainerWedstrijd, zorgVoorTrainer } from '../../game/trainer.js';
 import { score, status } from '../../game/trainer/bestuur.js';
 import { FORMATIES, LINIE, elfKracht, fit, geldig, kiesFormatie, mijnSel, opst, refKracht, telling, vulBesteElf, wissel } from '../../game/trainer/ploeg.js';
 import { MAX_SEL, accepteerBod, biedAan, koop, prijs, vensterOpen, vraagVersterking, weigerBod } from '../../game/trainer/transfers.js';
 import { ASSISTENTEN, DIPLOMAS, NIVEAUS, STAF, assistent, assistentAdvies, assistentKost, coach, neemAssistent, ontslaAssistent, pasAdviesToe, cursusAntwoord, cursusPrijs, cursusWanneer, DOOR_WED, doorstroom, heeftDiploma, kanDoorstromen, o23Stand, ontslaStaf, sluitCursus, startCursus, stafKosten, trainerNiveau, volgendNiveau, volgendeCursus, vraagStaf, zwaksteBasis } from '../../game/trainer/loopbaan.js';
 import { startLive, startTrainer, trainerVrij, volgendeWedstrijd } from '../../game/trainer.js';
-import { dramaOpen, vKleedkamerPaneel, vPersPaneel, vPrijzenkast, vPriveTab } from './trainer-extra.js';
+import { dramaOpen, vBodKeuze, vKleedkamerPaneel, vPersPaneel, vPrijzenkast, vPriveTab } from './trainer-extra.js';
+import { eisTags } from '../../game/trainer/eisen-spelers.js';
 import { vPitch } from '../pitch.js';
 import { team } from '../../core/geslacht.js';
 import { aanvoerders, bandDrager, geschiktLabel, geschiktheid, zetAanvoerder } from '../../game/trainer/aanvoerder.js';
+import { metIntro, vDuelMelding, vSimKnoppen, vSimOverzicht } from './trainer-sim.js';
 
 export function vTrainerAanbod(){
   const l = S.trainerAanbod || [], o23 = !!S.trainerAanbodO23, E = S.trainerEind, ontsl = S.trainer && S.trainer.ontslagen;
@@ -35,21 +38,22 @@ function vEisen(kort){
     ${kort ? '' : `<p class="muted klein-tekst">De hoofdeis telt dubbel (net gemist: 1 punt). Haal je aan het einde van het seizoen minder dan 2 van de 4 punten, dan word je ontslagen. Met 3 of 4 punten krijg je extra budget. Nu: ${score()} van de 4.</p>`}</div>`;
 }
 function vWedstrijdTab(){
-  const T0 = S.trainer, c = CLUBS[T0.club], fx = volgendeWedstrijd(); if (!fx) return `<div class="vooruit"><span class="label">Speelvrije week</span><p>Jouw league speelt deze week niet.</p>${knop('Volgende week', trainerVrij)}</div>`;
+  const T0 = S.trainer, c = CLUBS[T0.club], fx = volgendeWedstrijd(); if (!fx) return `<div class="vooruit"><span class="label">Speelvrije week</span><p>Jouw league speelt deze week niet.</p>${knop('Volgende week', trainerVrij)}${dramaOpen() ? '' : vSimKnoppen()}</div>${vSimOverzicht()}`;
   const opp = CLUBS[fx.opp], o = opst(), ok = geldig(), o23 = T0.o23, wij = o23 ? `${c.n} O23` : c.n, zij = o23 ? `${opp.n} O23` : opp.n;
   const kies = (obj, sleutel) => `<div class="keuzes" style="margin-top:6px">${Object.entries(obj).map(([k, x]) => `<button class="keuze ${T0[sleutel] === k ? 'aan' : ''}" data-i="${act(() => { T0[sleutel] = T0[sleutel] === k && sleutel === 'bespreking' ? null : k; })}" data-blijf aria-pressed="${T0[sleutel] === k}"><span class="t">${x.n}</span><span class="s">${x.d}</span></button>`).join('')}</div>`;
   const vl = id => { const [l, cls] = vormLabel(id); return `${vormBolletjes(id)} <span class="risico ${cls}">${l}</span>`; };
-  return `${vKleedkamerPaneel()}${vPersPaneel()}<div class="vooruit"><span class="label">${fx.beker ? `🏆 ${esc(fx.beker.naam)} · ${esc(fx.beker.ronde)}` : `Wedstrijd ${rondesVoor(c.t, S.ronde) + 1} van ${rondesVan(c.t)}`} · ${fx.thuis ? 'thuis' : 'uit'}</span>
+  return `${vSimOverzicht()}${vKleedkamerPaneel()}${vPersPaneel()}${vDuelMelding(fx)}<div class="vooruit"><span class="label">${fx.beker ? `🏆 ${esc(fx.beker.naam)} · ${esc(fx.beker.ronde)}` : `Wedstrijd ${rondesVoor(c.t, S.ronde) + 1} van ${rondesVan(c.t)}`} · ${fx.thuis ? 'thuis' : 'uit'}</span>
       <div class="vs"><div class="ploeg mij">${clubLogo(T0.club, 40)}<b>${esc(wij)}</b></div><span class="vsteken">vs</span><div class="ploeg r"><b>${esc(zij)}</b>${clubLogo(fx.opp, 40)}</div></div>
       ${o23 ? `<p class="opst"><span class="label">Sterkte</span><b>${elfKracht().toFixed(0)}</b><span class="muted">tegen ongeveer</span><b>${opp.s - 9}</b></p>` : `<p class="opst"><span class="label">Sterkte</span><b>${c.s}</b><span class="muted">tegen</span><b>${opp.s}</b><span class="label">Vorm</span>${vl(T0.club)}<span class="muted">tegen</span>${vl(fx.opp)}</p>`}
       <p class="opst"><span class="label">Opstelling</span><b>${o.formatie}</b><span class="muted">elf ${elfKracht().toFixed(1)} · beste mogelijke ${refKracht().toFixed(1)}</span>${ok ? '' : '<span class="risico r-riskant">Niet compleet</span>'}${knop('Wijzigen', () => { tmp.trTab = 'opstelling'; }, 'klein', 'data-blijf')}</p></div>
+    ${vPromotiePaneel(T0)}
     ${vAdvies()}
     <div><span class="label">Tactiek</span>${kies(TACTIEK, 'tactiek')}</div>
     <div><span class="label">Teambespreking voor de wedstrijd (niet verplicht)</span>${kies(BESPREKING, 'bespreking')}</div>
     <p class="muted klein-tekst">Training deze week: <b>${TRAINING[T0.training] ? TRAINING[T0.training].n : 'geen'}</b> · ${knop('Wijzigen', () => { tmp.trTab = 'training'; }, 'klein', 'data-blijf')}</p>
     ${dramaOpen() ? '<p class="melding">Los eerst het probleem in de kleedkamer op (bovenaan).</p>'
-      : ok ? `<p class="muted klein-tekst">${fx.thuis ? esc(wij) + ' – ' + esc(zij) : esc(zij) + ' – ' + esc(wij)}</p>${knop('▶ Speel live (langs de lijn)', startLive)}${knop('⏩ Snel spelen', trainerWedstrijd, 'hoofd tweede')}`
-      : `<p class="melding">Je opstelling klopt niet (er ontbreekt iemand of er staat een geblesseerde speler in).</p>${knop('Beste elf invullen en live spelen', () => { vulBesteElf(); startLive(); })}${knop('Beste elf en snel spelen', () => { vulBesteElf(); trainerWedstrijd(); }, 'hoofd tweede')}`}`;
+      : ok ? `<p class="muted klein-tekst">${fx.thuis ? esc(wij) + ' – ' + esc(zij) : esc(zij) + ' – ' + esc(wij)}</p>${knop('▶ Speel live (langs de lijn)', metIntro(startLive))}${knop('⏩ Snel spelen', metIntro(trainerWedstrijd), 'hoofd tweede')}${vSimKnoppen()}`
+      : `<p class="melding">Je opstelling klopt niet (er ontbreekt iemand of er staat een geblesseerde speler in).</p>${knop('Beste elf invullen en live spelen', () => { vulBesteElf(); metIntro(startLive)(); })}${knop('Beste elf en snel spelen', () => { vulBesteElf(); metIntro(trainerWedstrijd)(); }, 'hoofd tweede')}${vSimKnoppen()}`}`;
 }
 // Het advies van je assistent-trainer voor deze wedstrijd
 function vAdvies(){
@@ -91,7 +95,7 @@ function vOpstellingTab(){
     ${LINIE.map(pos => `<div class="paneel"><span class="label">${POS_NAAM[pos]}s</span><table class="tabel trsel"><thead><tr><th>Speler</th><th>Lft</th><th>Klasse</th><th>Fit</th><th></th></tr></thead><tbody>${sel.filter(x => x.pos === pos).sort((a, b) => b.k - a.k).map(x => {
       const inElf = o.ids.includes(x.n), bles = x.bles > 0, f2 = Math.round(fit(x));
       const c = aanv.indexOf(x.n);
-      return `<tr class="${inElf ? 'mij' : ''}"><td>${esc(metVoorletter(x))}${c >= 0 ? ` <span class="tag" title="${c + 1}e aanvoerder">${c === 0 ? 'C' : 'C' + (c + 1)}</span>` : ''}${x.kamptalent ? ' <span class="tag" title="Ontdekt op je voetbalkamp">⚽ kamptalent</span>' : ''}${x.kind ? ` <span class="tag" title="Je eigen kind">${S.sp.vrouw ? '👩' : '👨'}‍👦 jouw kind</span>` : ''}${bles ? ` <span class="fouttxt klein-tekst">geblesseerd (${x.bles} wk)</span>` : ''}</td><td>${x.lft ?? ''}</td><td><b>${x.k}</b></td><td class="${f2 < 60 ? 'fouttxt' : f2 < 80 ? '' : 'goedtxt'}">${f2}</td><td>${bles ? '' : knop(inElf ? 'Basis' : 'Bank', () => wissel(x.n), `klein${inElf ? ' actief' : ''}`, 'data-blijf')}</td></tr>`;
+      return `<tr class="${inElf ? 'mij' : ''}"><td>${esc(metVoorletter(x))}${c >= 0 ? ` <span class="tag" title="${c + 1}e aanvoerder">${c === 0 ? 'C' : 'C' + (c + 1)}</span>` : ''}${x.kamptalent ? ' <span class="tag" title="Ontdekt op je voetbalkamp">⚽ kamptalent</span>' : ''}${x.kind ? ` <span class="tag" title="Je eigen kind">${S.sp.vrouw ? '👩' : '👨'}‍👦 jouw kind</span>` : ''}${eisTags(x)}${bles ? ` <span class="fouttxt klein-tekst">geblesseerd (${x.bles} wk)</span>` : ''}</td><td>${x.lft ?? ''}</td><td><b>${x.k}</b></td><td class="${f2 < 60 ? 'fouttxt' : f2 < 80 ? '' : 'goedtxt'}">${f2}</td><td>${bles ? '' : knop(inElf ? 'Basis' : 'Bank', () => wissel(x.n), `klein${inElf ? ' actief' : ''}`, 'data-blijf')}</td></tr>`;
     }).join('')}</tbody></table></div>`).join('')}`;
 }
 function vTransferTab(){
@@ -102,11 +106,11 @@ function vTransferTab(){
   return `<div class="paneel"><span class="label">Transfervenster (${T0.venster}) · budget ${geldTxt(T0.budget)} · selectie ${sel.length}/${MAX_SEL}</span>${m}
     <p class="klein-tekst">Jouw trainersniveau: <b>${N.n}</b>. ${esc(N.d)}${N.maxKoop ? ` (Deze periode gekocht: ${T0.gekochtVenster || 0} van ${N.maxKoop}.)` : ''}</p>
     ${beg ? (T0.versterkingGevraagd ? '<p class="muted klein-tekst">Je hebt deze transferperiode al om een versterking gevraagd.</p>' : knop('Vraag de technisch directeur om een versterking', zeg(vraagVersterking), 'klein', 'data-blijf')) : ''}
-    ${T0.bod ? `<div class="melding">${esc(CLUBS[T0.bod.koper].n)} biedt <b>${geldTxt(T0.bod.som)}</b> voor ${esc(metVoorletter(sel.find(x => x.n === T0.bod.naam) || {v:'', n:T0.bod.naam}))}. ${knop('Accepteren', zeg(accepteerBod), 'klein', 'data-blijf')}${knop('Weigeren', () => { weigerBod(); tmp.trMelding = 'Je houdt hem.'; }, 'klein', 'data-blijf')}</div>` : ''}</div>
+    ${T0.bod ? vBodKeuze(zeg) : ''}</div>
     <div class="paneel"><span class="label">Op de markt</span><table class="tabel trsel"><thead><tr><th>Speler</th><th>Club</th><th>Lft</th><th>Klasse</th><th>Prijs</th><th></th></tr></thead><tbody>${(T0.markt || []).map((x, i) =>
       `<tr><td>${esc(metVoorletter(x))} <span class="muted klein-tekst">${POS_NAAM[x.pos].toLowerCase()}${x.basis ? ', basis' : ''}</span></td><td class="klein-tekst">${esc(CLUBS[x.van].n)}</td><td>${x.lft}</td><td><b>${x.k}</b></td><td>${geldTxt(x.tegenbod || x.prijs)}${x.tegenbod ? ' <span class="klein-tekst muted">(tegenbod)</span>' : ''}</td><td>${beg ? '' : knop('Koop', zeg(() => koop(i)), 'klein', 'data-blijf')}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Geen spelers meer op de markt.</td></tr>'}</tbody></table></div>
     <div class="paneel"><span class="label">Jouw selectie: verkopen</span><table class="tabel trsel"><thead><tr><th>Speler</th><th>Lft</th><th>Klasse</th><th>Waarde</th><th></th></tr></thead><tbody>${sel.slice().sort((a, b) => b.k - a.k).map(x =>
-      `<tr class="${x.basis ? 'mij' : ''}"><td>${esc(metVoorletter(x))} <span class="muted klein-tekst">${POS_NAAM[x.pos].toLowerCase()}</span></td><td>${x.lft ?? ''}</td><td><b>${x.k}</b></td><td>${geldTxt(prijs(x))}</td><td>${beg ? '' : knop('Aanbieden', zeg(() => biedAan(x.n)), 'klein', 'data-blijf')}</td></tr>`).join('')}</tbody></table></div>`;
+      `<tr class="${x.basis ? 'mij' : ''}"><td>${esc(metVoorletter(x))} <span class="muted klein-tekst">${POS_NAAM[x.pos].toLowerCase()}</span>${eisTags(x)}</td><td>${x.lft ?? ''}</td><td><b>${x.k}</b></td><td>${geldTxt(prijs(x))}</td><td>${beg ? '' : knop('Aanbieden', zeg(() => biedAan(x.n)), 'klein', 'data-blijf')}</td></tr>`).join('')}</tbody></table></div>`;
 }
 // De O23: je talenten, hoeveel ze gegroeid zijn, en wie klaar is voor het eerste elftal
 function vTalentenTab(){
@@ -159,7 +163,7 @@ function vTrainingTab(){
 }
 function vBestuurTab(){
   const T0 = S.trainer, b = T0.bestuur >= 60 ? ['Tevreden', 'r-veilig'] : T0.bestuur >= 35 ? ['Afwachtend', 'r-gem'] : ['Ongeduldig', 'r-riskant'];
-  return `${vEisen(false)}<div class="paneel"><span class="label">Vertrouwen van het bestuur</span><p class="opst"><span class="risico ${b[1]}">${b[0]}</span><span class="muted">${Math.round(T0.bestuur)} van 100</span></p>
+  return `${vEisen(false)}${vPromotiePaneel(T0, true)}<div class="paneel"><span class="label">Vertrouwen van het bestuur</span><p class="opst"><span class="risico ${b[1]}">${b[0]}</span><span class="muted">${Math.round(T0.bestuur)} van 100</span></p>
     <p class="muted klein-tekst">Het vertrouwen stijgt door winst en zakt door verlies, en ook als je hoofdeis in gevaar komt. Zakt het onder de 15, dan word je ook midden in het seizoen ontslagen.</p></div>`;
 }
 export function vTrainer(){
@@ -228,5 +232,5 @@ export function vZijTrainer(){
   return `<div class="kaart"><span class="label">Trainer</span><div class="naam">${esc(S.sp.naam)}</div><p class="muted">${S.sp.leeftijd} jaar · ${esc(c.n)}</p>${dipl}
     <div class="feiten"><div><span class="label">Dit seizoen</span><b>${T0.w || 0}W ${T0.g || 0}G ${T0.v || 0}V</b></div><div><span class="label">Totaal</span><b>${T0.totW} van ${T0.totWed}</b></div><div><span class="label">Reputatie</span><b>${Math.round(T0.rep)}</b></div><div><span class="label">Fans</span><b>${Math.round(T0.fans ?? 50)}</b></div><div><span class="label">Clubsterkte</span><b>${c.s}</b></div><div><span class="label">Budget</span><b>${geldTxt(T0.budget || 0)}</b></div></div>
     ${T0.prijzen.length ? `<div class="prijzen">${T0.prijzen.map(p => `<span class="prijs">${esc(p)}</span>`).join('')}</div>` : ''}</div>
-    <div class="kaart"><h3>${DIVS[c.t]}</h3><div class="tabelwrap"><table class="tabel"><thead><tr><th>#</th><th>Club</th><th>G</th><th>DS</th><th>Pt</th><th class="vk">Vorm</th></tr></thead><tbody>${st.map((id, i) => { const e = S.tab[id]; return `<tr class="${id === T0.club ? 'mij' : ''}"><td>${i + 1}</td><td><span class="clubnaam">${clubLogo(id, 16)}${esc(CLUBS[id].n)}</span></td><td>${e.g}</td><td>${e.dv - e.dt > 0 ? '+' : ''}${e.dv - e.dt}</td><td>${e.pt}</td><td class="vk">${vormBolletjes(id)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+    <div class="kaart"><h3>${DIVS[c.t]}</h3><div class="tabelwrap"><table class="tabel"><thead><tr><th>#</th><th>Club</th><th>G</th><th>DS</th><th>Pt</th><th class="vk">Vorm</th></tr></thead><tbody>${st.map((id, i) => { const e = S.tab[id], z = zone(c.t, i, st.length); return `<tr class="${id === T0.club ? 'mij' : ''}${z ? ' z-' + z : ''}"${z ? ` title="${zoneNaam(z)}"` : ''}><td>${i + 1}</td><td><span class="clubnaam">${clubLogo(id, 16)}${esc(CLUBS[id].n)}</span></td><td>${e.g}</td><td>${e.dv - e.dt > 0 ? '+' : ''}${e.dv - e.dt}</td><td>${e.pt}</td><td class="vk">${vormBolletjes(id)}</td></tr>`; }).join('')}</tbody></table></div>${vZoneLegenda(c.t)}${promotieStatus(T0.club, c.t).slice(0, 1).map(x => `<p class="klein-tekst" style="margin-top:6px">${esc(x)}</p>`).join('')}</div>`;
 }

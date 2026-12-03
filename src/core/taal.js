@@ -121,7 +121,9 @@ const PIXEL = {'SAMEN!':'TOGETHER!', 'VROEGER':'BACK THEN', 'KANTINE':'CLUBHOUSE
   '1E GOAL':'1ST GOAL', 'HERHALING':'REPLAY', 'De Sportkrant':'The Sports Paper', 'Voetbal Vandaag':'Football Today', 'Studio Voetbal':'Football Studio', 'Europees Voetbalnieuws':'European Football News',
   'BEDANKT':'THANK YOU', 'LEGENDE':'LEGEND', // (de spandoeken bij je afscheid: render/pixel/afscheid.js)
   'SPELERS':'PLAYERS', 'FINALE':'FINAL', // (de spelersbus: render/pixel/bus.js)
-  'PROMOTIE!':'PROMOTED!', 'TOPDIVISIE':'TOP DIVISION', 'EERSTE DIVISIE':'FIRST DIVISION'}; // (het spandoek in de promotieparade: render/pixel/parade.js)
+  'PROMOTIE!':'PROMOTED!', 'TOPDIVISIE':'TOP DIVISION', 'EERSTE DIVISIE':'FIRST DIVISION', // (het spandoek in de promotieparade: render/pixel/parade.js)
+  'DERBY':'DERBY', 'HALVE FINALE':'SEMI-FINAL', 'EUROPESE AVOND':'EUROPEAN NIGHT', 'DE NIEUWE TRAINER':'THE NEW MANAGER', 'TITELSTRIJD':'TITLE RACE', 'PROMOTIEDUEL':'PROMOTION CLASH',
+  'DEGRADATIEKRAKER':'RELEGATION BATTLE', 'TOPPER':'TOP CLASH', 'SEIZOENSSTART':'SEASON OPENER', 'BESTUUR':'BOARD', 'TRAINER':'MANAGER'}; // (de opkomst van de trainer: render/pixel/trainer-opkomst.js)
 export const vertaalPixel = s => TAAL === 'en' ? (PIXEL[s] ?? PIXEL[String(s).toUpperCase()] ?? s) : s;
 const rangtelwoord = n => n % 100 >= 11 && n % 100 <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th';
 const CACHE = new Map(); // (dezelfde tekst komt bij elke weergave terug)

@@ -8,6 +8,7 @@ import { herschik, noteerDeal } from '../transfers/markt.js';
 import { mijnSel, opst, pasToe, refKracht } from './ploeg.js';
 import { herbereken, prijs } from './transfers.js';
 import { team } from '../../core/geslacht.js';
+import { eisenNaWedstrijd } from './eisen-spelers.js';
 
 /* ===================== Trainer: drama in de kleedkamer ===================== */
 // Elke week een kans op een voorval met spelers uit je selectie. Het staat als data in S.trainer.drama (soort + namen),
@@ -74,8 +75,8 @@ export function maakDrama(){
   const T0 = S.trainer; if (T0.drama && !T0.drama.klaar) return;
   T0.drama = null; if (rnd() > .3) return;
   const sel = mijnSel().filter(x => !(x.bles > 0)), basis = sel.filter(x => x.basis), bank = sel.filter(x => !x.basis).sort((a, b) => b.k - a.k);
-  const soorten = ['telaat', 'ruzie', 'media', 'uitje']; if (bank.length && bank[0].k >= Math.min(...basis.map(x => x.k)) - 1) soorten.push('speeltijd', 'speeltijd');
-  if (!T0.o23 && basis.length) soorten.push('bod');
+  // (speeltijd en biedingen op je spelers lopen nu via eisen-spelers.js en transfers.js; de soorten blijven voor oude opslag)
+  const soorten = ['telaat', 'ruzie', 'media', 'uitje'];
   const soort = pick(soorten), D = {soort};
   if (soort === 'speeltijd') D.a = bank[0].n;
   else if (soort === 'bod'){ const ster = basis.slice().sort((a, b) => b.k - a.k)[0], t = CLUBS[T0.club].t, kopers = divClubs(Math.max(1, t - 1)).concat(divClubs(t)).filter(i => i !== T0.club && CLUBS[i].s > CLUBS[T0.club].s);
@@ -98,5 +99,6 @@ export function dramaNaWedstrijd(regels){
     if (!x){ T0.belofte = null; }
     else if (!opst().ids.includes(B.n) && !(x.bles > 0)){ x.ontevreden = 4; moraal(-4); regels.push(`${metVoorletter(x)} zat niet in de basis, terwijl je het had beloofd. Hij voelt zich bedrogen (moraal -4).`); T0.belofte = null; }
     else if (--B.wed <= 0){ regels.push(`Je hield je belofte aan ${metVoorletter(x)}. Hij is weer helemaal blij.`); T0.belofte = null; } }
+  eisenNaWedstrijd(regels); // (beloftes aan spelers met eisen)
   for (const x of mijnSel()) if (x.ontevreden > 0) x.ontevreden--;
 }

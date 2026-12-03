@@ -9,6 +9,7 @@ import { TOON } from '../../game/speler/journey.js';
 import { MAX_WISSELS, PEPTALK, SLOT, TACTIEK, liveBank, liveEff, liveKies, liveMoment, liveTactiek, liveWissel, slotKeuze, tweedeHelft } from '../../game/trainer.js';
 import { inVeld, nuFit } from '../../game/trainer/live.js';
 import { dramaKeuze, dramaOpties, dramaTekst } from '../../game/trainer/drama.js';
+import { accepteerBod, koperNaam, prijs, vraagMeer, weigerBod } from '../../game/trainer/transfers.js';
 import { DIPLOMAS, heeftDiploma } from '../../game/trainer/loopbaan.js';
 import { persAntwoord, persOpenTrainer, persVragenTrainer, rivaalClub, trainerVan } from '../../game/trainer/pers.js';
 import { fit, mijnSel, opst } from '../../game/trainer/ploeg.js';
@@ -74,10 +75,21 @@ function vLiveTactiek(L){
   return `<div class="paneel"><span class="label">Tactiek voor de tweede helft</span><div class="rij" style="gap:6px;flex-wrap:wrap">${Object.entries(TACTIEK).map(([k, x]) => knop(x.n, () => liveTactiek(k), `klein${L.tk === k ? ' aan' : ''}`, 'data-blijf')).join('')}</div></div>`;
 }
 // Het drama van deze week, bovenaan de tab Wedstrijd
+// Een bod op een van je spelers (in het transfervenster): accepteren, meer vragen of weigeren
+export function vBodKeuze(zeg = fn => () => fn()){
+  const T0 = S.trainer, b = T0.bod; if (!b) return '';
+  const x = mijnSel().find(y => y.n === b.naam) || {v:'', n:b.naam}, wil = x.wilWeg ? (x.wegMag ? ' Hij mag van jou vertrekken.' : ' Hij wil zelf graag weg.') : '';
+  return `<div class="melding">${esc(koperNaam(b))} biedt <b>${geldTxt(b.som)}</b> voor ${esc(metVoorletter(x))}${b.ongevraagd && x.k ? ` (${POS_NAAM[x.pos].toLowerCase()}, klasse ${x.k}, marktwaarde ${geldTxt(prijs(x))})` : ''}.${esc(wil)} ${(T0.bodQ || []).length ? `<span class="muted klein-tekst">(nog ${T0.bodQ.length} ${T0.bodQ.length === 1 ? 'bod' : 'biedingen'})</span> ` : ''}${knop('Accepteren', zeg(accepteerBod), 'klein', 'data-blijf')}${b.ongevraagd && !b.tegen ? knop('Meer vragen', zeg(vraagMeer), 'klein', 'data-blijf') : ''}${knop('Weigeren', zeg(weigerBod), 'klein', 'data-blijf')}</div>`;
+}
+function vBodPaneel(){
+  const T0 = S.trainer, b = T0.bod;
+  if (b && b.ongevraagd) return `<div class="paneel"><span class="label">Een bod op je speler · het transfervenster is open</span>${vBodKeuze()}<p class="muted klein-tekst">Beslis je niet voor de wedstrijd, dan vervalt het bod.</p></div>`;
+  return T0.bodUit ? `<div class="paneel"><span class="label">Transfers</span><p class="melding">${esc(T0.bodUit)}</p></div>` : '';
+}
 export function vKleedkamerPaneel(){
-  const D = S.trainer.drama; if (!D) return '';
-  if (D.klaar) return `<div class="paneel"><span class="label">In de kleedkamer</span><p class="melding">${esc(D.uit)}</p></div>`;
-  return `<div class="paneel"><span class="label">In de kleedkamer · eerst dit</span><p class="moment">${esc(dramaTekst(D))}</p>
+  const D = S.trainer.drama, bod = vBodPaneel(); if (!D) return bod;
+  if (D.klaar) return `${bod}<div class="paneel"><span class="label">In de kleedkamer</span><p class="melding">${esc(D.uit)}</p></div>`;
+  return `${bod}<div class="paneel"><span class="label">In de kleedkamer · eerst dit</span><p class="moment">${esc(dramaTekst(D))}</p>
     <div class="keuzes">${dramaOpties(D).map((o, i) => `<button class="keuze" data-i="${act(() => dramaKeuze(i))}" data-blijf><span class="t">${TOON[o.toon].i} ${esc(o.l)}</span><span class="s">${TOON[o.toon].n}</span></button>`).join('')}</div></div>`;
 }
 export const dramaOpen = () => !!(S.trainer.drama && !S.trainer.drama.klaar);
