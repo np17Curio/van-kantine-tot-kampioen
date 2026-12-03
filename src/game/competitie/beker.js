@@ -1,3 +1,4 @@
+import { groteUitslagKrant } from '../media/grote-uitslag.js';
 import { partnerNaWedstrijd } from '../prive/partner.js';
 import { hoogtepunt } from '../speler/hoogtepunten.js';
 import { S, club, mod, ovr, seizoenLabel } from '../../core/state.js';
@@ -188,6 +189,7 @@ export function eindeBeker(){
   M.klaar = true;
   const speelde = M.rol === 'basis' || M.rol === 'invaller';
   let winst = M.us > M.them;
+  groteUitslagKrant({wij:club().n, zij:CLUBS[M.opp] ? CLUBS[M.opp].n : 'de tegenstander', a:M.us, b:M.them, ik:S.sp.naam, goals:speelde ? M.goals : 0}); // (een hele grote uitslag haalt de krant)
   if (M.us === M.them && M.ss) winst = M.ss.wij > M.ss.zij;
   else if (M.us === M.them){
     let wij = 0, zij = 0; const kansJij = speelde && !M.rood ? kans(MOMENTS.penalty.opts[0]) : null;

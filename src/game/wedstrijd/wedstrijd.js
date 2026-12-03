@@ -44,6 +44,7 @@ import { vrijeTrapGoal } from '../speler/handelsmerk.js';
 import { strafschopKies } from './strafschoppen.js';
 import { reeksTekst, vormBonus } from '../competitie/vorm.js';
 import { krantMelding } from '../media/roddel.js';
+import { groteUitslagKrant } from '../media/grote-uitslag.js';
 import { merkenNaWedstrijd } from '../prive/merken.js';
 
 /* ===================== Wedstrijd ===================== */
@@ -663,6 +664,7 @@ export function eindeWedstrijd(){
     else if (M.us > M.them){ mod('moraal', 3); if (S.week) S.week.tekst.push('Je rivaal scoorde, maar jij won. Dat telt.'); } }
   if (M.vriendGoalsTegen && S.week) S.week.tekst.push(`${vriendNaam()} appt: "Sorry ${ik.knul} 😅 Volgende keer mag jij."`);
   (S.ss.uitslagen = S.ss.uitslagen || [])[S.ronde] = {r: M.us > M.them ? 'W' : M.us < M.them ? 'V' : 'G', s:`${stand2()} tegen ${CLUBS[M.opp].n}`, mee:speelde, opp:M.opp, thuis:M.thuis};
+  groteUitslagKrant({wij:club().n, zij:CLUBS[M.opp] ? CLUBS[M.opp].n : 'de tegenstander', a:M.us, b:M.them, ik:S.sp.naam, goals:speelde ? M.goals : 0}); // (een hele grote uitslag haalt de krant)
   M.statusTekst = checkStatus();
   M.agentTekst = agentCheck();
   fansNaWedstrijd(M, speelde);

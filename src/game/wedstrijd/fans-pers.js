@@ -16,6 +16,7 @@ import { balk } from '../../render/views/zijbalk.js';
 import { pers } from '../speler/persoonlijkheid.js';
 import { rivaal as rivaalObj, rivaalNaam, zetBand } from '../speler/rivaal.js';
 import { extraHoofdvragen, extraVervolgvragen } from './persvragen.js';
+import { isGroot, soortGroot } from '../media/grote-uitslag.js';
 import { toonMeter, vriendBijTegenstander, vriendNaam, zetBand as zetVriendBand } from '../speler/journey.js';
 import { ik, team } from '../../core/geslacht.js';
 
@@ -134,7 +135,10 @@ export function maakPers(M, soort){
       {id:'gelijk', vraag:`Een gelijkspel tegen ${zij}. Tevreden?`, b:'"Een punt is beter dan niks. We gaan door."', z:'"Wij hadden moeten winnen, maar we pakken ze de volgende keer."', u:'"De scheidsrechter floot ons uit de wedstrijd."', doel:'scheids'},
       {id:'gelijkKansen', vraag:'Jullie kregen genoeg kansen. Waarom geen winst?', b:'"We moeten scherper zijn voor de goal, ik ook."', z:'"Volgende week gaan ze er wel in."', u:'"Sommigen schieten alsof ze nog nooit een bal gezien hebben."', doel:'team'},
       {id:'gelijkTegen', vraag:`Was ${zij} sterker dan gedacht?`, b:'"Ze speelden goed. Respect voor ze."', z:'"Nee, wij speelden gewoon niet ons beste spel."', u:`"${zij}? Die kwamen alleen om te parkeren voor hun goal."`, doel:'tegenstander'}];
-    L.push(...extraHoofdvragen(c >= 8 ? 'top' : c <= 5.5 ? 'slecht' : won ? 'winst' : verl ? 'verlies' : 'gelijk', wij, zij)); // (persvragen.js: meer variatie)
+    // Een hele grote uitslag (4+ verschil of een doelpuntenfestijn): daar gaat de vraag dan altijd over
+    const gu = groteUitslagVragen(M, wij, zij);
+    if (gu.length) L.splice(0, L.length, ...gu);
+    else L.push(...extraHoofdvragen(c >= 8 ? 'top' : c <= 5.5 ? 'slecht' : won ? 'winst' : verl ? 'verlies' : 'gelijk', wij, zij)); // (persvragen.js: meer variatie)
     const recent = S.persRecent = S.persRecent || [], groot = (S.ss.persGroot || 0);
     const kand = L.filter(x => !recent.includes(x.id) && !(x.id === 'grootClubs' && groot)), keuze = pick(kand.length ? kand : L.filter(x => x.id !== 'grootClubs').length ? L.filter(x => x.id !== 'grootClubs') : L);
     if (keuze.id === 'grootClubs') S.ss.persGroot = 1;
@@ -291,4 +295,23 @@ export function vPers(){
   return `<div class="paneel" id="persPanel"><span class="label">Persconferentie · ${esc(P.bron)}${V.length > 1 ? ` · vraag ${open + 1} van ${V.length}` : ''}</span>${gedaan}<p>${open ? 'Een andere verslaggever steekt de hand op' : 'Een verslaggever houdt een microfoon onder je neus'}: <b>"${esc(v.vraag)}"</b></p>
     <div class="keuzes">${v.opts.map((o, i) => keuzeKnop(`${PERS_ICOON[o.s]} ${o.l}`, `${esc(o.t)} · ${PERS_HINT[o.s]}`, () => persAntwoord(i, open), 'data-blijf')).join('')}</div>
     <p class="muted klein-tekst">Je mag ook gewoon doorlopen zonder iets te zeggen.</p></div>`;
+}
+
+// Persvragen na een hele grote uitslag (b bescheiden, z zelfverzekerd, u uitdagend)
+function groteUitslagVragen(M, wij, zij){
+  const a = M.us, b = M.them; if (!isGroot(a, b)) return [];
+  const sc = `${a}-${b}`, s = soortGroot(a, b), g = M.goals || 0;
+  if (s === 'winst') return [
+    {id:'gWinst1', doel:'tegenstander', vraag:`${sc} tegen ${zij}! Hoe voelt zo'n uitslag?`, b:'"Heel mooi, maar volgende week telt het weer net zo zwaar."', z:'"Fantastisch. Zo willen we elke week spelen."', u:`"${zij} hoort eigenlijk niet op dit niveau thuis."`},
+    {id:'gWinst2', doel:'fans', vraag:`Het hele land praat over de ${sc}. Wat betekent dit voor ${wij}?`, b:'"Vooral veel voor de fans. Zij verdienen deze middag."', z:'"Dat iedereen nu weet waar we toe in staat zijn."', u:'"Dat de rest van de competitie zich zorgen mag gaan maken."'},
+    ...(g >= 2 ? [{id:'gWinst3', doel:'ambitie', vraag:`${g} goals in een ${sc}-zege. Was dit jouw wedstrijd?`, b:'"Het team zette me steeds vrij. Die goals zijn van ons allemaal."', z:'"Ja. Op zo\'n dag gaat alles erin."', u:'"Ik had er nog meer kunnen maken, eerlijk gezegd."'}] : []),
+  ];
+  if (s === 'verlies') return [
+    {id:'gVerlies1', doel:'team', vraag:`${sc} tegen ${zij}. Hoe is dit mogelijk?`, b:'"Ik schaam me. Dit mogen we de fans nooit meer aandoen."', z:'"Een gitzwarte dag. We gaan dit samen rechtzetten."', u:'"Vraag dat maar aan de jongens die vandaag niet kwamen opdagen."'},
+    {id:'gVerlies2', doel:'trainer', vraag:`Na de ${sc}: ligt het aan de trainer?`, b:'"Nee. Wij stonden op het veld, wij moeten het beter doen."', z:'"We staan achter de trainer. Volgende week laten we een ander gezicht zien."', u:'"Daar mag het bestuur iets van vinden. Ik zeg er niks over."'},
+    {id:'gVerlies3', doel:'fans', vraag:'De fans floten jullie uit. Begrijp je dat?', b:'"Helemaal. Sorry aan iedereen die vandaag gekomen is."', z:'"Ja. We maken het volgende week goed."', u:'"Uitfluiten helpt niemand. We hebben ze juist nu nodig."'},
+  ];
+  return [
+    {id:'gSpektakel', doel:'team', vraag:`${sc}: ${a + b} goals! Was dit de gekste wedstrijd van je carrière?`, b:'"Bijna wel. Maar zoveel tegengoals moeten we niet willen."', z:'"Wat een wedstrijd. Hier word je voetballer voor."', u:'"Voorin deden we ons werk. Achterin was het een gatenkaas."'},
+  ];
 }

@@ -34,7 +34,8 @@ export function maakPersVoor(W){
   if (T0.persClub !== T0.club){ T0.persClub = T0.club; return persNieuweTrainer(W); }
   const opp = W.opp, n = trainerVan(opp), zij = CLUBS[opp].n, derby = opp === rivaalClub(), top = !T0.o23 && stand(CLUBS[T0.club].t).indexOf(opp) < 3 && stand(CLUBS[T0.club].t).indexOf(opp) >= 0;
   const groot = W.beker && /finale/i.test(W.beker.ronde);
-  if (!(derby || top || groot || rnd() < .4)) return;
+  const lt = T0.laatste, mega = lt && lt.a != null && (Math.abs(lt.a - lt.b) >= 4 || (lt.a + lt.b >= 8 && Math.abs(lt.a - lt.b) <= 2)); // (na een hele grote uitslag wil de pers je altijd spreken)
+  if (!(derby || top || groot || mega || rnd() < .4)) return;
   const soort = derby ? 'derby' : groot ? 'beker' : top ? 'top' : 'gewoon';
   const drukVraag = 'Er wordt gespeculeerd over uw positie. Voelt u de druk?';
   const vraag = soort === 'derby' ? `Zondag de derby tegen ${zij}. Hun trainer ${n} zei vanochtend: "Wij zijn de beste club van de regio." Uw reactie?`
@@ -48,8 +49,8 @@ export function maakPersVoor(W){
   // Daarna vragen van andere journalisten: eerst over jouw situatie (de vorige uitslag, de stand, het bestuur, de fans …: trainer/persvragen.js),
   // dan algemene vragen. Vragen die je onlangs al kreeg (T0.persRecent) komen niet meteen terug
   const recent = T0.persRecent = T0.persRecent || [], nieuw = x => !recent.includes(x.id) && x.vraag !== vraag;
-  const sit = situatieVragen(W).filter(nieuw), alg = algemeneVragen(W, zij).filter(nieuw);
-  const vragen = [eerste];
+  const alleSit = situatieVragen(W), prio = alleSit.filter(x => x.prio), sit = alleSit.filter(x => !x.prio).filter(nieuw), alg = algemeneVragen(W, zij).filter(nieuw);
+  const vragen = [eerste, ...prio]; // (een hele grote uitslag: die vraag komt altijd, als eerste na de opening)
   for (let k = derby || groot ? 3 : 2; k > 0; k--){
     const lijst = sit.length && (k === (derby || groot ? 3 : 2) || rnd() < .4) ? sit : alg.length ? alg : sit; if (!lijst.length) break;
     const x = lijst.splice(Math.floor(rnd() * lijst.length), 1)[0]; vragen.push(x); recent.push(x.id);

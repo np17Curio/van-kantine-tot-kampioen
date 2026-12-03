@@ -23,6 +23,7 @@ import { animPush, reeksStrafschoppen } from '../render/pitch.js';
 import { geldF } from '../data/gegevens.js';
 import { ik } from '../core/geslacht.js';
 import { aanvoerderBonus } from './trainer/aanvoerder.js';
+import { groteUitslagKrant } from './media/grote-uitslag.js';
 import { ROEP, inVeld, kiesMoment, maakSchema, nuFit, reactie, sfeer, tik } from './trainer/live.js';
 
 /* ===================== Trainer worden ===================== */
@@ -382,6 +383,7 @@ function rondAf(L){
   for (const x of blessures) regels.push(`${metVoorletter(x)} raakt geblesseerd en is ${x.bles} ${x.bles === 1 ? 'week' : 'weken'} uit de roulatie.`);
   fansNaWedstrijd(L, a, b, regels);
   T0.laatste = {opp:opp.n, oppId:L.opp, thuis:L.thuis, a, b, regels, plek:pl, tk:L.tk};
+  groteUitslagKrant({wij:T0.o23 ? `${c.n} O23` : c.n, zij:T0.o23 ? `${opp.n} O23` : opp.n, a, b, trainer:S.sp.naam, bron:KRANTEN[c.t]}); // (een hele grote uitslag haalt de krant)
   T0.bespreking = null; T0.drama = T0.drama && T0.drama.klaar ? null : T0.drama; T0.pers = null;
   S.ronde++;
   if (T0.bestuur < 15 && !T0.o23){ ontslaan(c, 'De resultaten vielen tegen. Het bestuur grijpt in.'); }
@@ -412,6 +414,7 @@ function rondAfBeker(L){
   else { fans(-3); regels.unshift(`Uitgeschakeld in de ${L.beker.ronde.toLowerCase()} van de ${BEKERS[k].naam}.`); }
   fansNaWedstrijd(L, a, b, regels);
   T0.laatste = {opp:opp.n, oppId:L.opp, thuis:L.thuis, a, b, regels, plek:stand(c.t).indexOf(T0.club) + 1, tk:L.tk, beker:L.beker, pens};
+  groteUitslagKrant({wij:c.n, zij:opp.n, a, b, trainer:S.sp.naam, bron:KRANTEN[c.t]});
   T0.bespreking = null; T0.drama = T0.drama && T0.drama.klaar ? null : T0.drama; T0.pers = null;
   S.fase = 'trainerUitslag';
 }

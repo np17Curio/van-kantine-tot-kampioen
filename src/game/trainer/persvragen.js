@@ -40,7 +40,20 @@ export function situatieVragen(W){
   const lt = T0.laatste, wij = c ? c.n : 'de club';
   if (lt && lt.a != null){
     const d = lt.a - lt.b;
-    if (d >= 3) L.push({id:'sGroteWinst', vraag:`Vorige week ${lt.a}-${lt.b} tegen ${lt.opp}. Is dit het ware gezicht van ${wij}?`, opts:[
+    // Een hele grote uitslag (4+ verschil): daar begint de pers altijd over (prio)
+    if (d >= 4) L.push({id:'sMegaWinst', prio:true, vraag:pick([`${lt.a}-${lt.b} tegen ${lt.opp}! Heeft u ooit zo'n uitslag meegemaakt?`, `${wij} won met ${lt.a}-${lt.b}. Het hele land praat erover. Wat zegt u tegen ${lt.opp}?`, `Een ${lt.a}-${lt.b}-zege. Is dit de beste wedstrijd onder uw leiding?`]), opts:[
+      A('"Mooi voor de fans. Maar ik heb ook dingen gezien die beter moeten. Morgen weer aan het werk."', 'kalm', {bestuur:3, moraal:1}),
+      A('"Dit is waar we elke dag voor trainen. Deze groep is tot alles in staat."', 'bal', {moraal:4, fans:2}),
+      A('"Wie ons nog onderschat, kan deze uitslag inlijsten."', 'fel', {fans:5, moraal:1, bestuur:-1})]});
+    else if (d <= -4) L.push({id:'sMegaVerlies', prio:true, vraag:pick([`${lt.a}-${lt.b} tegen ${lt.opp}. Hoe verklaart u deze afgang?`, `Na de ${lt.a}-${lt.b} eisen de fans uw vertrek. Blijft u aan?`, `Een ${lt.a}-${lt.b}-nederlaag. Wat heeft u na afloop tegen de spelers gezegd?`]), opts:[
+      A('"Dit ligt bij mij. Ik neem de volle verantwoordelijkheid en ga het oplossen."', 'kalm', {bestuur:3, fans:2}),
+      A('"Een gitzwarte dag. Maar deze groep staat op, dat weet ik zeker."', 'bal', {moraal:3}),
+      A('"Sommige spelers hebben zichzelf vandaag te kijk gezet. Daar komen consequenties van."', 'fel', {moraal:-4, fans:3, bestuur:1})]});
+    else if (lt.a + lt.b >= 8 && Math.abs(d) <= 2) L.push({id:'sSpektakel', prio:true, vraag:`${lt.a}-${lt.b} tegen ${lt.opp}: ${lt.a + lt.b} goals! Genoot u, of werd u er gek van?`, opts:[
+      A('"Leuk voor het publiek, maar zoveel tegengoals kan ik als trainer niet accepteren."', 'kalm', {bestuur:2}),
+      A('"Dit is voetbal! De fans hebben waar voor hun geld gekregen."', 'bal', {fans:3, moraal:2}),
+      A('"Mijn verdedigers gaan deze week overuren maken. Dat beloof ik."', 'fel', {moraal:-1, fans:2})]});
+    else if (d >= 3) L.push({id:'sGroteWinst', vraag:`Vorige week ${lt.a}-${lt.b} tegen ${lt.opp}. Is dit het ware gezicht van ${wij}?`, opts:[
       A('"Mooi, maar één wedstrijd zegt niet alles. Volgende week weer opnieuw."', 'kalm', {bestuur:2}),
       A('"Dit kan deze ploeg. Ik wil dit elke week zien."', 'bal', {moraal:3, fans:1}),
       A('"Iedereen die ons al had afgeschreven, mag nu zijn excuses aanbieden."', 'fel', {fans:4, moraal:1, bestuur:-1})]});
