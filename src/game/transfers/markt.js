@@ -262,6 +262,7 @@ export function ontwikkelSpelers(clubs, mijn){
       if (isRivaal(x) || x.vriend || x.kind) continue; // je rivaal en je jeugdvriend groeien zelf (rivaal.js, journey.js)
       x.lft = (x.lft || 25) + 1; x.kVorig = x.k;
       const [lo, hi] = GROEI(x.lft); x.k = clamp(x.k + randInt(lo, hi) + (x.basis && x.lft <= 25 && rnd() < winnaars ? 1 : 0), 25, 95);
+      if (x.pot && x.lft <= 23 && x.k < x.pot) x.k = Math.min(x.pot, x.k + randInt(1, 3)); // (een gescout talent groeit naar zijn potentie)
     }
     // stoppen: 34 jaar en ouder (de keeper mag tot 36)
     for (const x of sel.filter(x => !isRivaal(x) && !x.vriend && x.lft >= (x.pos === 'K' ? 36 : 34))){ sel.splice(sel.indexOf(x), 1); if (id === mijn){ gestopt.push(x); delete kleedkamer().rel[x.n]; } }

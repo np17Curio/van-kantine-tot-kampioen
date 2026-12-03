@@ -24,6 +24,9 @@ import { geldF } from '../data/gegevens.js';
 import { ik } from '../core/geslacht.js';
 import { aanvoerderBonus } from './trainer/aanvoerder.js';
 import { groteUitslagKrant } from './media/grote-uitslag.js';
+import { SPEEL_LANDEN, thuisLand } from '../data/landen.js';
+import { GAST_START, clubsLand } from '../data/gegevens.js';
+import { vreemdeClub, wisselLand } from './transfers/buitenland.js';
 import { ROEP, inVeld, kiesMoment, maakSchema, nuFit, reactie, sfeer, tik } from './trainer/live.js';
 
 /* ===================== Trainer worden ===================== */
@@ -65,7 +68,40 @@ export function trainerAanbiedingen(){
   const top = clamp((r >= 68 ? 1 : 2) + ex, magLeague(1) ? 1 : 2, LAAGSTE);
   const lijst = shuffle(divClubs(top)).slice(0, 2).concat(shuffle(divClubs(Math.min(top + 1, LAAGSTE))).slice(0, 1));
   if (lid >= 0 && CLUBS[lid].t >= 1 && magLeague(CLUBS[lid].t) && !lijst.includes(lid) && !ex) lijst.unshift(lid);
-  return [...new Set(lijst)].filter(id => magLeague(CLUBS[id].t)).slice(0, 4);
+  return [...new Set(lijst)].filter(id => magLeague(CLUBS[id].t)).slice(0, 4).concat(buitenlandAanbod(r, ex));
+}
+// Clubs uit het buitenland die een trainer zoeken: 1 tot 3, als 'Land|id'. Met een grotere naam bellen ook de sterkere clubs.
+// Na een ontslag: wat minder (en zwakkere) clubs.
+function buitenlandAanbod(r, ex){
+  const landen = shuffle(SPEEL_LANDEN.filter(l => l !== thuisLand())), uit = [];
+  const aantal = clamp(1 + (r >= 40 ? 1 : 0) + (r >= 60 ? 1 : 0) - ex, 1, 3), maxS = 58 + r * .4 - ex * 4;
+  for (const land of landen){
+    if (uit.length >= aantal) break;
+    const kand = [];
+    for (let id = 8; id < clubsLand(land); id++){ const c = vreemdeClub(land, id); if (c.t >= 1 && c.t <= 2 && magLeague(c.t) && c.s <= maxS) kand.push([id, c.s]); }
+    if (!kand.length) continue;
+    kand.sort((a, b) => b[1] - a[1]); // de sterkste clubs die bij je naam passen
+    uit.push(land + '|' + pick(kand.slice(0, 6))[0]);
+  }
+  return uit;
+}
+// Een aanbod uit trainerAanbiedingen: een club-id (in je eigen land) of 'Land|id' (buitenland)
+export function aanbodInfo(a){
+  if (typeof a === 'number') return {id:a, land:null, c:CLUBS[a], div:DIVS[CLUBS[a].t]};
+  const [land, n] = a.split('|'), id = +n, c = vreemdeClub(land, id);
+  return {id, land, c, div:c.div};
+}
+// Midden in het seizoen naar een ander land: de rondes tot nu toe worden in één keer gespeeld (met je nieuwe club erbij),
+// en de nationale beker van het nieuwe land wordt opnieuw geloot en ingehaald
+function inhalenTot(r){
+  const sp = S.sp, los = sp.clubloos;
+  S.ss.res = {}; S.ss.st = {}; S.ss.uitslagen = []; S.tab = nieuweTabellen();
+  sp.clubloos = {tijdelijk:true};
+  for (let w = 0; w < r; w++) speelRonde(w, 0, 0, null);
+  sp.clubloos = los; S.ronde = r;
+  const B = S.ss.bekers || {};
+  if (B.nat){ B.nat = nieuweBekers().nat; for (const w of bekerSchema('nat').filter(w => w < r)){ if (B.nat.winnaar !== null || B.nat.levend.length < 2) break; S.ronde = w; speelBekerRonde('nat', false); } S.ronde = r; }
+  for (const k of ['cl', 'eur']) if (B[k]) B[k].levend = (B[k].levend || []).filter(id => id < 8 || id >= GAST_START);
 }
 // Trainer worden: zonder diploma eerst de cursus (UEFA B)
 export function startTrainer(){
@@ -108,15 +144,18 @@ export function zorgVoorTrainer(){
   if (!T0.eisen || T0.eisen.jaar !== S.jaar) maakEisen(S.ronde > 0);
   if (T0.hier === undefined) T0.hier = 1; // oude opslag: niet meer je eerste wedstrijd bij deze club
 }
-export function kiesTrainerClub(id){
+export function kiesTrainerClub(keuze){
+  const {id, land} = aanbodInfo(keuze), halverwege = S.ronde > 0 && S.ronde < AANTAL_RONDES;
+  if (land && land !== thuisLand()){ wisselLand(land); if (halverwege) inhalenTot(S.ronde); }
   const vorig = S.trainer, o23 = !!S.trainerAanbodO23; // (je assistent gaat met je mee naar je nieuwe club)
   S.trainer = {club:id, o23, staf:[], fans:50, hier:0, duels:vorig ? vorig.duels || {} : {}, assistent:vorig ? vorig.assistent || null : null, rep:trainerRep(), wed:0, w:0, g:0, v:0, prijzen:vorig ? vorig.prijzen : [], hist:vorig ? vorig.hist : [], ontslagen:vorig ? vorig.ontslagen || 0 : 0, bestuur:60, moraal:60, tactiek:'balans', training:'tactiek', bespreking:null, seizoenen:vorig ? vorig.seizoenen : 0, laatste:null, totW:vorig ? vorig.totW : 0, totWed:vorig ? vorig.totWed : 0};
   S.sp.club = id; S.krantWacht = []; // oud nieuws uit je vorige baan hoort hier niet meer
   // Begin van een nieuw seizoen (na je spelerscarrière of na de zomer); na een ontslag midden in het seizoen ga je gewoon verder
   if (S.ronde >= AANTAL_RONDES || !vorig){ S.jaar++; S.ronde = 0; S.tab = nieuweTabellen(); S.ss = {wed:0, g:0, a:0, c:[], bods:0}; }
   if (o23){ S.trainer.o23Sel = maakO23Sel(id); nieuweO23Tab(); } else coach().wasHoofd = true;
-  S.trainer.hist.push(`${seizoenLabel()}: ${o23 ? 'trainer van de O23 van' : 'trainer van'} ${CLUBS[id].n} (${DIVS[CLUBS[id].t]})`);
+  S.trainer.hist.push(land ? `${seizoenLabel()}: trainer van ${CLUBS[id].n} (${DIVS[CLUBS[id].t]}, ${land})` : `${seizoenLabel()}: ${o23 ? 'trainer van de O23 van' : 'trainer van'} ${CLUBS[id].n} (${DIVS[CLUBS[id].t]})`);
   if (o23) krantMelding(`${S.sp.naam} gaat de O23 van ${CLUBS[id].n} trainen`, 'De oud-' + ik.speler + ' begint ' + ik.zijn + ' trainersloopbaan bij de jeugd. "Hier leer ik het vak."', KRANTEN[CLUBS[id].t]);
+  else if (land) krantMelding(`${S.sp.naam} nieuwe trainer van ${CLUBS[id].n}`, `De trainer waagt de stap naar ${land}. "Een nieuw land, een nieuwe competitie. Daar heb ik zin in."`, KRANTEN[CLUBS[id].t]);
   else krantMelding(`${S.sp.naam} nieuwe trainer van ${CLUBS[id].n}`, coach().hoofdSz ? 'Een nieuwe uitdaging voor de trainer.' : 'De oud-speler staat voor het eerst langs de lijn als hoofdtrainer.', KRANTEN[CLUBS[id].t]);
   seizoenStart();
   S.fase = 'trainer';

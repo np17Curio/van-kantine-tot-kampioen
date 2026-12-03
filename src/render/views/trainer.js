@@ -7,7 +7,7 @@ import { POS_NAAM, stand } from '../../game/competitie/spelers.js';
 import { vormBolletjes, vormLabel } from '../../game/competitie/vorm.js';
 import { metVoorletter, vKrant, zone, zoneNaam } from '../../game/media/nieuws.js';
 import { promotieStatus, vPromotiePaneel, vZoneLegenda } from '../../game/trainer/promotie.js';
-import { BESPREKING, TACTIEK, TRAINING, kiesTrainerClub, stopTrainer, trainerAndereClub, trainerNieuwSeizoen, trainerVerder, trainerWedstrijd, zorgVoorTrainer } from '../../game/trainer.js';
+import { BESPREKING, TACTIEK, TRAINING, aanbodInfo, kiesTrainerClub, stopTrainer, trainerAndereClub, trainerNieuwSeizoen, trainerVerder, trainerWedstrijd, zorgVoorTrainer } from '../../game/trainer.js';
 import { score, status } from '../../game/trainer/bestuur.js';
 import { FORMATIES, LINIE, elfKracht, fit, geldig, kiesFormatie, mijnSel, opst, refKracht, telling, vulBesteElf, wissel } from '../../game/trainer/ploeg.js';
 import { MAX_SEL, accepteerBod, biedAan, koop, prijs, vensterOpen, vraagVersterking, weigerBod } from '../../game/trainer/transfers.js';
@@ -17,6 +17,7 @@ import { dramaOpen, vBodKeuze, vKleedkamerPaneel, vPersPaneel, vPrijzenkast, vPr
 import { eisTags } from '../../game/trainer/eisen-spelers.js';
 import { vPitch } from '../pitch.js';
 import { team } from '../../core/geslacht.js';
+import { vScoutPaneel } from './trainer-scout.js';
 import { aanvoerders, bandDrager, geschiktLabel, geschiktheid, zetAanvoerder } from '../../game/trainer/aanvoerder.js';
 import { metIntro, vDuelMelding, vSimKnoppen, vSimOverzicht } from './trainer-sim.js';
 
@@ -27,7 +28,9 @@ export function vTrainerAanbod(){
     : ontsl ? 'Na je ontslag bellen er een paar clubs. Het niveau is wat lager, maar het is een nieuwe kans.' : `Je werk valt op. Deze clubs zoeken een hoofdtrainer.${heeftDiploma('Pro') ? '' : ' (Met je UEFA A-diploma mag je de tweede league trainen; voor de hoogste league heb je UEFA Pro nodig.)'}`;
   return `<div class="verhaal"><span class="label">${ontsl ? 'Op zoek naar een nieuwe club' : 'Trainer worden'}</span><h2>${o23 ? 'Welk O23-team wil jij trainen?' : 'Welke club wil jij trainen?'}</h2>
     <p>${esc(uitleg)}</p></div>
-    <div class="aanbod">${l.map(id => `<div class="bod"><div class="club">${clubLogo(id, 40)}<span>${esc(CLUBS[id].n)}${o23 ? ' O23' : ''}</span></div><span class="niv">${DIVS[CLUBS[id].t]} · sterkte ${o23 ? `O23 ±${CLUBS[id].s - 10}` : CLUBS[id].s}</span>${keuzeKnop(o23 ? 'Trainer van de O23' : 'Trainer worden', '', () => kiesTrainerClub(id))}</div>`).join('')}</div>
+    <div class="aanbod">${l.map(a => { const {id, land, c, div} = aanbodInfo(a);
+      if (land) return `<div class="bod"><span class="label">🌍 ${esc(land)}</span><div class="club"><span>${esc(c.n)}</span></div><span class="niv">${esc(div)} · sterkte ${c.s}</span><p class="muted klein-tekst">Je verhuist naar ${esc(land)}: nieuwe competitie, nieuwe spelers, nieuwe kranten.</p>${keuzeKnop('Trainer worden', '', () => kiesTrainerClub(a))}</div>`;
+      return `<div class="bod"><div class="club">${clubLogo(id, 40)}<span>${esc(c.n)}${o23 ? ' O23' : ''}</span></div><span class="niv">${div} · sterkte ${o23 ? `O23 ±${c.s - 10}` : c.s}</span>${keuzeKnop(o23 ? 'Trainer van de O23' : 'Trainer worden', '', () => kiesTrainerClub(a))}</div>`; }).join('')}</div>
     ${S.trainer && S.trainer.ontslagen ? knop('Stoppen met trainen', () => stopTrainer()) : ''}`;
 }
 const STAAT = {gehaald:['Gehaald', 'r-veilig'], koers:['Op koers', 'r-gem'], bijna:['Net niet', 'r-gem'], gevaar:['In gevaar', 'r-riskant']};
@@ -100,7 +103,7 @@ function vOpstellingTab(){
 }
 function vTransferTab(){
   const T0 = S.trainer, sel = mijnSel();
-  if (!vensterOpen()) return `<div class="paneel"><span class="label">Transfers</span><p>Het transfervenster is dicht. ${S.ronde < 7 ? 'Het gaat weer open in de winterstop (na wedstrijd 7).' : 'Het gaat weer open in de zomer.'}</p><p class="muted">Budget: <b>${geldTxt(T0.budget)}</b></p></div>`;
+  if (!vensterOpen()) return `<div class="paneel"><span class="label">Transfers</span><p>Het transfervenster is dicht. ${S.ronde < 7 ? 'Het gaat weer open in de winterstop (na wedstrijd 7).' : 'Het gaat weer open in de zomer.'}</p><p class="muted">Budget: <b>${geldTxt(T0.budget)}</b></p></div>` + vScoutPaneel(fn => () => { tmp.trMelding = fn(); }) + (tmp.trMelding ? `<p class="melding">${esc(tmp.trMelding)}</p>` : '');
   const m = tmp.trMelding ? `<p class="melding">${esc(tmp.trMelding)}</p>` : '';
   const zeg = fn => () => { tmp.trMelding = fn(); }, N = trainerNiveau(), beg = N.k === 'beginnend';
   return `<div class="paneel"><span class="label">Transfervenster (${T0.venster}) · budget ${geldTxt(T0.budget)} · selectie ${sel.length}/${MAX_SEL}</span>${m}
@@ -110,7 +113,8 @@ function vTransferTab(){
     <div class="paneel"><span class="label">Op de markt</span><table class="tabel trsel"><thead><tr><th>Speler</th><th>Club</th><th>Lft</th><th>Klasse</th><th>Prijs</th><th></th></tr></thead><tbody>${(T0.markt || []).map((x, i) =>
       `<tr><td>${esc(metVoorletter(x))} <span class="muted klein-tekst">${POS_NAAM[x.pos].toLowerCase()}${x.basis ? ', basis' : ''}</span></td><td class="klein-tekst">${esc(CLUBS[x.van].n)}</td><td>${x.lft}</td><td><b>${x.k}</b></td><td>${geldTxt(x.tegenbod || x.prijs)}${x.tegenbod ? ' <span class="klein-tekst muted">(tegenbod)</span>' : ''}</td><td>${beg ? '' : knop('Koop', zeg(() => koop(i)), 'klein', 'data-blijf')}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Geen spelers meer op de markt.</td></tr>'}</tbody></table></div>
     <div class="paneel"><span class="label">Jouw selectie: verkopen</span><table class="tabel trsel"><thead><tr><th>Speler</th><th>Lft</th><th>Klasse</th><th>Waarde</th><th></th></tr></thead><tbody>${sel.slice().sort((a, b) => b.k - a.k).map(x =>
-      `<tr class="${x.basis ? 'mij' : ''}"><td>${esc(metVoorletter(x))} <span class="muted klein-tekst">${POS_NAAM[x.pos].toLowerCase()}</span>${eisTags(x)}</td><td>${x.lft ?? ''}</td><td><b>${x.k}</b></td><td>${geldTxt(prijs(x))}</td><td>${beg ? '' : knop('Aanbieden', zeg(() => biedAan(x.n)), 'klein', 'data-blijf')}</td></tr>`).join('')}</tbody></table></div>`;
+      `<tr class="${x.basis ? 'mij' : ''}"><td>${esc(metVoorletter(x))} <span class="muted klein-tekst">${POS_NAAM[x.pos].toLowerCase()}</span>${eisTags(x)}</td><td>${x.lft ?? ''}</td><td><b>${x.k}</b></td><td>${geldTxt(prijs(x))}</td><td>${beg ? '' : knop('Aanbieden', zeg(() => biedAan(x.n)), 'klein', 'data-blijf')}</td></tr>`).join('')}</tbody></table></div>
+    ${vScoutPaneel(zeg)}`;
 }
 // De O23: je talenten, hoeveel ze gegroeid zijn, en wie klaar is voor het eerste elftal
 function vTalentenTab(){

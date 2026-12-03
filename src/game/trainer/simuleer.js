@@ -4,7 +4,7 @@ import { thuisLand } from '../../data/landen.js';
 import { stand } from '../competitie/spelers.js';
 import { BEKERS } from '../competitie/beker.js';
 import { trainerVerder, trainerVrij, trainerWedstrijd, volgendeWedstrijd } from '../trainer.js';
-import { dramaAuto } from './drama.js';
+import { dramaAuto, dramaKeuze } from './drama.js';
 import { rivaalClub } from './pers.js';
 import { geldig, vulAan } from './ploeg.js';
 import { o23Stand } from './loopbaan.js';
@@ -69,6 +69,13 @@ function standDuel(T0, c, W){
 //   dicht zonder transfers). Stopt alleen bij een privégebeurtenis, een bod, ontslag, een opstelling die niet klopt of het einde.
 // Geeft het verslag {wed:[…], reden, uitleg, …} en zet S.trainer.sim (voor het overzicht op het wedstrijdscherm).
 const MAX_STAPPEN = 400;
+// Kleine kleedkamerzaken (te laat, ruzie, een krantenstuk, een verjaardag) lost je assistent tijdens het simuleren zelf op,
+// met de verstandigste keuze. Alleen grote dingen (een bod, een speler die speeltijd eist) laten het simuleren stoppen.
+const KLEIN_DRAMA = {telaat:0, ruzie:0, media:1, uitje:1};
+function regelKleinDrama(V, T0){
+  const D = T0.drama; if (!D || D.klaar || !(D.soort in KLEIN_DRAMA)) return;
+  dramaKeuze(KLEIN_DRAMA[D.soort]); (V.auto = V.auto || []).push(D.uit);
+}
 export function simuleerTrainer(modus = 'moment'){
   const T0 = S.trainer; if (!T0 || S.fase !== 'trainer') return null;
   const c = CLUBS[T0.club], tabel = () => T0.o23 ? o23Stand() : stand(c.t);
@@ -82,7 +89,7 @@ export function simuleerTrainer(modus = 'moment'){
     if (S.sp && S.sp.geboorte){ stop('geboorte', 'Er is een kind geboren. Kies eerst een naam (bij Privé).'); break; }
     if (T0.bod){ stop('bod', 'Er ligt een bod op een van je spelers.'); break; }
     if (modus === 'seizoen'){ dramaAuto(); if (T0.venster) sluitVenster(T0); }
-    else if (!eerste && redenVoorStop(V, T0)) break;
+    else { regelKleinDrama(V, T0); if (!eerste && redenVoorStop(V, T0)) break; }
     if (T0.drama && !T0.drama.klaar){ stop('drama', 'Er speelt iets in de kleedkamer. Dat moet je eerst oplossen.'); break; }
     // (beveiliging: komt het spel niet verder, dan stoppen in plaats van eindeloos door te gaan)
     const nu = `${S.jaar}|${S.ronde}|${(T0.bekerQ || []).length}`;
@@ -119,7 +126,7 @@ function redenVoorStop(V, T0){
 // De wedstrijd ging door, maar het spel staat ergens anders: waarom?
 function fase(V, T0){
   const f = S.fase;
-  if (f === 'event'){ V.reden = 'event'; V.uitleg = 'Er gebeurt iets in je privéleven.'; }
+  if (f === 'event'){ V.reden = 'event'; V.uitleg = S.ev && S.ev.soort === 'club' ? 'Een speler wil je spreken.' : S.ev && S.ev.soort === 'transfer' ? 'Er ligt een bod op een van je spelers.' : 'Er gebeurt iets in je privéleven.'; }
   else if (f === 'trainerSeizoen'){ V.reden = 'seizoen'; V.uitleg = `Het seizoen ${seizoenLabel()} zit erop.`; }
   else if (f === 'trainerAanbod'){ V.reden = 'ontslag'; V.uitleg = 'Je bent ontslagen.'; }
   else if (f === 'trainerUitslag'){ V.reden = T0.ontslag ? 'ontslag' : 'uitslag'; V.uitleg = T0.ontslag ? 'Je bent ontslagen.' : 'De uitslag van de laatste wedstrijd.'; }

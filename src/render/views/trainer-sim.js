@@ -29,6 +29,7 @@ export function vSimOverzicht(){
     <p class="melding">${STOP[V.reden] || '⏸'} <b>Gestopt:</b> ${esc(V.uitleg)}</p>
     ${n ? `<ul class="klein-tekst" style="margin:6px 0 0 18px;columns:2 220px">${V.wed.map(uitslag).join('')}</ul>` : ''}
     ${V.aangevuld ? `<p class="muted klein-tekst">Je assistent verving ${V.aangevuld} keer een geblesseerde of geschorste speler in je opstelling.</p>` : ''}
+    ${V.auto && V.auto.length ? `<p class="muted klein-tekst">Je assistent regelde ${V.auto.length === 1 ? 'een kleinigheid' : V.auto.length + ' kleinigheden'} in de kleedkamer: ${V.auto.map(esc).join(' ')}</p>` : ''}
     ${V.krant.length ? `<p class="muted klein-tekst">In de krant: ${V.krant.slice(0, 5).map(esc).join(' · ')}</p>` : ''}
     ${knop('Sluiten', () => { T0.sim = null; }, 'klein', 'data-blijf')}</div>`;
 }
