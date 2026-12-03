@@ -22,6 +22,7 @@ import { gewogen } from './competitie/spelers.js';
 import { animPush, reeksStrafschoppen } from '../render/pitch.js';
 import { geldF } from '../data/gegevens.js';
 import { ik } from '../core/geslacht.js';
+import { ROEP, inVeld, kiesMoment, maakSchema, nuFit, reactie, sfeer, tik } from './trainer/live.js';
 
 /* ===================== Trainer worden ===================== */
 export const TACTIEK = {
@@ -144,9 +145,12 @@ function trainerHoogtepunten(M, a, b, wijNamen, zijNamen, T, O, van = 1, tot = 9
       t = `${x.wij ? 'GOAL!' : 'Tegengoal.'} ${wie} ${variant === 'kop' ? 'kopt raak' : variant === 'afstand' ? 'schiet raak van afstand' : variant === 'pen' ? 'benut de strafschop' : 'rondt af'}. ${M.thuis ? `${M.us}-${M.them}` : `${M.them}-${M.us}`}`; }
     else { soort = x.wij ? 'teamKans' : 'tegenKans'; einde = pick(x.wij ? ['paal', 'redding', 'lijn', 'over'] : ['paal', 'redding', 'lijn']);
       t = `${x.wij ? 'Grote kans' : 'Gevaar'}: ${einde === 'paal' ? 'op de paal' : einde === 'lijn' ? 'van de lijn gehaald' : einde === 'over' ? 'net over' : 'de keeper redt'}!`; }
-    animPush(M, {soort, type:soort, variant:variant === 'pen' && !x.wij ? 'combi' : variant, einde, onder:`${x.min}' · ${t}`, anderen:true, bank:true});
+    x.t = t; // (voor de ticker langs de lijn bij live coachen)
+    // coach: jij staat in pak in je vak langs de lijn; na de actie zoomt het beeld op jou en hoe je reageert (pitch.js)
+    animPush(M, {soort, type:soort, variant:variant === 'pen' && !x.wij ? 'combi' : variant, einde, onder:`${x.min}' · ${t}`, anderen:true, bank:true, coach:true, lijn:reactie(soort)});
   }
   M.min = tot;
+  return mom;
 }
 // De volgende wedstrijd: een bekerwedstrijd die klaarstaat, of de competitie
 export function volgendeWedstrijd(){
@@ -182,7 +186,10 @@ function bereid(){
 }
 // Een stuk van de wedstrijd (van-tot in minuten): goals naar de krachtverhouding, met de namen van wie er nu staat
 function speelStuk(L, van, tot){
-  const T0 = S.trainer, p = Math.min(1, (tot - van + 1) / 90 * L.fact);
+  if (tot < van) return;
+  const T0 = S.trainer, live = !!L.tik;
+  if (live) liveVoor(L, van, tot);
+  const p = Math.min(1, (tot - van + 1) / 90 * L.fact);
   const [ga, gb] = simGoals(L.T, L.O, false); let a = 0, b = 0;
   for (let i = 0; i < ga; i++) if (rnd() < p) a++;
   for (let i = 0; i < gb; i++) if (rnd() < p) b++;
@@ -192,21 +199,63 @@ function speelStuk(L, van, tot){
     else { const d = willekeurigDoel(T0.club); L.doelen.push({club:T0.club, s:d.s, a:d.a}); wij.push(d.s ? metVoorletter(d.s) : null); } }
   for (let i = 0; i < b; i++){ if (T0.o23){ zij.push(null); continue; } const d = willekeurigDoel(L.opp); L.doelen.push({club:L.opp, s:d.s, a:d.a}); zij.push(d.s ? metVoorletter(d.s) : null); }
   L.scorers.push(...wij.filter(Boolean)); L.a += a; L.b += b;
-  trainerHoogtepunten(S.M, a, b, wij, zij, L.T, L.O, van, tot, tot - van > 40 ? 2 : 1);
+  const mom = trainerHoogtepunten(S.M, a, b, wij, zij, L.T, L.O, van, tot, tot - van > 40 ? 2 : 1);
+  if (live) liveNa(L, van, tot, mom);
 }
 // Snel spelen: de hele wedstrijd in één keer (de assistent of jouw keuzes van voor de wedstrijd)
 export function trainerWedstrijd(){ const L = bereid(); speelStuk(L, 1, 90); rondAf(L); }
-// Live coachen: eerst de eerste helft, dan jouw keuzes in de rust
+// Live coachen: jij staat langs de lijn. De wedstrijd ligt een paar keer even stil (live.js: een kaart, een blessure, de
+// tegenstander verandert iets, of je roept iets naar het veld), dan de rust (peptalk, wissels, tactiek) en rond de 70e het slot
 export function startLive(){
-  const L = bereid(); S.trainer.live = L; speelStuk(L, 1, 45); L.fase = 'rust'; S.fase = 'trainerLive';
+  const L = bereid(); S.trainer.live = L; S.fase = 'trainerLive';
   L.startIds = opst().ids.slice(); L.eruit = []; L.erin = []; L.kies = null; // (wie eruit ging, mag niet meer terug)
-  // na een helft is iedereen in het veld moe (wie al moe begon het meest). Dat zit al in de krachtverhouding;
-  // een frisse invaller voor een moe geworden speler levert in de tweede helft wel iets extra op
-  const sel = mijnSel(); L.moe = {};
-  for (const n of opst().ids){ const x = sel.find(y => y.n === n); if (x) L.moe[n] = Math.max(15, Math.round(fit(x) - randInt(12, 20) - (fit(x) < 70 ? 6 : 0))); }
+  L.weg = []; L.tik = []; L.schot = [0, 0]; L.bal = 50; L.min = 0; L.schema = maakSchema(); L.geroepen = {};
+  // de fitheid van wie in het veld staat zakt per minuut (wie al moe begon het hardst). Dat zit al in de krachtverhouding;
+  // een frisse invaller voor een moe geworden speler levert wel iets extra op
+  const sel = mijnSel(); L.moe = {}; L.moeT = {};
+  for (const n of opst().ids){ const x = sel.find(y => y.n === n); if (x){ L.moe[n] = fit(x); L.moeT[n] = randInt(12, 20) + (fit(x) < 70 ? 6 : 0); } }
+  tik(L, 1, 'Aftrap. Je staat in je vak langs de lijn, je assistent naast je.');
+  verder(L);
 }
+// Verder spelen tot het volgende moment (of tot het eind)
+function verder(L){
+  meldWissels(L); L.moment = null; L.kies = null;
+  while (L.schema.length){
+    const s = L.schema.shift();
+    speelStuk(L, L.min + 1, s.min); L.min = s.min;
+    if (s.soort === 'rust'){ L.fase = 'rust'; S.M.lijn = null; tik(L, 45, `De vierde official steekt het bord omhoog: ${randInt(1, 3)} minuten extra. Dan is het rust: ${L.a}-${L.b}.`, 'bord'); return; }
+    if (s.soort === 'slot'){ if (Math.abs(L.a - L.b) <= 1){ L.fase = 'slot'; S.M.lijn = 'wijs'; return; } continue; }
+    const m = kiesMoment(L, s.alleenEvent, {over:MAX_WISSELS - L.wissels.length, bank:x => besteBank(x, L)});
+    if (m){ L.moment = m; L.fase = 'moment'; S.M.lijn = m.soort === 'blessure' ? 'sorry' : m.soort === 'geel' ? 'protest' : m.soort === 'moe' ? 'praat' : 'roep'; return; }
+  }
+  speelStuk(L, L.min + 1, 90); L.min = 90; eindeLive(L);
+}
+// Vóór een stuk: liet je een speler met geel staan, dan kan hij nu alsnog rood krijgen
+function liveVoor(L, van, tot){
+  const r = L.risico; if (!r) return; L.risico = null;
+  const x = mijnSel().find(y => y.n === r.n); if (!x || rnd() >= r.kans || !opst().ids.includes(x.n) || L.weg.includes(x.n)) return;
+  const m = randInt(van, tot); L.T -= 2.5; L.weg.push(x.n); x.schors = Math.max(x.schors || 0, 2); // (hij mist de volgende wedstrijd)
+  tik(L, m, `Tweede geel, rood voor ${metVoorletter(x)}! Je ploeg staat met tien.`, 'kaart');
+  L.keuzes.push(`${m}e minuut: ${metVoorletter(x)} krijgt alsnog rood. Je had hem eruit kunnen halen.`);
+}
+// Na een stuk: de ticker, de schoten en het balbezit, en wie er moe wordt
+function liveNa(L, van, tot, mom){
+  for (const x of mom) tik(L, x.min, x.t, x.goal ? (x.wij ? 'goal' : 'tegen') : 'kans');
+  const duur = (tot - van + 1) / 90, aandeel = clamp(.5 + (L.T - L.O) / 20, .25, .75);
+  L.schot[0] += mom.filter(x => x.wij).length + Math.round(rnd() * 12 * duur * aandeel * L.fact);
+  L.schot[1] += mom.filter(x => !x.wij).length + Math.round(rnd() * 12 * duur * (1 - aandeel) * L.fact);
+  L.bal = Math.round(clamp(50 + (L.T - L.O) * .9 + (L.geroepen.opbouw ? 5 : 0) + (L.geroepen.druk ? 2 : 0) + (L.tk === 'verdedig' ? -4 : 0) + randInt(-2, 2), 32, 68));
+  for (const x of inVeld(L)){
+    const voor = nuFit(L, x), t = L.moeT[x.n] ?? (L.moeT[x.n] = randInt(12, 20));
+    L.moe[x.n] = Math.max(15, voor - t * (tot - van + 1) / 45 * (x.pos === 'K' ? .4 : L.druk ? 1.3 : 1));
+    if (x.pos !== 'K' && voor >= 55 && L.moe[x.n] < 55) tik(L, tot, `Je assistent: "${metVoorletter(x)} wordt moe. Hij komt niet meer op tijd terug."`);
+  }
+  sfeer(L, tot, L.thuis);
+}
+// De wissels die nog niet in het verslag staan
+function meldWissels(L){ for (const w of L.wissels) if (!w.gemeld){ w.gemeld = true; L.keuzes.push(`Wissel (${w.min}'): ${w.in} voor ${w.uit}.`); } }
 const moeStraf = lf => Math.max(0, (70 - lf) / 3);
-// Hoe goed speelt hij in de tweede helft? Klasse min de vermoeidheid van de eerste helft
+// Hoe goed speelt hij nu? Klasse min de vermoeidheid van de minuten die hij al speelde
 export const liveEff = (x, L) => eff(x) + (fit(x) < 60 ? (60 - fit(x)) / 4 : 0) - moeStraf(L.moe && L.moe[x.n] != null ? L.moe[x.n] : fit(x));
 export const PEPTALK = {
   rustig:{n:'Rustig blijven', d:'"Blijf bij het plan." Bij een voorsprong het beste.'},
@@ -216,21 +265,24 @@ export const PEPTALK = {
 // Wissels: vijf per wedstrijd (zoals in het echte voetbal). Wie eruit gaat, mag niet meer terug het veld in
 export const MAX_WISSELS = 5;
 // Stap 1 van een wissel: wie gaat eruit? (nog eens klikken = annuleren)
-export function liveKies(n){ const L = S.trainer.live; if (!L) return; L.kies = L.kies === n ? null : n; }
+export function liveKies(n){ const L = S.trainer.live; if (!L || (L.weg || []).includes(n)) return; L.kies = L.kies === n ? null : n; }
 // De bank: wie mag er nu in voor deze speler (dezelfde linie, fit, niet geschorst of geblesseerd en nog niet gewisseld)
 export function liveBank(x, L = S.trainer.live){
   const o = opst(); return mijnSel().filter(z => z.pos === x.pos && kan(z) && !o.ids.includes(z.n) && !(L.eruit || []).includes(z.n));
 }
-// Stap 2: een wissel in de rust (of bij de 70e): de opstelling verandert, de kracht ook
+const besteBank = (x, L) => liveBank(x, L).sort((a, b) => liveEff(b, {moe:{}}) - liveEff(a, {moe:{}}));
+// Stap 2: een wissel (op elk moment dat de wedstrijd stilligt): de opstelling verandert, de kracht ook
 export function liveWissel(uit, erin){
-  const T0 = S.trainer, L = T0.live, o = opst(), sel = mijnSel(); if (!L || L.wissels.length >= MAX_WISSELS) return;
+  const T0 = S.trainer, L = T0.live, o = opst(), sel = mijnSel(); if (!L || L.wissels.length >= MAX_WISSELS) return null;
   L.eruit = L.eruit || []; L.erin = L.erin || [];
-  const x = sel.find(y => y.n === uit), y = sel.find(z => z.n === erin); if (!x || !y || !o.ids.includes(uit) || o.ids.includes(erin) || !kan(y) || L.eruit.includes(erin)) return;
+  const x = sel.find(y => y.n === uit), y = sel.find(z => z.n === erin); if (!x || !y || !o.ids.includes(uit) || o.ids.includes(erin) || !kan(y) || L.eruit.includes(erin) || (L.weg || []).includes(uit)) return null;
   L.eruit.push(uit); L.erin.push(erin); L.kies = null;
   o.ids = o.ids.map(n => n === uit ? erin : n); pasToe();
-  // de invaller is fris; de speler die eruit gaat was een helft moe
-  const winst = (liveEff(y, {moe:{}}) - liveEff(x, L)) / 11 * .9; L.T += winst; L.moe[erin] = fit(y);
-  L.wissels.push({uit:metVoorletter(x), in:metVoorletter(y), winst, pos:x.pos});
+  // de invaller is fris; de speler die eruit gaat was moe
+  const winst = (liveEff(y, {moe:{}}) - liveEff(x, L)) / 11 * .9; L.T += winst; L.moe[erin] = fit(y); if (L.moeT) L.moeT[erin] = randInt(12, 20);
+  const w = {uit:metVoorletter(x), in:metVoorletter(y), winst, pos:x.pos, min:L.min ?? 45}; L.wissels.push(w);
+  if (L.tik) tik(L, w.min, `De vierde official steekt het bord omhoog: ▲ ${w.in} ▼ ${w.uit}.`, 'bord');
+  return w;
 }
 export function liveTactiek(k){ const L = S.trainer.live; if (!L) return; const oud = L.tk; if (oud === k) return; S.trainer.tactiek = k;
   if (oud === 'aanval') L.fact /= 1.3; if (oud === 'verdedig') L.fact /= .7; if (k === 'aanval') L.fact *= 1.3; if (k === 'verdedig') L.fact *= .7; L.tk = k; L.keuzes.push(`Na rust ${TACTIEK[k].n.toLowerCase()}.`); }
@@ -241,11 +293,8 @@ export function tweedeHelft(peptalk){
   else if (peptalk === 'motiveer') dT = .8;
   else if (peptalk === 'fel') dT = d < 0 ? 2 : d > 0 ? -1 : .5;
   L.T += dT; L.keuzes.push(`Rust (${L.a}-${L.b}): ${PEPTALK[peptalk].n.toLowerCase()}${dT > .5 ? ', en het werkt' : dT < 0 ? ', maar dat pakt verkeerd uit' : ''}.`);
-  for (const w of L.wissels) L.keuzes.push(`Wissel: ${w.in} voor ${w.uit}.`);
-  L.wisselsRust = L.wissels.length;
-  speelStuk(L, 46, 70);
-  if (Math.abs(L.a - L.b) <= 1){ L.fase = 'slot'; S.fase = 'trainerLive'; return; }
-  speelStuk(L, 71, 90); eindeLive(L);
+  tik(L, 46, 'De tweede helft begint. Je loopt terug naar je vak.');
+  verder(L);
 }
 export const SLOT = {
   aanval:{n:'Alles naar voren', d:'Meer goals, voor én tegen. Je ploeg drukt door.'},
@@ -256,10 +305,47 @@ export function slotKeuze(k){
   const L = S.trainer.live; if (!L || L.fase !== 'slot') return;
   if (k === 'aanval'){ L.fact *= 1.3; L.T += 1.5; } else if (k === 'bus'){ L.fact *= .6; L.O -= 1; }
   L.keuzes.push(`70e minuut (${L.a}-${L.b}): ${SLOT[k].n.toLowerCase()}.`);
-  for (const w of L.wissels.slice(L.wisselsRust || 0)) L.keuzes.push(`Wissel: ${w.in} voor ${w.uit}.`);
-  speelStuk(L, 71, 90); eindeLive(L);
+  if (k !== 'niets') tik(L, 70, k === 'aanval' ? 'Je zwaait je armen naar voren: alles naar voren!' : 'Je gebaart naar achteren: iedereen achter de bal.', 'jij');
+  verder(L);
+}
+// Een moment langs de lijn (live.js): jouw keuze, het effect op de krachtverhouding en een regel in het verslag
+export function liveMoment(k){
+  const L = S.trainer.live; if (!L || L.fase !== 'moment' || !L.moment) return;
+  const m = L.moment, min = m.min, x = m.wie ? mijnSel().find(y => y.n === m.wie) : null, naam = x ? metVoorletter(x) : '';
+  const [soort, arg] = String(k).split(':'), opt = m.opts.find(o => o.k === k);
+  const wissel = n => { const w = liveWissel(x.n, n); if (w) w.gemeld = true; return w; };
+  let regel = null;
+  if (m.soort === 'roep'){
+    const R = ROEP[k]; if (!R) return;
+    if (k !== 'niets'){ tik(L, min, R.t, 'jij'); regel = R.r(min);
+      if (!L.geroepen[k]){ L.geroepen[k] = true; // (twee keer hetzelfde roepen helpt niet nog eens)
+        if (k === 'druk'){ L.T += .7; L.fact *= 1.12; L.druk = true; }
+        else if (k === 'opbouw'){ L.fact *= .88; L.T += L.T >= L.O ? .5 : .1; }
+        else if (k === 'compact'){ L.O -= .7; L.fact *= .92; } } }
+  } else if (m.soort === 'geel'){
+    tik(L, min, `Geel voor ${naam}.`, 'kaart');
+    if (soort === 'wissel'){ const w = wissel(arg); regel = w ? `${min}e minuut: geel voor ${naam}. Je haalt hem eruit, ${w.in} komt erin.` : null; }
+    else { L.risico = {n:x.n, kans:k === 'praat' ? .12 : .25}; regel = k === 'praat' ? `${min}e minuut: geel voor ${naam}. Je roept hem bij de lijn en laat hem staan.` : `${min}e minuut: geel voor ${naam}. Je laat hem staan.`; }
+  } else if (m.soort === 'blessure'){
+    x.bles = Math.max(x.bles || 0, randInt(2, 4)); // (naWedstrijd telt er na de wedstrijd één af: hij mist er dus 1 tot 3)
+    if (soort === 'in'){ const w = wissel(arg); regel = w ? `${min}e minuut: ${naam} raakt geblesseerd. ${w.in} komt erin.` : null; }
+    if (k === 'tien' || (soort === 'in' && !regel)){ L.weg.push(x.n); L.T -= 2; tik(L, min, `${naam} strompelt naar de kant. Je ploeg staat met tien.`, 'kaart'); regel = `${min}e minuut: ${naam} raakt geblesseerd. Je speelt met tien verder.`; }
+    if (k === 'door'){ L.T -= .8; x.bles += 1; L.moe[x.n] = Math.min(nuFit(L, x), 35); tik(L, min, `${naam} bijt door, maar hij hinkt.`); regel = `${min}e minuut: ${naam} raakt geblesseerd en bijt door. Zijn blessure wordt erger.`; }
+  } else if (m.soort === 'tegen'){
+    if (m.variant === 'aanval'){ L.fact *= 1.12; L.O += .6; if (k === 'inzakken'){ L.O -= 1.2; L.fact *= .9; } else if (k === 'counter'){ L.T += 1; L.fact *= 1.06; } }
+    else if (m.variant === 'bus'){ L.fact *= .85; if (k === 'flanken') L.T += .8; else if (k === 'afstand'){ L.T += .4; L.fact *= 1.12; } }
+    else { L.T -= .5; if (k === 'lang') L.T += .7; else if (k === 'durf') L.T += L.T > L.O ? 1.1 : .2; }
+    if (opt && opt.r) regel = opt.r(min);
+    if (opt && k !== 'niets') tik(L, min, opt.t, 'jij');
+  } else if (m.soort === 'moe'){
+    if (soort === 'wissel'){ const w = wissel(arg); regel = w ? `${min}e minuut: je assistent ziet dat ${naam} op is. ${w.in} komt erin.` : null; }
+    else { L.T -= .3; regel = `${min}e minuut: ${naam} is op, maar je laat hem staan.`; }
+  }
+  if (regel) L.keuzes.push(regel);
+  verder(L);
 }
 function eindeLive(L){
+  if (S.M) S.M.lijn = null;
   S.trainer.live = null; rondAf(L);
   // de wissels gelden alleen voor deze wedstrijd: volgende week begint weer je eigen basiself
   if (L.startIds && S.trainer.opstelling){ S.trainer.opstelling.ids = L.startIds; pasToe(); }

@@ -2,7 +2,7 @@
 // Jouw speler op de foto in de krant (render/krantfoto.js), in de stijl van art/chibi_anims.px.js: voor een persmuur met
 // clublogo's en de sponsor, of in het stadion bij een ererondje, met de prijs in de handen. Een pixelbeeld van 120×80,
 // 6× vergroot (720×480, net als de oude 3D-foto). Geen three.js.
-import { outfitVoor } from '../../game/prive/kleding.js';
+import { outfit, outfitVoor } from '../../game/prive/kleding.js';
 import { STANDAARD } from '../../data/tenues.js';
 import { BAL, Doek, GROND, HEUP, ROMP_EXTRA, Img, inkleuren, opGrond, speler, sprite, vuist } from './rig.js';
 import { donker, lookVan } from './atlas.js';
@@ -231,7 +231,11 @@ export function maakPixelFoto(soort, ctx = {}, {w:FW = 120, h:FH = 80, canvas:al
   const eigen = gel => outfitVoor(ctx.kleding, gel);
   const kleedIk = (u, vrouw) => { const gel = soort === 'strand' ? 'strand' : ['huis', 'stad', 'straat', 'auto'].includes(soort) ? 'uit' : gala || (soort === 'bruiloft' && !vrouw) ? 'gala' : null;
     if (soort === 'stijlpers') return eigen('pers') || ['training', {...tenue, broek:'#262b36', sok:'#262b36'}, {}]; // (het voorbeeld in je kledingkast)
+    if (ctx.coach && !gel && soort !== 'bruiloft') return coachKleed();
     return (gel && eigen(gel)) || kleed(u, vrouw); };
+  // als trainer of eigenaar (krantfoto.js: coachKleding): het trainingspak van de club, of je pak (uit je kledingkast) met een das in de clubkleur
+  const coachKleed = () => { if (ctx.coach === 'training') return ['training', {...tenue, broek:'#262b36', sok:'#262b36'}, {}];
+    const [kl, , o] = outfit(ctx.kleding, 'pak'); return [kl, null, ctx.kleding && ctx.kleding.das ? o : {...o, das:tenue.shirt}]; };
   const kleed = (u, vrouw) => soort === 'huis' || soort === 'strand' || soort === 'stad' || soort === 'straat' || soort === 'auto' ? ['casual', tenue, {}] : soort === 'blessure' ? ['training', tenue, {}] : gala ? ['pak', null, {pak:'#1b1d24', pak2:'#0f1016', das:'#c9a227'}] : soort === 'bruiloft' ? (vrouw ? ['tenue', JURK, {}] : ['pak', null, {pak:'#1b1d24', pak2:'#0f1016', das:'#c9a227'}]) : ['tenue', tenue, {band:aanv || !!ctx.band}];
   const [kl, tn, opt] = kleedIk(uit, uit.vrouw);
   const look = lookVan(uit, tn, {...opt, kleding:kl});

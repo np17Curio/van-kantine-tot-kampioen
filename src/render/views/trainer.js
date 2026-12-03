@@ -47,7 +47,7 @@ function vWedstrijdTab(){
     <div><span class="label">Teambespreking voor de wedstrijd (niet verplicht)</span>${kies(BESPREKING, 'bespreking')}</div>
     <p class="muted klein-tekst">Training deze week: <b>${TRAINING[T0.training] ? TRAINING[T0.training].n : 'geen'}</b> · ${knop('Wijzigen', () => { tmp.trTab = 'training'; }, 'klein', 'data-blijf')}</p>
     ${dramaOpen() ? '<p class="melding">Los eerst het probleem in de kleedkamer op (bovenaan).</p>'
-      : ok ? `<p class="muted klein-tekst">${fx.thuis ? esc(wij) + ' – ' + esc(zij) : esc(zij) + ' – ' + esc(wij)}</p>${knop('▶ Speel live (coachen in de rust)', startLive)}${knop('⏩ Snel spelen', trainerWedstrijd, 'hoofd tweede')}`
+      : ok ? `<p class="muted klein-tekst">${fx.thuis ? esc(wij) + ' – ' + esc(zij) : esc(zij) + ' – ' + esc(wij)}</p>${knop('▶ Speel live (langs de lijn)', startLive)}${knop('⏩ Snel spelen', trainerWedstrijd, 'hoofd tweede')}`
       : `<p class="melding">Je opstelling klopt niet (er ontbreekt iemand of er staat een geblesseerde speler in).</p>${knop('Beste elf invullen en live spelen', () => { vulBesteElf(); startLive(); })}${knop('Beste elf en snel spelen', () => { vulBesteElf(); trainerWedstrijd(); }, 'hoofd tweede')}`}`;
 }
 // Het advies van je assistent-trainer voor deze wedstrijd

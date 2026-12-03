@@ -151,9 +151,9 @@ function vVerhaal(){
   const v = sp.vriend, R = sp.rivaal, t = sp.toon || 0, b = v && v.weg && R && R.exVriend ? R.band : v ? v.band : null;
   return `<div class="verhaalkaart"><span class="label">Jij en je mensen</span>
     <div class="toonmeter" title="Kalme keuzes: de trainer vertrouwt je meer. Felle keuzes: de fans houden van je vuur."><span>🧊 Rustig</span><span class="b"><i style="left:${(t + 100) / 2}%"></i></span><span>Heethoofd 🔥</span></div>
-    ${v ? (() => { const st = vriendStats(); return `<p class="muted klein-tekst">Jij ${S.ss.g || 0} G · ${S.ss.a || 0} A · klasse ${ovr(sp)} — ${esc(v.voornaam)} ${st.g} G · ${st.a} A · klasse ${vriendKlasse()}</p>`; })() : ''}
+    ${v ? (() => { const st = vriendStats(); return `<p class="muted klein-tekst">Jij ${S.ss.g || 0} G · ${S.ss.a || 0} A · klasse ${ovr(sp)} — ${esc(v.voornaam)} ${v.gestopt && !v.weg ? 'gestopt' : `${st.g} G · ${st.a} A · klasse ${vriendKlasse()}`}</p>`; })() : ''}
     ${(() => { const k = karakter(); return `<p class="klein-tekst karaktereffect" title="${esc(k.veld + ' ' + k.buiten)}">${k.i} <b>${k.n}</b>: ${esc(k.veld)} ${esc(k.buiten)}</p>`; })()}
-    <p class="muted klein-tekst">Karakter: <b>${toonLabel()}</b>${b !== null ? ` · ${v.weg ? 'ex-' + vr.vriend + '' : '' + vr.jeugdvriend + ''} ${esc(v.voornaam)}: ${v.weg ? (v.verbroken ? 'geen contact meer' : bandLabel(b).toLowerCase()) : vriendBandLabel(b).toLowerCase()}${!v.weg && vriendClubNaam() ? (bijJou() ? ' (jouw club)' : ` (${esc(vriendClubNaam())})`) : ''}` : ''}</p>
+    <p class="muted klein-tekst">Karakter: <b>${toonLabel()}</b>${b !== null ? ` · ${v.weg ? 'ex-' + vr.vriend + '' : '' + vr.jeugdvriend + ''} ${esc(v.voornaam)}: ${v.weg ? (v.verbroken ? 'geen contact meer' : bandLabel(b).toLowerCase()) : vriendBandLabel(b).toLowerCase()}${!v.weg && v.gestopt ? ' (gestopt)' : !v.weg && vriendClubNaam() ? (bijJou() ? ' (jouw club)' : ` (${esc(vriendClubNaam())})`) : ''}` : ''}</p>
     <p class="muted klein-tekst">Ouders: ${mensBand(ouders().band)}${sp.relatie ? ` · ${esc(sp.relatie.naam)}: ${mensBand(sp.relatie.band)}` : ''}</p></div>`;
 }
 export function vZij(){

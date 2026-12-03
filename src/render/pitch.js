@@ -80,6 +80,8 @@ function pitchSceneBasis(type){
     provocatie:[e('J',60,34,'wij'), e('A',56,39,'wij'), e('X',61.6,34.8,'zij'), e('Y',65,29,'zij'), e('R',57,27,'R')],
     opstootje:[e('J',58,34,'wij'), e('A',61,37,'wij'), e('X',62,35,'zij'), e('Y',60,31,'zij'), e('R',55,27,'R')],
     // je valt in: jij bij de dug-out, de vierde official met het bord, de speler die eruit gaat in het veld
+    // live coachen: jij (in pak) in je vak langs de lijn, je ploeg in het veld (de wedstrijd ligt even stil)
+    langslijn:[e('J',45.6,69.8,'wij'), e('A',58,40,'wij'), e('B',47,52,'wij'), e('C',38,30,'wij'), e('D',55,22,'wij'), e('X',62,46,'zij'), e('Y',51,33,'zij'), e('Z',66,28,'zij'), e('R',50,44,'R')],
     wissel:   [e('J',52.5,71,'wij'), e('A',61,52,'wij'), e('B',44,40,'wij'), e('X',58,38,'zij'), e('Y',47,30,'zij'), e('R',50.6,70.4,'R')]
   };
   L.vriendKeeperTegen = L.eenOpEen; L.vriendKeeperUit = L.opbouw; // (bij je eigen doel: je vriend is je keeper) // (momenten met je vriend als keeper)
@@ -98,10 +100,10 @@ function pitchSceneBasis(type){
   // Waar ligt de bal aan het begin
   const bal = type === 'corner' ? {x:104.3, y:67, z:0} : type === 'verdCorner' ? {x:0.8, y:67, z:0} : type === 'kopduel' || type === 'volley' ? {x:ents.A.x, y:ents.A.y, z:0}
     : type === 'penalty' ? {x:94, y:34, z:0} : type === 'keeperFout' ? {x:97.5, y:35, z:0} : ['verdedigen', 'tackle'].includes(type) ? {x:ents.X.x, y:ents.X.y, z:0}
-    : type === 'wissel' ? {x:52.5, y:34, z:0} : type === 'provocatie' || type === 'opstootje' ? {x:64, y:40, z:0} : type === 'toespraak' ? {x:56, y:30, z:0} : type === 'juichen' || type === 'dans' ? {x:105.4, y:34, z:.2} : type === 'shootout' ? {x:94, y:34, z:0} : /^tegen/.test(type) ? {x:ents.X.x + .8, y:ents.X.y, z:0} : /^team/.test(type) ? {x:ents.C.x + .8, y:ents.C.y, z:0} : {x:ents.J.x + .8, y:ents.J.y, z:0};
-  const cam = type === 'vleugel' ? 80 : kant && ['counter', 'diepteBal'].includes(type) ? 61 : /^tegen/.test(type) ? 18 : ['verdedigen', 'verdCorner'].includes(type) ? 18 : type === 'opbouw' ? 24 : type === 'tackle' ? 44 : ['counter', 'diepteBal'].includes(type) ? 68 : ['provocatie', 'opstootje'].includes(type) ? 60 : type === 'toespraak' || type === 'wissel' ? 52.5 : 87;
+    : type === 'wissel' ? {x:52.5, y:34, z:0} : type === 'langslijn' ? {x:52, y:42, z:0} : type === 'provocatie' || type === 'opstootje' ? {x:64, y:40, z:0} : type === 'toespraak' ? {x:56, y:30, z:0} : type === 'juichen' || type === 'dans' ? {x:105.4, y:34, z:.2} : type === 'shootout' ? {x:94, y:34, z:0} : /^tegen/.test(type) ? {x:ents.X.x + .8, y:ents.X.y, z:0} : /^team/.test(type) ? {x:ents.C.x + .8, y:ents.C.y, z:0} : {x:ents.J.x + .8, y:ents.J.y, z:0};
+  const cam = type === 'vleugel' ? 80 : kant && ['counter', 'diepteBal'].includes(type) ? 61 : /^tegen/.test(type) ? 18 : ['verdedigen', 'verdCorner'].includes(type) ? 18 : type === 'opbouw' ? 24 : type === 'tackle' ? 44 : ['counter', 'diepteBal'].includes(type) ? 68 : ['provocatie', 'opstootje'].includes(type) ? 60 : type === 'toespraak' || type === 'wissel' ? 52.5 : type === 'langslijn' ? 48 : 87;
   // Duels, tackles, juichen en de toespraak gebeuren op een paar meter: daar zoomt de camera verder in, op de plek van de actie
-  const dichtbij = ['provocatie', 'opstootje', 'tackle', 'verdedigen', 'juichen', 'toespraak', 'wissel', 'dans'].includes(type);
+  const dichtbij = ['provocatie', 'opstootje', 'tackle', 'verdedigen', 'juichen', 'toespraak', 'wissel', 'dans', 'langslijn'].includes(type);
   return {ents, bal, cam, zoom:type === 'dans' ? .3 : dichtbij ? .6 : type === 'penalty' || type === 'shootout' ? .8 : 1, camY:type === 'wissel' ? 62 : dichtbij && ents.J ? ents.J.y : 34,
     kijkY:(type === 'vleugel' || (kant && ['counter', 'diepteBal'].includes(type))) && ents.J ? (ents.J.y < 34 ? (ents.J.y + 34) / 2 : ents.J.y * .3 + 34 * .7) : undefined}; // (op de flank: de camera kijkt tussen jou en de zestien in)
 }
@@ -195,13 +197,22 @@ export const POSES = ['duw', 'struikel', 'val', 'sliding', 'steek', 'schouder', 
 // moves: {id:{x, y, z, pose, rol}}  ·  bal: {to, boog, krul, trap, van} of {volg}  ·  fx: tekst-effect aan het eind van de stap
 // Hoe diep de bal bij een goal het net in gaat: net vóór het achternet (dat hangt 1,8 m achter de lijn, veld3d.js)
 const NET_DIEP = 1.65;
-export function animScript(a){ const r = animScriptBasis(a); return a.jijKeeper ? alsKeeper(r) : r; }
+export function animScript(a){ const r = animScriptBasis(a); if (a.coach) coachReactie(r, a); return a.jijKeeper ? alsKeeper(r) : r; }
+// Jij als trainer (in pak) in je vak langs de lijn, bij de dug-out (veld3d.js: daar stond anders de trainer van je club)
+export const COACH = {x:45.6, y:69.8};
+const COACH_POSE = {teamGoal:'juich', tegenGoal:'sorry', teamKans:'protest', tegenKans:'roep'};
+// Na de actie: het beeld knipt naar jou langs de lijn, en je reageert (a.lijn: wat je doet, als onderschrift)
+function coachReactie(r, a){
+  const pose = COACH_POSE[a.soort] || 'roep';
+  r.st.push({d:1500, moves:{J:{pose}}, knip:true, zoom:.5, camX:COACH.x, fxWeg:true, onder:a.lijn ? `${a.min ?? ''}' · ${vertaal(a.lijn)}` : null});
+}
 function animScriptBasis(a){
   const sc = keeperVeld(pitchSceneBasis(a.type), a.type), E = sc.ents, st = [], r = () => Math.random();
   // Keeper in de opbouw: jij staat op de doellijn met de bal (je eigen keeper is er dan niet)
   if (a.keeperUit && E.J){ Object.assign(E.J, {x:4, y:34, rol:'k'}); delete E.k; sc.bal = {x:5, y:34, z:0}; }
   // Vanaf de bank: jij staat langs de lijn bij de dug-out; vanaf de tribune: buiten beeld
   if ((a.bank || a.tribune) && E.J){ Object.assign(E.J, a.bank ? {x:DUGOUT.x + 2.4, y:DUGOUT.y, pose:'zit', poseT0:0} : {x:-30, y:90}); }
+  if (a.coach && E.J) Object.assign(E.J, {...COACH, pose:a.soort === 'tegenKans' || a.soort === 'tegenGoal' ? 'roep' : 'wijs', poseT0:0}); // (de trainer staat: meestal roept of wijst hij)
   // Je vriend neemt de penalty (proloog): hij staat bij de stip, jij kijkt toe
   if (a.schutter === 'A' && E.A && E.J){ Object.assign(E.A, {x:92, y:34}); Object.assign(E.J, {x:86, y:42}); }
   const J = E.J, maat = E.A || E.B, tegen = E.X, K = E.K || E.k, v = a.variant || 'normaal';
@@ -703,7 +714,7 @@ export function tekenVeld(cv, toestand){
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.2; lijn([[x0, 30.34, 0], [x0, 30.34, 2.44], [x0, 37.66, 2.44], [x0, 37.66, 0]]);
   }
   // spelers en bal, van achter naar voren
-  const dingen = Object.values(toestand.ents).map(e => ({...e, soort:'speler'})).concat([{...toestand.bal, soort:'bal'}]).sort((a, b) => b.y - a.y);
+  const dingen = Object.values(toestand.ents).map(e => ({...e, soort:'speler', ...(toestand.coach && e.id === 'J' ? {y:Math.min(e.y, 64.5)} : {})})) // (2D: de trainer net binnen beeld, aan de rand van het veld).concat([{...toestand.bal, soort:'bal'}]).sort((a, b) => b.y - a.y);
   for (const d of dingen){
     const gnd = p(d.x, d.y, 0), k = gnd.k;
     if (gnd.x < -30 || gnd.x > W + 30) continue;
@@ -711,7 +722,7 @@ export function tekenVeld(cv, toestand){
     if (d.soort === 'bal'){ const q = p(d.x, d.y, d.z || 0), rr = Math.max(2.2, .5 * k * 1.4); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(q.x, q.y - rr, rr, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#1a1414'; ctx.lineWidth = 1; ctx.stroke();
       // een zwarte vijfhoek in het midden, zodat het een voetbal is
       ctx.fillStyle = '#1a1414'; ctx.beginPath(); for (let k = 0; k < 5; k++){ const h = -Math.PI / 2 + k * Math.PI * 2 / 5; ctx.lineTo(q.x + Math.cos(h) * rr * .45, q.y - rr + Math.sin(h) * rr * .45); } ctx.fill(); continue; }
-    const kl = kleurenVan(toestand)[d.rol] || '#ccc', h = 1.85 * k * 2.1, q = p(d.x, d.y, d.z || 0), w = Math.max(5, .75 * k * 2.1);
+    const coach = toestand.coach && d.id === 'J', kl = coach ? '#1f2a44' : kleurenVan(toestand)[d.rol] || '#ccc', h = 1.85 * k * 2.1, q = p(d.x, d.y, d.z || 0), w = Math.max(5, .75 * k * 2.1);
     const voet = q.y, broek = voet - h * .38, shirt = voet - h * .8, hoofd = voet - h * .9;
     ctx.strokeStyle = '#1b1b1b'; ctx.lineWidth = Math.max(1.5, w * .22); ctx.beginPath(); ctx.moveTo(q.x - w * .22, broek); ctx.lineTo(q.x - w * .25, voet); ctx.moveTo(q.x + w * .22, broek); ctx.lineTo(q.x + w * .25, voet); ctx.stroke();
     ctx.fillStyle = d.rol === 'R' ? '#111' : '#222'; ctx.fillRect(q.x - w / 2, broek - h * .1, w, h * .12);
@@ -719,7 +730,8 @@ export function tekenVeld(cv, toestand){
     ctx.fillStyle = '#e8c39e'; ctx.beginPath(); ctx.arc(q.x, hoofd, Math.max(2.4, w * .32), 0, Math.PI * 2); ctx.fill();
     if (d.id === 'J' && (toestand.ploegen || ploegen()).band){ ctx.fillStyle = '#f3c44f'; ctx.fillRect(q.x - w / 2, shirt + (broek - shirt) * .12, w * .2, (broek - shirt) * .2); } // aanvoerdersband
     if (d.id === 'J'){ ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(gnd.x, gnd.y, 1.5 * k * 1.6, .55 * k * 1.6, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#111'; ctx.font = `bold ${Math.max(8, w * .55)}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.fillText(String(toestand.nr || ''), q.x, shirt + (broek - shirt) * .72); }
+      if (coach){ ctx.fillStyle = (kleurenVan(toestand).wij) || '#c6f432'; ctx.fillRect(q.x - w * .06, shirt + 1, w * .12, (broek - shirt) * .6); } // (de das in de clubkleur)
+      else { ctx.fillStyle = '#111'; ctx.font = `bold ${Math.max(8, w * .55)}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.fillText(String(toestand.nr || ''), q.x, shirt + (broek - shirt) * .72); } }
     if (toestand.bord && d.id === 'R' && d.pose === 'kaart'){ const bw = w * 2.6, bh = w * 2; ctx.fillStyle = '#111'; ctx.fillRect(q.x - bw / 2, hoofd - h * .35 - bh, bw, bh);
       ctx.font = `bold ${Math.max(7, bh * .38)}px ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.fillStyle = '#ff3b30'; ctx.fillText(String(toestand.bord.uit ?? '–'), q.x, hoofd - h * .35 - bh * .55); ctx.fillStyle = '#3cff5a'; ctx.fillText(String(toestand.bord.in ?? '–'), q.x, hoofd - h * .35 - bh * .08); } // het wisselbord
     for (const [lb, ic, kl] of [[toestand.vriend, '♥ ', '#5be7ff']]) if (lb && d.id === lb.id){ const t = ic + lb.naam; ctx.font = `800 ${Math.max(9, w * .8)}px system-ui,sans-serif`; ctx.textAlign = 'center';
@@ -766,8 +778,9 @@ export function pitchCanvas(el){
   cv.style.width = b + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(b * dpr); cv.height = Math.round(h * dpr); cv._dpr = dpr; return cv;
 }
 // Jouw keuzemoment: in 2D één plaatje, in 3D staan de spelers rustig te ademen tot je kiest
-export function pitchStatisch(el, type){
-  const cv = pitchCanvas(el), sc = pitchScene(type), T = {ents:sc.ents, bal:sc.bal, cam:sc.cam, zoom:sc.zoom, camY:sc.camY, kijkY:sc.kijkY, nr:rugnummerVeilig(), ploegen:ploegen(), rivaal:rivaalInBeeld(sc.ents), weer:wedstrijdWeer()}; T.vriend = vriendInBeeld(sc.ents, T.rivaal && T.rivaal.id);
+export function pitchStatisch(el, type, pose){
+  const cv = pitchCanvas(el), sc = pitchScene(type); if (pose && sc.ents.J) sc.ents.J.pose = pose;
+  const T = {coach:type === 'langslijn', ents:sc.ents, bal:sc.bal, cam:sc.cam, zoom:sc.zoom, camY:sc.camY, kijkY:sc.kijkY, nr:rugnummerVeilig(), ploegen:ploegen(), rivaal:rivaalInBeeld(sc.ents), weer:wedstrijdWeer()}; T.vriend = vriendInBeeld(sc.ents, T.rivaal && T.rivaal.id);
   if (!cv._3d) return tekenVeld(cv, T);
   const id = (PITCH = {stop:false, klaar:() => {}}), gen = GEN; let vorige = 0;
   const frame = nu => {
@@ -834,7 +847,7 @@ export function pitchSpeel(el, a, klaar, opt = {}){
   const cv = pitchCanvas(el), {sc, st} = animScript(a), snel = (instel().anim === 'snel' ? .5 : 1) * (opt.herhaling ? HERHALING_TRAAG : 1) * ((typeof window !== 'undefined' && window.__pitchTraag) || 1);
   const T = {geenJuichJ:!!a.dansNa, bord:a.soort === 'wissel' ? {uit:a.uit ?? null, in:a.in ?? null} : null, ents:sc.ents, bal:{...sc.bal}, cam:sc.cam, zoom:opt.herhaling && sc.ents.J ? .55 : sc.zoom, camY:sc.camY, kijkY:sc.kijkY, nr:rugnummerVeilig(), ploegen:ploegen(), rivaal:rivaalInBeeld(sc.ents),
     onder:opt.herhaling ? `⟲ HERHALING · ${a.min ?? ''}' · ${S.sp.naam}` : a.onder || (a.soort === 'shootout' ? 'Strafschoppen' : null)};
-  T.vriend = vriendInBeeld(sc.ents, T.rivaal && T.rivaal.id); T.herhaling = !!opt.herhaling; T.snel = snel; T.weer = wedstrijdWeer(); // (het weer: game/wedstrijd/weer.js) // (snel: de keepersduik in veld3d duurt even lang als de stap)
+  T.vriend = vriendInBeeld(sc.ents, T.rivaal && T.rivaal.id); T.herhaling = !!opt.herhaling; T.coach = !!a.coach; if (a.coach && T.onder) T.onder = vertaal(T.onder); T.snel = snel; T.weer = wedstrijdWeer(); // (het weer: game/wedstrijd/weer.js) // (snel: de keepersduik in veld3d duurt even lang als de stap)
   let i = -1, t0 = 0, van = null, fx = null, fxT = 0, eind = 0, aanzet = 0;
   const id = (PITCH = {stop:false, klaar}), gen = GEN;
   const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -845,6 +858,8 @@ export function pitchSpeel(el, a, klaar, opt = {}){
     T.balVolg = s.bal && s.bal.volg || null; // (wie de bal aan de voet heeft: het 3D-veld laat hem dan dribbelen)
     for (const k in s.moves){ const m = s.moves[k]; if (m && T.ents[k]){ if (m.rol) T.ents[k].rol = m.rol; if ('pose' in m){ T.ents[k].pose = m.pose; T.ents[k].poseT0 = nu; } van.ents[k] = {...T.ents[k]}; } }
     if (s.d <= 1){ T.tekst = null; T.netBol = 0; T.netKant = null; fx = null; }
+    // (de trainer langs de lijn: het beeld knipt naar hem, met een eigen onderschrift)
+    if (s.fxWeg){ T.tekst = null; fx = null; } if (s.zoom != null) T.zoom = s.zoom; if (s.onder) T.onder = s.onder; if (s.camX != null){ T.camVast = s.camX; if (s.knip) T.cam = s.camX; } if (s.knip) T.knip = (T.knip || 0) + 1;
     if (s.bal && s.bal.van){ T.bal = {x:s.bal.van.x, y:s.bal.van.y, z:0}; van.bal = {...T.bal}; }
     // Vertrekt de bal bij een speler, dan trapt die speler hem weg (schot of pass)
     aanzet = 0;
@@ -867,7 +882,7 @@ export function pitchSpeel(el, a, klaar, opt = {}){
           const r = p.balRicht || {x:p.rol === 'zij' || p.rol === 'k' ? -1 : 1, y:0}; T.bal = {x:p.x + .8 * r.x, y:p.y + .8 * r.y, z:0}; }
         else if (s.bal.to){ const b0 = van.bal, b1 = s.bal.to, tb = aanzet ? Math.max(0, Math.min(1, (nu - t0 - aanzet) / Math.max(1, d - aanzet))) : t; T.bal = {x:b0.x + (b1.x - b0.x) * tb, y:b0.y + (b1.y - b0.y) * tb + (s.bal.krul || 0) * 4 * tb * (1 - tb), z:(b0.z || 0) + ((b1.z || 0) - (b0.z || 0)) * tb + (s.bal.boog || 0) * 4 * tb * (1 - tb)}; } }
       // camera volgt de bal rustig
-      T.cam += (Math.max(18, Math.min(87, T.bal.x)) - T.cam) * .06;
+      T.cam += ((T.camVast ?? Math.max(18, Math.min(87, T.bal.x))) - T.cam) * .06;
       if (t >= 1){ if (s.fx){ fx = s.fx; fxT = nu; if (s.fx === 'goal' || s.fx === 'tegen' || s.fx.net){ T.netKant = s.fx === 'tegen' ? 'L' : 'R'; } if (s.fx === 'geel' || s.fx === 'rood'){ T.kaart = s.fx; } } begin(nu); }
     }
     // Na een goal (zolang de bal niet meer meedoet): hij valt uit het net op het gras in het doel, en rolt een stukje terug
@@ -885,8 +900,8 @@ const HERHALING_TRAAG = 1.8; // zoveel keer langzamer
 export function vPitch(overlay = ''){
   const M = S.M; if (!M) return '';
   const open = openAnims(M), nieuwAnim = open.length && instel().anim !== 'uit';
-  if (!nieuwAnim && !M.pending) return '';
-  if (instel().anim === 'uit' && !M.pending) return '';
+  if (!nieuwAnim && !M.pending && !M.lijn) return '';
+  if (instel().anim === 'uit' && !M.pending && !M.lijn) return ''; // (M.lijn: live coachen, jij langs de lijn terwijl de wedstrijd stilligt)
   const zet = v => knop(v === 'normaal' ? 'Normaal' : v === 'snel' ? 'Snel' : '<span data-en="Off">Uit</span>', () => { instel().anim = v; if (v === 'uit') openAnims(M).forEach(a => a.gezien = true); }, instel().anim === v ? 'klein aan' : 'klein', 'data-blijf');
   const veld = v => knop(v.toUpperCase(), () => { instel().veld = v; }, (instel().veld || '3d') === v ? 'klein aan' : 'klein', 'data-blijf');
   return `<div id="pitch25" class="pitch25"><div class="pitchvak"><canvas aria-label="Het veld van bovenaf, schuin gezien"></canvas>${overlay ? `<div class="pitchkeuze">${overlay}</div>` : ''}</div>
@@ -899,7 +914,7 @@ export function pitchNaRender(){
   const el = document.getElementById('pitch25'); if (!el || !S || !S.M) return;
   const M = S.M, keuzes = document.querySelector('#veld .pitchkeuze') || document.querySelector('#veld .keuzes'), knoppen = document.querySelector('#veld > .hoofd:last-of-type');
   const toon = t => !!t;
-  if (instel().anim === 'uit'){ openAnims(M).forEach(a => a.gezien = true); if (M.pending && toon(M.pending.type)) pitchStatisch(el, M.pending.type); return; }
+  if (instel().anim === 'uit'){ openAnims(M).forEach(a => a.gezien = true); if (M.pending && toon(M.pending.type)) pitchStatisch(el, M.pending.type); else if (M.lijn) pitchStatisch(el, 'langslijn', M.lijn); return; }
   const open = openAnims(M);
   if (open.length){
     if (keuzes) keuzes.style.visibility = 'hidden';
@@ -919,7 +934,9 @@ export function pitchNaRender(){
       if (keuzes) keuzes.style.visibility = ''; if (sk) sk.remove();
       herstelBord();
       if (S.M && S.M.pending && el.isConnected && toon(S.M.pending.type)) pitchStatisch(el, S.M.pending.type);
+      else if (S.M && S.M.lijn && el.isConnected) pitchStatisch(el, 'langslijn', S.M.lijn);
     };
     speel(0);
   } else if (M.pending && toon(M.pending.type)) pitchStatisch(el, M.pending.type);
+  else if (M.lijn) pitchStatisch(el, 'langslijn', M.lijn);
 }

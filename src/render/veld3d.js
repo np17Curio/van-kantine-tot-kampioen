@@ -287,7 +287,12 @@ function rugVan(e, T, jij, keeper){
 }
 // Het uiterlijk en tenue van deze speler (een vaste dobbelsteen per sleutel: dezelfde speler ziet er altijd hetzelfde uit)
 function kleed(s, e, T){
-  const p = T.ploegen || {}, sl = sleutelVan(e, T), tenue = tenueVoor(e.rol, p.tenues);
+  const p = T.ploegen || {};
+  // live coachen (pitch.js, T.coach): jij staat als trainer langs de lijn, met jouw uiterlijk, in pak en met een das in de clubkleur
+  if (e.id === 'J' && T.coach){ const das = tenueVoor('wij', p.tenues).shirt, sl = 'coach|' + (p.jij || 'x') + '|' + JSON.stringify(p.jijUit || {}) + '|L' + jijLeeftijd() + '|' + das;
+    if (s.sleutel === sl) return;
+    s.look = lookVan(uiterlijkVoor('jij|' + (p.jij || 'x'), p.jijUit), null, {kleding:'pak', nr:hashGetal('pak' + (p.jij || 'x')) % 6, das}); s.sleutel = sl; s.rust = 0; return; }
+  const sl = sleutelVan(e, T), tenue = tenueVoor(e.rol, p.tenues);
   const sleutel = sl + '#' + e.rol + '#' + [tenue.shirt, tenue.accent, tenue.patroon, tenue.broek, tenue.sok].join(',') + (e.id === 'J' ? '#' + (T.nr || '') : '');
   if (s.sleutel === sleutel) return;
   const jij = sl.startsWith('jij|'), keeper = e.rol === 'K' || e.rol === 'k';
@@ -335,7 +340,7 @@ function tekenBanken(T, tijd){
     // de trainer staat in zijn vak langs de lijn: meestal rustig, af en toe roept of wijst hij
     const t = tijd + b.rust, fase = t % 9, naam = fase > 7.4 ? 'roep' : fase > 6 ? 'wijs' : 'sta', cv = frame(b.tlook, naam, frameOp(naam, t), kant === 'zij');
     const tex = texVan(cv); if (b.trainer.material.map !== tex){ b.trainer.material.map = tex; const ank = anker(naam, kant === 'zij'); b.trainer.center.set(ank.x, ank.y); }
-    b.trainer.visible = zicht; b.trainer.position.set(wx(x0 + (kant === 'wij' ? 1.2 : 5.8)), 0, wz(70.2)); // (aan de buitenkant van zijn dug-out: in het midden staat de vierde official)
+    b.trainer.visible = zicht && !(kant === 'wij' && T.coach); b.trainer.position.set(wx(x0 + (kant === 'wij' ? 1.2 : 5.8)), 0, wz(70.2)); // (aan de buitenkant van zijn dug-out: in het midden staat de vierde official)
   }
 }
 export const kwaliteit = () => 0; // (er is geen automatische kwaliteit meer: pixelsprites zijn licht)
@@ -527,6 +532,7 @@ export function teken3D(T, nu){
   // Ver weg (normaal): volgt de bal en schuift bij een doel iets op, zodat het doel in beeld blijft.
   // Dichtbij (duels, tackles, juichen, toespraak): volgt jou, ook in de diepte
   // In de herhaling: eerst op jou, maar zodra de bal bij je weg is (het schot) volgt de camera de bal tot in het doel
+  if ((T.knip || 0) !== (R.knip || 0)){ R.knip = T.knip || 0; R.camX = null; R.kijkZ = null; R.zoom = undefined; } // (een harde knip: bij live coachen naar jou langs de lijn)
   const zoom = T.zoom || 1, Jent = zoom < 1 && T.ents.J, J = Jent && T.herhaling && T.bal && Math.hypot(T.bal.x - Jent.x, T.bal.y - Jent.y) > 3 ? T.bal : Jent;
   const cam = T.cam ?? 52.5, doelX = J ? wx(J.x) : wx(cam) + (cam > 70 ? (cam - 70) * .25 : cam < 35 ? -(35 - cam) * .25 : 0);
   // T.cam is in pitch.js al afgevlakt; hier alleen nog een klein beetje, en een stukje vooruit kijken naar waar de bal heen gaat

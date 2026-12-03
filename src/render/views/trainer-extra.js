@@ -6,7 +6,8 @@ import { POS_NAAM } from '../../game/competitie/spelers.js';
 import { metVoorletter } from '../../game/media/nieuws.js';
 import { geefNaam } from '../../game/prive/gezin.js';
 import { TOON } from '../../game/speler/journey.js';
-import { MAX_WISSELS, PEPTALK, SLOT, TACTIEK, liveBank, liveEff, liveKies, liveTactiek, liveWissel, slotKeuze, tweedeHelft } from '../../game/trainer.js';
+import { MAX_WISSELS, PEPTALK, SLOT, TACTIEK, liveBank, liveEff, liveKies, liveMoment, liveTactiek, liveWissel, slotKeuze, tweedeHelft } from '../../game/trainer.js';
+import { inVeld, nuFit } from '../../game/trainer/live.js';
 import { dramaKeuze, dramaOpties, dramaTekst } from '../../game/trainer/drama.js';
 import { DIPLOMAS, heeftDiploma } from '../../game/trainer/loopbaan.js';
 import { persAntwoord, persOpenTrainer, persVragenTrainer, rivaalClub, trainerVan } from '../../game/trainer/pers.js';
@@ -16,18 +17,32 @@ import { vBuiten } from './week.js';
 
 /* ===================== Trainer: live coachen, kleedkamer, pers, prijzenkast en privé ===================== */
 const fitKl = f => f < 60 ? 'fouttxt' : f < 80 ? '' : 'goedtxt';
-// Live coachen: in de rust (peptalk, wissels, tactiek) en rond de 70e minuut (alles of niets)
+// Live coachen: jij langs de lijn. Momenten tijdens de wedstrijd (live.js), de rust (peptalk, wissels, tactiek) en rond de 70e minuut het slot
 export function vTrainerLive(){
   const T0 = S.trainer, L = T0.live, M = S.M; if (!L || !M) return '';
-  const [th, tu, sh, su] = M.thuis ? [M.wij, M.zij, L.a, L.b] : [M.zij, M.wij, L.b, L.a], rust = L.fase === 'rust';
+  const [th, tu, sh, su] = M.thuis ? [M.wij, M.zij, L.a, L.b] : [M.zij, M.wij, L.b, L.a], rust = L.fase === 'rust', mom = L.fase === 'moment' && L.moment;
   const stand = `${L.a}-${L.b}`, voor = L.a > L.b ? 'voor' : L.a < L.b ? 'achter' : 'gelijk';
-  const score = `<div class="score"><div class="team ${M.thuis ? 'mij' : ''}">${esc(th)}</div><div class="stand">${sh}-${su}<span class="min">${rust ? 'RUST' : "70'"}</span></div><div class="team r ${!M.thuis ? 'mij' : ''}">${esc(tu)}</div></div>`;
+  const score = `<div class="score"><div class="team ${M.thuis ? 'mij' : ''}">${esc(th)}</div><div class="stand">${sh}-${su}<span class="min">${rust ? 'RUST' : `${L.min ?? 70}'`}</span></div><div class="team r ${!M.thuis ? 'mij' : ''}">${esc(tu)}</div></div>`;
   const keuzes = rust
     ? `<span class="label">Je peptalk in de kleedkamer (je staat ${voor === 'gelijk' ? 'gelijk' : voor === 'voor' ? 'voor' : 'achter'}, ${stand})</span><div class="keuzes">${Object.entries(PEPTALK).map(([k, x]) => keuzeKnop(esc(x.n), esc(x.d), () => tweedeHelft(k))).join('')}</div>`
+    : mom ? `<span class="label">${mom.soort === 'blessure' ? 'Wie komt erin?' : 'Wat doe je?'}</span><div class="keuzes">${mom.opts.map(o => keuzeKnop(esc(o.n), esc(o.d), () => liveMoment(o.k))).join('')}</div>`
     : `<span class="label">Nog 20 minuten, ${stand}. Wat doe je?</span><div class="keuzes">${Object.entries(SLOT).map(([k, x]) => keuzeKnop(esc(x.n), esc(x.d), () => slotKeuze(k))).join('')}</div>`;
-  return `${score}${vPitch()}<div class="verhaal"><span class="label">${L.beker ? `${esc(L.beker.naam)} · ${esc(L.beker.ronde)}` : 'Live coachen'}</span>
-    <p>${rust ? 'Rust. Je spelers zitten in de kleedkamer en kijken naar jou.' : 'De 70e minuut. Het kan nog alle kanten op.'}</p></div>
-    ${vLiveWissels(L)}${rust ? vLiveTactiek(L) : ''}${keuzes}`;
+  const tekst = rust ? 'Rust. Je spelers zitten in de kleedkamer en kijken naar jou.' : mom ? mom.tekst : 'De 70e minuut. Het kan nog alle kanten op. Je staat aan de rand van je vak.';
+  // bij een blessure kies je de invaller in de keuzes hierboven (stap 1 is al gedaan: hij moet eruit)
+  return `${score}${vPitch()}<div class="verhaal"><span class="label">${L.beker ? `${esc(L.beker.naam)} · ${esc(L.beker.ronde)}` : 'Live coachen'} · langs de lijn</span>
+    <p${mom ? ' class="moment"' : ''}>${esc(tekst)}</p></div>
+    ${rust ? '' : keuzes}${vLangsDeLijn(L)}${mom && mom.soort === 'blessure' ? '' : vLiveWissels(L)}${rust ? vLiveTactiek(L) + keuzes : ''}`;
+}
+// Wat je vanaf de bank ziet: balbezit, schoten, de conditie van je elf en de laatste gebeurtenissen (de nieuwste bovenaan)
+const TIK_KL = {goal:'goedtxt', tegen:'fouttxt', kaart:'fouttxt', jij:'', bord:'muted', kans:'muted'};
+function vLangsDeLijn(L){
+  const veld = inVeld(L), moeist = veld.filter(x => x.pos !== 'K').sort((a, b) => nuFit(L, a) - nuFit(L, b))[0];
+  const gem = veld.length ? Math.round(veld.reduce((t, x) => t + nuFit(L, x), 0) / veld.length) : 0;
+  const regels = (L.tik || []).map((r, i) => ({...r, i})).sort((a, b) => b.m - a.m || b.i - a.i).slice(0, 7);
+  const tien = (L.weg || []).length ? ` · <span class="fouttxt">${11 - L.weg.length} man</span>` : '';
+  return `<div class="paneel"><span class="label">Langs de lijn</span>
+    <p class="klein-tekst">Balbezit <b>${L.bal ?? 50}%</b> · Schoten <b>${(L.schot || [0, 0])[0]}-${(L.schot || [0, 0])[1]}</b> · Conditie van je elf <b class="${fitKl(gem)}">${gem}</b>${moeist ? ` · Het moeist: ${esc(metVoorletter(moeist))} (<span class="${fitKl(nuFit(L, moeist))}">${Math.round(nuFit(L, moeist))}</span>)` : ''}${tien}</p>
+    ${regels.map(r => `<p class="klein-tekst ${TIK_KL[r.s] || ''}"><b>${r.m}'</b> ${esc(r.t)}</p>`).join('')}</div>`;
 }
 // De wissels in twee stappen: eerst wie eruit gaat, dan wie erin komt (van de bank, dezelfde linie). Wie eruit ging, mag niet meer terug
 const LIJN = {K:0, V:1, M:2, A:3};
@@ -48,11 +63,11 @@ function vLiveWissels(L){
       ${knop('← Andere speler kiezen', () => liveKies(x.n), 'klein tweede', 'data-blijf')}${weg}</div>`;
   }
   // stap 1: wie gaat eruit?
-  const veld = o.ids.map(n => sel.find(y => y.n === n)).filter(Boolean).sort((a, b) => LIJN[a.pos] - LIJN[b.pos] || lf(a) - lf(b));
+  const veld = o.ids.filter(n => !(L.weg || []).includes(n)).map(n => sel.find(y => y.n === n)).filter(Boolean).sort((a, b) => LIJN[a.pos] - LIJN[b.pos] || lf(a) - lf(b));
   const rij = y => { const bank = liveBank(y, L), moe = lf(y) < 60;
     return `<tr><td>${esc(metVoorletter(y))}${erin.includes(y.n) ? ' <span class="goedtxt klein-tekst">▲ ingevallen</span>' : ''}${moe ? ' <span class="fouttxt klein-tekst">moe</span>' : ''}</td><td class="muted klein-tekst">${pos(y)}</td><td>${y.k}</td><td class="${fitKl(lf(y))}">${Math.round(lf(y))}</td><td>${bank.length ? knop('▼ Eruit', () => liveKies(y.n), moe ? 'klein aan' : 'klein', 'data-blijf') : '<span class="muted klein-tekst">niemand op de bank</span>'}</td></tr>`; };
   return `<div class="paneel">${kop}<p><b>Stap 1:</b> kies wie eruit gaat. Daarna kies je wie erin komt.</p>
-    <p class="muted klein-tekst">Na een helft zijn je spelers moe: hoe lager de fitheid, hoe slechter ze spelen. Een frisse invaller helpt dan.</p>
+    <p class="muted klein-tekst">Je spelers worden in de loop van de wedstrijd moe: hoe lager de fitheid, hoe slechter ze spelen. Een frisse invaller helpt dan.</p>
     <table class="tabel trsel"><thead><tr><th>In het veld</th><th>Positie</th><th>Klasse</th><th>Fit</th><th></th></tr></thead><tbody>${veld.map(rij).join('')}</tbody></table>${weg}</div>`;
 }
 function vLiveTactiek(L){

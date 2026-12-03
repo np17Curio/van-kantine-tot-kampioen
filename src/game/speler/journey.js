@@ -43,6 +43,10 @@ export function interLand(){
   return meest ? meest[0] : landenVoor()[0] || thuisLand();
 }
 export const vriendActief = () => { const v = S.sp && S.sp.vriend; return !!(v && !v.weg && v.club != null); };
+// Is hij/zij gestopt met voetballen (v.gestopt)? Dan blijven jullie gewoon vrienden: vriendActief() is dan false (geen club,
+// geen selectie, geen transfers), maar vriendContact() blijft true (de acties in de week, de berichten)
+export const vriendGestopt = () => !!(S.sp && S.sp.vriend && S.sp.vriend.gestopt);
+export const vriendContact = () => { const v = S.sp && S.sp.vriend; return !!(v && !v.weg && (v.club != null || v.gestopt)); };
 // ---------- jullie band: de drempels (−100..100) ----------
 // Onder "schuurt" merk je het (moraal, berichtjes, hij laat je links liggen in het veld), onder "koud" ook je focus.
 // Onder "waarschuwing" wil hij je spreken; zakt de band daarna onder "breuk", dan is het voorbij.
@@ -281,7 +285,7 @@ const zetKleedBand = (naam, d) => { try { kleedBand(naam, d); } catch (e){} };
 // ---------- zijn cijfers: wie is er beter? ----------
 // Goals en assists dit seizoen (uit de topscorerslijst, over alle clubs), net als bij de rivaal
 export function vriendStats(){
-  const v = S.sp && S.sp.vriend; let g = 0, a = 0; if (!v) return {g, a};
+  const v = S.sp && S.sp.vriend; let g = 0, a = 0; if (!v || v.gestopt) return {g, a};
   // Speelt hij in een ander land dan jij, dan zit zijn competitie niet in het spel: een schatting uit zijn klasse en de speelronde
   if (!v.weg && !vriendHier() && v.club != null){
     const k = v.k || 60, pos = LINIE_VAN[vriendPos()] || 'M', gemist = v.blesSz && v.blesSz.jaar === S.jaar ? v.blesSz.wk : 0, ronde = Math.max(0, Math.min(S.ronde || 0, 34) - gemist) * .85, vorm = .8 + ((S.jaar * 37 + v.n.length * 11) % 40) / 100;
@@ -313,7 +317,7 @@ function vriendInhalen(){
   v.groeiTot = S.jaar - 1; v.kVorig = v.k; zetVriendK(v.k);
 }
 export function vriendWinter(){
-  const v = S.sp.vriend; if (!v || v.weg || v.groeiJaar === S.jaar) return;
+  const v = S.sp.vriend; if (!v || v.weg || v.gestopt || v.groeiJaar === S.jaar) return;
   v.groeiJaar = S.jaar;
   const G = groeiSeizoen(v), half = G > 0 ? Math.ceil(G / 2) : Math.trunc(G / 2), voor = v.k;
   vriendGroei(half); v.groeiRest = G - half;
@@ -324,7 +328,10 @@ export function vriendWinter(){
 export function vriendOuder(){
   const sp = S.sp, v = sp && sp.vriend; if (!v || S.trainer) return null;
   vriendInhalen();
-  if (v.weg){ if (sp.rivaal && sp.rivaal.exVriend){ v.k = sp.rivaal.k; v.lft = sp.rivaal.lft; } v.groeiTot = S.jaar; return null; } // als rivaal groeit hij in rivaal.js
+  if (v.gestopt){ v.lft++; v.groeiTot = S.jaar; return null; } // (gestopt: hij wordt alleen nog ouder)
+  if (v.weg){ if (sp.rivaal && sp.rivaal.exVriend){ v.k = sp.rivaal.k; v.lft = sp.rivaal.lft; v.groeiTot = S.jaar; return null; } // als rivaal groeit hij in rivaal.js
+    // Geen contact meer (op afstand): hij wordt ouder en stopt ook een keer, maar dat lees je alleen in de krant
+    v.groeiTot = S.jaar; v.lft++; if (v.club != null && rnd() < vriendStopKans(v.lft - 1)) vriendStopt(true); return null; }
   const voor = v.k, rest = v.groeiJaar === S.jaar ? (v.groeiRest || 0) : groeiSeizoen(v);
   // zijn talent groeit met dat van jou mee: hij is net zo'n groot talent
   v.pot = Math.max(v.pot || 0, (sp.pot || 70) - 3);
@@ -334,8 +341,73 @@ export function vriendOuder(){
   if (v.blessure > 0){ v.blessure = Math.max(0, v.blessure - 8); const x = vriendSpeler(); if (x) x.bles = v.blessure; if (!v.blessure) v.blesSoort = null; } // (de zomer telt als 8 weken herstel)
   const begin = v.kVorig ?? voor; v.kVorig = v.k; // (klasse aan het begin van dit seizoen)
   const groei = v.k > begin ? `${v.voornaam} is ook beter geworden: klasse ${begin} → ${v.k}.` : v.k < begin ? `${v.voornaam} gaat wat achteruit: klasse ${begin} → ${v.k}.` : null;
-  const tr = vriendTransfer();
-  return [groei, tr].filter(Boolean).join(' ') || null;
+  // Ouder dan 31: misschien stopt hij (dan geen transfer meer)
+  const stop = vriendStopMoment();
+  const tr = stop ? null : vriendTransfer();
+  return [groei, stop, tr].filter(Boolean).join(' ') || null;
+}
+// ---------- stoppen met voetballen ----------
+// Vanaf een jaar of 32 groeit elk seizoen de kans dat hij stopt (a = de leeftijd waarop hij het seizoen speelde). Een mindere
+// speler stopt eerder (geen nieuw contract), een topspeler en een keeper gaan langer door. Op zijn 38e stopt hij altijd;
+// speelt hij bij jou en zit het goed tussen jullie, dan plakt hij er misschien nog één seizoen samen aan (hooguit tot zijn 39e)
+const STOP_KANS = {32:.06, 33:.12, 34:.22, 35:.38, 36:.55, 37:.75};
+export function vriendStopKans(a, v = S.sp.vriend){
+  if (a >= 38) return 1; if (a < 32) return 0;
+  let p = STOP_KANS[a] || 0;
+  const k = v.k || 60;
+  if (k < 55) p += .2; else if (k < 62) p += .1; else if (k >= 80) p -= .1;
+  if (v.pos === 'KEEPER') p -= .08; // (keepers gaan langer door)
+  if (v.blessure >= 8) p += .15; // (nog een lange revalidatie: het lichaam zegt genoeg)
+  return clamp(p, 0, 1);
+}
+// Wat hij gaat doen na zijn carrière (v.gestopt.rol)
+export const NA_ROLLEN = {
+  analist:{n:'tv-analist', i:'📺'},
+  jeugd:{n:'jeugdtrainer', i:'🧢'},
+  cafe:{n:'eigenaar van café Het Pleintje', i:'🍺'},
+};
+export const oudVoetballer = () => vriendVrouw() ? 'oud-voetbalster' : 'oud-voetballer';
+export const vriendNaRol = () => { const G = S.sp && S.sp.vriend && S.sp.vriend.gestopt; return G ? NA_ROLLEN[G.rol] || NA_ROLLEN.cafe : null; };
+// In de zomer (vriendOuder): stopt hij? Geeft de regel voor je seizoensoverzicht, of null
+function vriendStopMoment(){
+  const sp = S.sp, v = sp.vriend, a = v.lft - 1; if (!v || v.weg || v.gestopt || v.club == null) return null;
+  if (rnd() >= vriendStopKans(a)) return null;
+  // Nog één seizoen samen? (alleen bij dezelfde club, met een goede band, één keer)
+  if (bijJou() && !sp.o23 && v.band >= 60 && v.nogEenJaar == null && a < 39 && rnd() < .6){
+    v.nogEenJaar = S.jaar; zetBand(3);
+    S.car.hist.push(`${seizoenLabel()}: ${v.voornaam} ${v.n} plakt er nog een seizoen aan, samen met jou`);
+    return `${v.voornaam} twijfelde of ${vr.hij} zou stoppen, maar ${vr.hij} plakt er nog één seizoen aan. "Nog één jaar samen met jou, dan is het mooi geweest."`;
+  }
+  return vriendStopt();
+}
+// Hij stopt: weg uit elke selectie, geen club meer, en hij woont weer thuis (het land waar jullie opgroeiden).
+// stil: jullie hebben geen contact meer, dan alleen een krantenbericht
+export function vriendStopt(stil = false){
+  const sp = S.sp, v = sp.vriend, vn = v.voornaam, a = v.lft - 1, oud = vriendClubNaam(), C = v.carriere || {g:0, a:0, seizoenen:0};
+  for (const lijst of Object.values(S.sel || {})) if (Array.isArray(lijst)){ const z = lijst.find(y => y.vriend); if (z){ lijst.splice(lijst.indexOf(z), 1); try { herschik(lijst); } catch (e){} } }
+  const c0 = S.car && S.car.clubs && S.car.clubs[0];
+  const rol = v.k >= 74 || (v.int && v.int.caps > 0) ? (rnd() < .65 ? 'analist' : pick(['jeugd', 'cafe'])) : pick(['jeugd', 'cafe']);
+  v.gestopt = {jaar:S.jaar, lft:a, club:oud, rol};
+  if (oud && (v.vorigeClubs || []).at(-1) !== oud) (v.vorigeClubs = v.vorigeClubs || []).push(oud);
+  v.club = null; v.o23 = false; v.komt = null; v.blessure = 0; v.blesSoort = null; v.land = (c0 && c0.land) || 'Nederland';
+  if (sp.vriendBod) sp.vriendBod = null;
+  const R = NA_ROLLEN[rol], wat = C.seizoenen >= 3 ? `: ${C.seizoenen} seizoenen als prof, ${C.g} goals` : '';
+  try { krantMelding(`${vn} ${v.n} stopt met voetballen`, `${stil ? `${vn} ${v.n}` : `De ${vr.jeugdvriend} van ${sp.naam}`} hangt op ${vr.zijn} ${a}e de schoenen aan de wilgen${oud ? ` (laatste club: ${oud})` : ''}${wat}. ${vr.Hij} wordt ${R.n}.`); } catch (e){}
+  if (stil) return null;
+  v.afscheid = true; // (het afscheidsgesprek komt in de eerste week van het nieuwe seizoen)
+  S.car.hist.push(`${seizoenLabel()}: jeugd${vr.vriend} ${vn} ${v.n} stopt met voetballen (${a} jaar)`);
+  return `${vn} stopt met voetballen, op ${vr.zijn} ${a}e${oud ? `, na ${vr.zijn} laatste seizoen bij ${oud}` : ''}. ${vr.Hij} wordt ${R.n}.`;
+}
+// Het afscheid: hij belt je (een bericht met een toon)
+function vriendAfscheidEvent(){
+  const sp = S.sp, v = sp.vriend, vn = v.voornaam, G = v.gestopt, R = vriendNaRol();
+  const plan = G.rol === 'analist' ? `Ik ga als analist bij de tv aan de slag. Vanaf nu bespreek ik jouw wedstrijden. Pas maar op!`
+    : G.rol === 'jeugd' ? `Ik word jeugdtrainer. Kinderen leren wat wij vroeger op het pleintje leerden.`
+    : `Ik begin een café: Het Pleintje. Jij krijgt een vaste kruk aan de bar.`;
+  return {soort:'prive', titel:`${vn} stopt`, tekst:`${vn} belt je. "Het is klaar, ${ik.knul}. Mijn lijf wil niet meer. ${plan} Maar zonder jou was ik nooit prof geworden. Dank je, voor alles."`, opts:[
+    {l:'"Jij bedankt. Het pleintje, de jeugd, alles."', toon:'kalm', f(){ zetBand(8); mod('moraal', 3); return `Het blijft even stil. "Vrienden voor het leven," zegt ${vn}. "Dat was het altijd al." (band +8, moraal +3)`; }},
+    {l:'"Dat vieren we. Vanavond, op mijn kosten."', toon:'bal', f(){ zetBand(6); sp.geld = Math.max(0, sp.geld - 100); mod('moraal', 4); return `Jullie halen herinneringen op tot de kroeg sluit. ${vn} houdt een speech die niemand begrijpt. (band +6, moraal +4, −€100)`; }},
+    {l:'"Eindelijk ben ik de beste van ons twee."', toon:'fel', f(){ zetBand(2); mod('moraal', 2); return `${vn} lacht ${vr.zijn} bekende lach. "Dat dacht je al sinds je tiende." (band +2, moraal +2)`; }}]};
 }
 // Clubs waar je beste vriend nooit naartoe gaat: jouw aartsrivaal en de clubs van je rivalen (alleen in je eigen land)
 function vriendVerboden(){
@@ -415,7 +487,7 @@ function vriendTalent(){
 }
 // Einde seizoen: zijn cijfers bij zijn carrière, en een regel in jullie geschiedenis
 export function vriendSeizoen(){
-  const sp = S.sp, v = sp && sp.vriend; if (!v || S.trainer) return;
+  const sp = S.sp, v = sp && sp.vriend; if (!v || S.trainer || v.gestopt) return;
   const st = vriendStats(), k = vriendKlasse(), C = v.carriere = v.carriere || {g:0, a:0, seizoenen:0};
   if (v.carriereJaar === S.jaar) return; // al meegeteld
   C.g += st.g; C.a += st.a; C.seizoenen++; v.carriereJaar = S.jaar; if (k) v.k = k;
@@ -483,20 +555,20 @@ export function vriendNa(i){
 // ---------- elke week iets met je vriend (1 per week) ----------
 export const VRIEND_ACTIES = {
   bellen: {n:'Appen en bellen', s:'band +3'},
-  trainen:{n:'Samen extra trainen', s:'band +6 · fitheid −6 · kans op groei', zelfde:true},
+  trainen:{n:'Samen extra trainen', s:'band +6 · fitheid −6 · kans op groei', zelfde:true, speler:true}, // (speler: alleen zolang hij/zij nog voetbalt)
   // (speelt hij in een ander land, dan game je online, en uit eten wordt hem opzoeken: een vlucht plus het etentje)
   chillen:{get n(){ return vriendVer() ? 'Online samen gamen' : 'Samen gamen of chillen'; }, s:'band +5 · moraal +3 · fitheid −2'},
   eten:   {get n(){ return vriendVer() ? `${vr.Hem} opzoeken in ${vriendLand()} · €${this.prijs}` : 'Samen uit eten · €80'; }, get s(){ return vriendVer() ? 'band +12 · moraal +3 · fitheid −3 (de reis)' : 'band +8'; },
     get prijs(){ return vriendVer() ? reisPrijs() + 80 : 80; }},
   advies: {n:'Om advies vragen', s:'band +4 · focus +3'},
-  overhalen:{get n(){ return `Vragen of ${vr.hij} bij jouw club komt`; }, get s(){ return `${vr.hij} beslist zelf`; }, komen:true},
+  overhalen:{get n(){ return `Vragen of ${vr.hij} bij jouw club komt`; }, get s(){ return `${vr.hij} beslist zelf`; }, komen:true, speler:true},
   afstand:{n:'Afstand nemen', s:'band −10 · jullie groeien uit elkaar'},
 };
 // Wonen jullie in een ander land? (hij speelt in het buitenland, of jij)
 export const vriendVer = () => vriendLand() !== thuisLand();
 // Een vlucht naar hem toe: de duurste van zijn land en het jouwe (gezien vanuit je thuisland)
 const reisPrijs = () => Math.max(VLUCHT[vriendLand()] ?? 500, VLUCHT[thuisLand()] ?? 0);
-export const kanVriendActie = id => { const sp = S.sp, a = VRIEND_ACTIES[id]; return vriendActief() && S.week && !S.week.vriend && !sp.clubloos && (!a.zelfde || bijJou()) && (!a.komen || kanVragen()) && (!a.prijs || sp.geld >= a.prijs); };
+export const kanVriendActie = id => { const sp = S.sp, a = VRIEND_ACTIES[id]; return vriendContact() && !(a.speler && vriendGestopt()) && S.week && !S.week.vriend && !sp.clubloos && (!a.zelfde || bijJou()) && (!a.komen || kanVragen()) && (!a.prijs || sp.geld >= a.prijs); };
 export function vriendActie(id){
   if (!kanVriendActie(id)) return;
   const sp = S.sp, v = sp.vriend, vn = v.voornaam, w = S.week; let t;
@@ -507,7 +579,7 @@ export function vriendActie(id){
   else if (id === 'eten'){ const prijs = VRIEND_ACTIES.eten.prijs; sp.geld -= prijs;
     if (vriendVer()){ zetBand(12); mod('moraal', 3); mod('fit', -3); t = `Je vliegt op je vrije dag naar ${vriendLand()} om ${vn} op te zoeken (€${prijs}). ${vr.Hij} laat je ${vr.zijn} stad zien en jullie eten in ${vr.zijn} favoriete restaurant. Net als vroeger, maar dan ver weg.`; }
     else { zetBand(8); t = `Samen uit eten. ${vn} vertelt over ${vr.zijn} familie, jij over je dromen. Net als vroeger.`; } }
-  else if (id === 'advies'){ zetBand(4); mod('focus', 3); t = `Je vraagt ${vn} wat ${vr.hij} van je laatste wedstrijden vond. ${vr.Hij} is eerlijk, en ${vr.hij} heeft gelijk.`; }
+  else if (id === 'advies'){ zetBand(4); mod('focus', 3); t = v.gestopt ? `Je vraagt ${vn} wat ${vr.hij} van je laatste wedstrijden vond. Nu ${vr.hij} zelf gestopt is, kijkt ${vr.hij} alles${v.gestopt.rol === 'analist' ? ', ook voor de tv' : ''}. ${vr.Hij} ziet precies wat je beter kunt doen.` : `Je vraagt ${vn} wat ${vr.hij} van je laatste wedstrijden vond. ${vr.Hij} is eerlijk, en ${vr.hij} heeft gelijk.`; }
   else if (id === 'overhalen') t = vraagOverkomen();
   else if (id === 'afstand'){ zetBand(-10); t = `Je reageert niet meer op de berichtjes van ${vn}. ${vr.Hij} merkt het wel.`; }
   w.vriend = id; w.tekst.push(t);
@@ -515,7 +587,7 @@ export function vriendActie(id){
 // ---------- samen in het nationale team ----------
 // Hij komt uit hetzelfde land als jij (jullie groeiden samen op). Opgeroepen als zijn klasse rond de drempel van dat land ligt.
 export function vriendInterland(land){
-  const sp = S.sp, v = sp.vriend; if (!v || S.trainer || vriendApart() || v.blessure > 0) return null;
+  const sp = S.sp, v = sp.vriend; if (!v || S.trainer || vriendApart() || v.gestopt || v.blessure > 0) return null;
   const zijnLand = (sp.herkomst && sp.herkomst.geboren) || interLand(); if (land !== zijnLand) return null;
   const d = interDrempel(land); if (v.k + randInt(-2, 2) < d) return null;
   return {basis:v.k >= d + 4, eerste:!(v.int && v.int.caps)};
@@ -624,7 +696,7 @@ export function uitpraten(){
 // Elke gebeurtenis heeft een wachttijd (in seizoenen; Infinity = eenmalig) en klopt met de situatie.
 // Zijn liefdesleven is een verhaal met fases (v.vriendin): ontmoeten → samenwonen → verloving → bruiloft, of het gaat uit.
 export function vriendEvents(){
-  if (!vriendActief()) return [];
+  if (!vriendContact()) return [];
   const sp = S.sp, v = sp.vriend, vn = v.voornaam, zelfde = bijJou(), gezien = v.evGezien = v.evGezien || {}, j = S.jaar;
   const mag = (id, wacht) => gezien[id] == null || j - gezien[id] >= wacht;
   const ev = (id, tekst, opts, na) => ({soort:'prive', tekst, opts:opts.map(([l, toon, d, uit]) => ({l, toon, f(){ gezien[id] = j; zetBand(d); if (na) na(toon); return uit; }}))});
@@ -679,7 +751,7 @@ export function vriendEvents(){
     ['Rustig met ' + vr.hem + ' praten en opbeuren', 'kalm', 7, 'Na een uur praten heeft ' + vr.hij + ' weer zin om te knokken.'],
     ['"Gewoon blijven werken, dan komt het goed."', 'bal', 3, '' + vr.Hij + ' knikt. "Je hebt gelijk."'],
     ['"Misschien ben je gewoon niet goed genoeg."', 'fel', -12, 'Het blijft stil aan de andere kant. Dat had je niet moeten zeggen.']]));
-  if (vriendStats().g > 0 && mag('goal', 1)) L.push(ev('goal', `${vn} scoorde het winnende doelpunt en tagt jou in ${vr.zijn} post: "Voor mijn ${ik.broer}."`, [
+  if (!v.gestopt && vriendStats().g > 0 && mag('goal', 1)) L.push(ev('goal', `${vn} scoorde het winnende doelpunt en tagt jou in ${vr.zijn} post: "Voor mijn ${ik.broer}."`, [
     ['Een lief bericht terugsturen', 'kalm', 5, 'Jullie volgers vinden het prachtig.'],
     ['Liken en een emoji sturen', 'bal', 2, '' + vr.Hij + ' stuurt een emoji terug.'],
     ['"Mooi, maar mijn goal van vorige week was mooier 😏"', 'fel', 1, '' + vr.Hij + ' lacht. Jullie gaan het hele weekend door met plagen.']]));
@@ -708,7 +780,22 @@ export function vriendEvents(){
     ['Ja! Een week zon en zee', 'kalm', 8, 'Een week vol lachen, slechte zonnebrand en goede herinneringen.'],
     ['Een lang weekend', 'bal', 4, 'Kort, maar heerlijk.'],
     ['"Ik heb al andere plannen"', 'fel', -5, `${vn} gaat dan maar met ${vr.zijn} neef.`]]));
-  if (mag('blessure', 2) && rnd() < .5) L.push(ev('blessure', `${vn} is geblesseerd en ligt een paar weken thuis op de bank. ${vr.Hij} verveelt zich kapot.`, [
+  // ---- gestopt: zijn leven na het voetbal ----
+  if (v.gestopt){ const G = v.gestopt;
+    if (G.rol === 'analist' && mag('analist', 1)) L.push(ev('analist', `${vn} bespreekt op tv jouw laatste wedstrijd. "Mooie goal, maar verdedigend was het niks," zegt ${vr.hij}. Het hele land kijkt mee.`, [
+      ['Lachen en ' + vr.hem + ' gelijk geven', 'kalm', 5, `"Eerlijk is eerlijk," app je. ${vn} stuurt een knipoog terug.`],
+      ['Een appje: "Was dit nodig?"', 'bal', 2, `"Ik moet toch objectief zijn," antwoordt ${vn}. "Maar je was de beste."`],
+      ['Terugslaan in een interview', 'fel', -3, `"${vn} heeft zelf ook nooit verdedigd," zeg je. Het hele land lacht, ${vn} ook een beetje.`]]));
+    if (G.rol === 'jeugd' && mag('jeugd', 1)) L.push(ev('jeugd', `${vn} vraagt of je een keer langskomt bij ${vr.zijn} jeugdteam. "De kinderen praten over niemand anders."`, [
+      ['Een hele middag een clinic geven', 'kalm', 7, 'De kinderen krijgen geen genoeg van je. Een jongetje doet je juichgebaar na. Net als jullie vroeger.'],
+      ['Even langs voor handtekeningen', 'bal', 3, `${vn} is blij dat je kwam. De ouders maken meer foto's dan de kinderen.`],
+      ['"Druk, misschien na het seizoen"', 'fel', -3, `"Ik zeg het tegen de kinderen," zegt ${vn}. Het klinkt teleurgesteld.`]]));
+    if (G.rol === 'cafe' && mag('cafe', 1)) L.push(ev('cafe', `Het is voetbalavond in café Het Pleintje van ${vn}. Aan de muur hangt een foto van jullie twee op het jeugdtoernooi.`, [
+      ['Gaan, en een rondje geven', 'kalm', 6, 'Het hele café zingt je naam. ' + vn + ' staat glunderend achter de bar.'],
+      ['Even langs voor één drankje', 'bal', 3, `${vn} tapt je een fris. "Op het pleintje!"`],
+      ['Een appje: "Proost!"', 'fel', -3, '' + vr.Hij + ' reageert met een duimpje. Meer niet.']]));
+  }
+  if (!v.gestopt && mag('blessure', 2) && rnd() < .5) L.push(ev('blessure', `${vn} is geblesseerd en ligt een paar weken thuis op de bank. ${vr.Hij} verveelt zich kapot.`, [
     ['Langsgaan met een spelcomputer', 'kalm', 7, 'Jullie gamen de hele middag. ' + vr.Hij + ' vergeet ' + vr.zijn + ' knie even.'],
     ['Een beterschapskaart sturen', 'bal', 2, '' + vr.Hij + ' zet hem op ' + vr.zijn + ' kast.'],
     ['"Ik heb het druk, sterkte"', 'fel', -5, '' + vr.Hij + ' snapt het, zegt ' + vr.hij + '.']]));
@@ -745,12 +832,14 @@ export function vriendWeek(eerste){
   if (v.komt && (eerste || (v.komt.na === 'winter' && S.ronde >= WINTER))) vriendKomt(); // hij komt naar jouw club
   if (!eerste && S.ronde >= WINTER && !sp.clubloos) vriendWinter();
   if (eerste) return;
+  // Net gestopt: hij belt je om afscheid te nemen
+  if (v.afscheid && v.gestopt && !v.weg && !S.wachtEv){ v.afscheid = false; S.wachtEv = vriendAfscheidEvent(); return; }
   vriendBlessureWeek();
-  if (vriendActief()){
+  if (vriendContact()){
     // Zonder contact groeien jullie langzaam uit elkaar; bij dezelfde club zie je elkaar elke dag
     if (!S.week || !S.week.vriend) zetBand(bijJou() && !sp.o23 ? .5 : -1 * weekFactor());
     // Na de verleiding: zijn jullie toch uit elkaar gegroeid, dan probeert de zaakwaarnemer het nog een keer (eens per seizoen, bij de winterstop)
-    if (J && J.verleiding && v.band < 25 && S.ronde === WINTER && v.vosJaar !== S.jaar && !S.wachtEv){ v.vosJaar = S.jaar; S.wachtEv = vosOpnieuw(); }
+    if (J && J.verleiding && v.band < 25 && !v.gestopt && S.ronde === WINTER && v.vosJaar !== S.jaar && !S.wachtEv){ v.vosJaar = S.jaar; S.wachtEv = vosOpnieuw(); }
     // Hij vraagt of jij naar zijn club komt (hooguit eens per seizoen, als jij daar minstens wissel zou zijn)
     else if (bandWeek()) return;
     else if ((!J || J.verleiding || S.jaar - J.jaar >= 1) && v.band >= 20 && v.lokJaar !== S.jaar && S.ronde >= 6 && !bijJou() && !vriendApart() && !sp.o23 && !sp.huur && !sp.clubloos && !eersteSeizoen() && !sp.vriendBod && !v.komt && !S.wachtEv && v.club != null && !vriendVerboden().has(v.club) && rnd() < .05 && rolBijHem() !== 'tribune'){ v.lokJaar = S.jaar; S.wachtEv = vriendLokt(); }
