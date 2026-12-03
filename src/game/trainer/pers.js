@@ -6,6 +6,11 @@ import { stand } from '../competitie/spelers.js';
 import { rivaal } from '../wedstrijd/fans-pers.js';
 import { fans } from './drama.js';
 import { vrouwenWereld } from '../../core/geslacht.js';
+import { algemeneVragen, gewoneOpening, situatieVragen } from './persvragen.js';
+import { selectie } from '../competitie/spelers.js';
+import { metVoorletter } from '../media/nieuws.js';
+// De beste speler van de tegenstander (voor een vraag over hem)
+const sterVan = id => { try { const s = selectie(id).filter(x => x.basis).sort((a, b) => (b.g || 0) - (a.g || 0) || (b.k || 0) - (a.k || 0))[0]; return s ? metVoorletter(s) : null; } catch (e){ return null; } };
 
 /* ===================== Trainer: pers, rivaliserende trainers en fans ===================== */
 const VOORNAMEN = ['Frank', 'Ronald', 'Peter', 'Erik', 'John', 'Dick', 'Louis', 'Arne', 'Pascal', 'Marcel', 'Henk', 'Fred', 'Guus', 'Jürgen', 'Pep', 'Carlo', 'José', 'Diego', 'Mikel', 'Xabi'];
@@ -29,37 +34,27 @@ export function maakPersVoor(W){
   if (T0.persClub !== T0.club){ T0.persClub = T0.club; return persNieuweTrainer(W); }
   const opp = W.opp, n = trainerVan(opp), zij = CLUBS[opp].n, derby = opp === rivaalClub(), top = !T0.o23 && stand(CLUBS[T0.club].t).indexOf(opp) < 3 && stand(CLUBS[T0.club].t).indexOf(opp) >= 0;
   const groot = W.beker && /finale/i.test(W.beker.ronde);
-  if (!(derby || top || groot || rnd() < .25)) return;
+  if (!(derby || top || groot || rnd() < .4)) return;
   const soort = derby ? 'derby' : groot ? 'beker' : top ? 'top' : 'gewoon';
   const drukVraag = 'Er wordt gespeculeerd over uw positie. Voelt u de druk?';
   const vraag = soort === 'derby' ? `Zondag de derby tegen ${zij}. Hun trainer ${n} zei vanochtend: "Wij zijn de beste club van de regio." Uw reactie?`
     : soort === 'beker' ? `${W.beker.naam}, ${W.beker.ronde.toLowerCase()} tegen ${zij}. Is uw ploeg er klaar voor?`
     : soort === 'top' ? `${zij} staat bovenin. Trainer ${n} noemt uw ploeg "een leuke ploeg, maar niet meer dan dat". Wat vindt u?`
-    : pick([`Hoe gaat het met de ploeg voor de wedstrijd tegen ${zij}?`, `Trainer ${n} van ${zij} zegt dat hij uw speelwijze heeft ontleed. Bent u bang?`, drukVraag]);
+    : rnd() < .15 ? drukVraag : gewoneOpening(zij, n, sterVan(opp));
   const eerste = {id:'wedstrijd', vraag, opts:[
     {l:soort === 'derby' ? `"Respect voor ${zij}. Wij doen ons ding."` : '"We nemen het wedstrijd voor wedstrijd. Respect voor de tegenstander."', toon:'kalm', fx:{bestuur:1}},
     {l:soort === 'beker' ? '"Klaar? We hebben hier het hele seizoen naartoe gewerkt."' : '"Mijn spelers zijn klaar. We gaan voor de winst."', toon:'bal', fx:{moraal:3}},
     {l:soort === 'derby' ? `"${n} praat veel. Zondag laten wij zien wie de baas is."` : `"Laat ${n} maar praten. Na zondag is hij stil."`, toon:'fel', fx:{fans:4, fel:true}, s:'mind games: jouw ploeg +1 en fans +, maar zij zijn ook gebrand; verlies komt dubbel hard aan'}]};
-  const pool = [
-    {id:'druk', vraag:drukVraag, opts:[
-      {l:'"Druk hoort bij dit vak. Ik focus op het werk."', toon:'kalm', fx:{bestuur:2}},
-      {l:'"Geen druk. Het bestuur en ik zitten op één lijn."', toon:'bal', fx:{moraal:2, bestuur:1}},
-      {l:'"Het bestuur moet me gewoon laten werken. Klaar."', toon:'fel', fx:{bestuur:-3, moraal:2, fans:2}}]},
-    {id:'fans', vraag:'Wat verwacht u zondag van het publiek?', opts:[
-      {l:'"Steun, zoals altijd. Daar zijn we dankbaar voor."', toon:'kalm', fx:{fans:2}},
-      {l:'"Een vol stadion. Wij zorgen voor de show."', toon:'bal', fx:{fans:3, moraal:1}},
-      {l:'"Lawaai! Ze moeten de tegenstander gek maken."', toon:'fel', fx:{fans:4, moraal:2, bestuur:-1}}]},
-    {id:'plan', vraag:`Hoe gaat u ${zij} pakken?`, opts:[
-      {l:'"Dat houd ik lekker voor mezelf."', toon:'kalm', fx:{bestuur:1}},
-      {l:'"We spelen ons eigen spel. Daar zijn we goed in."', toon:'bal', fx:{moraal:2}},
-      {l:`"Ze weten nu al dat ze gaan verliezen."`, toon:'fel', fx:{fans:3, moraal:1, fel:true}}]},
-    {id:'groep', vraag:'Hoe is de sfeer in de selectie?', opts:[
-      {l:'"Rustig en geconcentreerd. Zo wil ik het hebben."', toon:'kalm', fx:{bestuur:1, moraal:1}},
-      {l:'"Uitstekend. Iedereen vecht voor een plek."', toon:'bal', fx:{moraal:3}},
-      {l:'"Wie niet honderd procent geeft, zit zondag op de tribune."', toon:'fel', fx:{moraal:-2, bestuur:1, fans:2}}]},
-  ].filter(x => x.vraag !== vraag);
+  // Daarna vragen van andere journalisten: eerst over jouw situatie (de vorige uitslag, de stand, het bestuur, de fans …: trainer/persvragen.js),
+  // dan algemene vragen. Vragen die je onlangs al kreeg (T0.persRecent) komen niet meteen terug
+  const recent = T0.persRecent = T0.persRecent || [], nieuw = x => !recent.includes(x.id) && x.vraag !== vraag;
+  const sit = situatieVragen(W).filter(nieuw), alg = algemeneVragen(W, zij).filter(nieuw);
   const vragen = [eerste];
-  for (let k = derby || groot ? 2 : 1; k > 0 && pool.length; k--) vragen.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+  for (let k = derby || groot ? 3 : 2; k > 0; k--){
+    const lijst = sit.length && (k === (derby || groot ? 3 : 2) || rnd() < .4) ? sit : alg.length ? alg : sit; if (!lijst.length) break;
+    const x = lijst.splice(Math.floor(rnd() * lijst.length), 1)[0]; vragen.push(x); recent.push(x.id);
+  }
+  while (recent.length > 16) recent.shift();
   for (const v of vragen){ v.keuze = null; v.uit = null; for (const o of v.opts) o.s = o.s || fxTekst(o.fx); }
   T0.pers = {soort, opp, n, vraag, vragen};
 }

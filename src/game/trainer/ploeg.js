@@ -75,12 +75,12 @@ export function pasToe(){
 }
 // Na een wedstrijd: wie speelde wordt moe (en loopt soms een blessure op), wie op de bank zat herstelt helemaal.
 // Een vaste basisspeler zakt zo langzaam (ongeveer 4 per week): na een reeks wedstrijden is rust of rotatie nodig.
-export function naWedstrijd({rotatie = false, conditie = false} = {}){
+export function naWedstrijd({rotatie = false, conditie = false, gewisseld = []} = {}){ // (gewisseld: speelde een deel, maar staat niet meer in de elf)
   const sel = mijnSel(), o = opst(), blessures = [];
   for (const x of sel){
     if (x.bles > 0){ x.bles--; x.fit = clamp(fit(x) + 10, 0, 100); continue; }
     if (x.schors > 0){ x.schors--; x.fit = clamp(fit(x) + 15, 0, 100); continue; }
-    if (o.ids.includes(x.n)){ // (een conditietrainer: 40% minder blessures)
+    if (o.ids.includes(x.n) || gewisseld.includes(x.n)){ // (een conditietrainer: 40% minder blessures)
       x.fit = clamp(fit(x) - (rotatie ? randInt(3, 5) : randInt(8, 13)) + 6, 20, 100); x.bT = (x.bT || 0) + 1; // spelen kost fitheid, in de week herstel je een deel
       if (rnd() < (.03 + (conditie ? .01 : 0) + (fit(x) < 50 ? .03 : 0)) * ((S.trainer.staf || []).includes('conditie') ? .6 : 1)){ x.bles = randInt(1, 4); blessures.push(x); }
     } else x.fit = clamp(fit(x) + 15, 0, 100);

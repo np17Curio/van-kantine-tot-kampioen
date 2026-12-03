@@ -6,11 +6,11 @@ import { POS_NAAM } from '../../game/competitie/spelers.js';
 import { metVoorletter } from '../../game/media/nieuws.js';
 import { geefNaam } from '../../game/prive/gezin.js';
 import { TOON } from '../../game/speler/journey.js';
-import { PEPTALK, SLOT, TACTIEK, liveEff, liveTactiek, liveWissel, slotKeuze, tweedeHelft } from '../../game/trainer.js';
+import { MAX_WISSELS, PEPTALK, SLOT, TACTIEK, liveBank, liveEff, liveKies, liveTactiek, liveWissel, slotKeuze, tweedeHelft } from '../../game/trainer.js';
 import { dramaKeuze, dramaOpties, dramaTekst } from '../../game/trainer/drama.js';
 import { DIPLOMAS, heeftDiploma } from '../../game/trainer/loopbaan.js';
 import { persAntwoord, persOpenTrainer, persVragenTrainer, rivaalClub, trainerVan } from '../../game/trainer/pers.js';
-import { eff, fit, kan, mijnSel, opst } from '../../game/trainer/ploeg.js';
+import { fit, mijnSel, opst } from '../../game/trainer/ploeg.js';
 import { vPitch } from '../pitch.js';
 import { vBuiten } from './week.js';
 
@@ -29,14 +29,31 @@ export function vTrainerLive(){
     <p>${rust ? 'Rust. Je spelers zitten in de kleedkamer en kijken naar jou.' : 'De 70e minuut. Het kan nog alle kanten op.'}</p></div>
     ${vLiveWissels(L)}${rust ? vLiveTactiek(L) : ''}${keuzes}`;
 }
+// De wissels in twee stappen: eerst wie eruit gaat, dan wie erin komt (van de bank, dezelfde linie). Wie eruit ging, mag niet meer terug
+const LIJN = {K:0, V:1, M:2, A:3};
 function vLiveWissels(L){
-  const sel = mijnSel(), o = opst(), over = 3 - L.wissels.length;
-  const lf = x => L.moe && L.moe[x.n] != null ? L.moe[x.n] : fit(x);
-  const basis = o.ids.map(n => sel.find(x => x.n === n)).filter(Boolean).filter(x => x.pos !== 'K').sort((a, b) => lf(a) - lf(b)).slice(0, 6);
-  const rij = x => { const y = sel.filter(z => z.pos === x.pos && kan(z) && !o.ids.includes(z.n)).sort((a, b) => eff(b) - eff(a))[0], beter = y && liveEff(y, {moe:{}}) > liveEff(x, L);
-    return `<tr><td>${esc(metVoorletter(x))} <span class="muted klein-tekst">${POS_NAAM[x.pos].toLowerCase()}</span></td><td>${x.k}</td><td class="${fitKl(lf(x))}">${Math.round(lf(x))}</td><td>${y && over > 0 ? knop(`${beter ? '✓ ' : ''}↔ ${metVoorletter(y)} (${y.k}, fris)`, () => liveWissel(x.n, y.n), beter ? 'klein aan' : 'klein', 'data-blijf') : ''}</td></tr>`; };
-  return `<div class="paneel"><span class="label">Wissels · nog ${over} van 3</span>${L.wissels.length ? `<p class="klein-tekst">${L.wissels.map(w => `${esc(w.in)} erin voor ${esc(w.uit)}`).join(' · ')}</p>` : ''}<p class="muted klein-tekst">Na een helft zijn je spelers moe (fitheid hieronder). Een frisse invaller met ✓ is nu beter dan wie eruit gaat.</p>
-    <table class="tabel trsel"><thead><tr><th>In het veld (moeste eerst)</th><th>Klasse</th><th>Fit</th><th></th></tr></thead><tbody>${basis.map(rij).join('')}</tbody></table></div>`;
+  const sel = mijnSel(), o = opst(), over = MAX_WISSELS - L.wissels.length, eruit = L.eruit || [], erin = L.erin || [];
+  const lf = x => L.moe && L.moe[x.n] != null ? L.moe[x.n] : fit(x), pos = x => POS_NAAM[x.pos].toLowerCase();
+  const gedaan = L.wissels.length ? `<div class="wisselrij">${L.wissels.map(w => `<span class="wisselchip"><b class="goedtxt">▲ ${esc(w.in)}</b> <b class="fouttxt">▼ ${esc(w.uit)}</b></span>`).join('')}</div>` : '';
+  const kop = `<span class="label">Wissels · ${L.wissels.length} van ${MAX_WISSELS} gebruikt</span>${gedaan}`;
+  const weg = eruit.length ? `<p class="muted klein-tekst">Mogen niet meer terug het veld in: ${eruit.map(n => sel.find(x => x.n === n)).filter(Boolean).map(x => esc(metVoorletter(x))).join(', ')}.</p>` : '';
+  if (over <= 0) return `<div class="paneel">${kop}<p class="muted klein-tekst">Je hebt al je wissels gebruikt.</p>${weg}</div>`;
+  const x = L.kies && o.ids.includes(L.kies) ? sel.find(y => y.n === L.kies) : null;
+  if (x){ // stap 2: wie komt erin?
+    const bank = liveBank(x, L).map(y => ({y, d:liveEff(y, {moe:{}}) - liveEff(x, L)})).sort((a, b) => b.d - a.d);
+    const rij = ({y, d}, i) => `<tr><td>${esc(metVoorletter(y))}${i === 0 && d > 0 ? ' <span class="goedtxt klein-tekst">beste keus</span>' : ''}</td><td>${y.k}</td><td class="${fitKl(fit(y))}">${Math.round(fit(y))}</td><td class="${d > .3 ? 'goedtxt' : d < -.3 ? 'fouttxt' : 'muted'}">${d > .3 ? 'sterker' : d < -.3 ? 'zwakker' : 'even sterk'}</td><td>${knop('▲ Erin', () => liveWissel(x.n, y.n), d > .3 ? 'klein aan' : 'klein', 'data-blijf')}</td></tr>`;
+    return `<div class="paneel">${kop}<p><b>Stap 2:</b> wie komt erin voor <b class="fouttxt">▼ ${esc(metVoorletter(x))}</b> (${pos(x)}, klasse ${x.k}, fit ${Math.round(lf(x))})?</p>
+      ${bank.length ? `<table class="tabel trsel"><thead><tr><th>Op de bank (${pos(x)})</th><th>Klasse</th><th>Fit</th><th>Na de wissel</th><th></th></tr></thead><tbody>${bank.map(rij).join('')}</tbody></table>` : `<p class="melding">Er zit geen fitte ${pos(x)} meer op de bank. Kies een andere speler.</p>`}
+      <p class="muted klein-tekst">Je kunt alleen iemand van dezelfde linie inbrengen, zodat je formatie blijft kloppen.</p>
+      ${knop('← Andere speler kiezen', () => liveKies(x.n), 'klein tweede', 'data-blijf')}${weg}</div>`;
+  }
+  // stap 1: wie gaat eruit?
+  const veld = o.ids.map(n => sel.find(y => y.n === n)).filter(Boolean).sort((a, b) => LIJN[a.pos] - LIJN[b.pos] || lf(a) - lf(b));
+  const rij = y => { const bank = liveBank(y, L), moe = lf(y) < 60;
+    return `<tr><td>${esc(metVoorletter(y))}${erin.includes(y.n) ? ' <span class="goedtxt klein-tekst">▲ ingevallen</span>' : ''}${moe ? ' <span class="fouttxt klein-tekst">moe</span>' : ''}</td><td class="muted klein-tekst">${pos(y)}</td><td>${y.k}</td><td class="${fitKl(lf(y))}">${Math.round(lf(y))}</td><td>${bank.length ? knop('▼ Eruit', () => liveKies(y.n), moe ? 'klein aan' : 'klein', 'data-blijf') : '<span class="muted klein-tekst">niemand op de bank</span>'}</td></tr>`; };
+  return `<div class="paneel">${kop}<p><b>Stap 1:</b> kies wie eruit gaat. Daarna kies je wie erin komt.</p>
+    <p class="muted klein-tekst">Na een helft zijn je spelers moe: hoe lager de fitheid, hoe slechter ze spelen. Een frisse invaller helpt dan.</p>
+    <table class="tabel trsel"><thead><tr><th>In het veld</th><th>Positie</th><th>Klasse</th><th>Fit</th><th></th></tr></thead><tbody>${veld.map(rij).join('')}</tbody></table>${weg}</div>`;
 }
 function vLiveTactiek(L){
   return `<div class="paneel"><span class="label">Tactiek voor de tweede helft</span><div class="rij" style="gap:6px;flex-wrap:wrap">${Object.entries(TACTIEK).map(([k, x]) => knop(x.n, () => liveTactiek(k), `klein${L.tk === k ? ' aan' : ''}`, 'data-blijf')).join('')}</div></div>`;

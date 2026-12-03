@@ -199,6 +199,7 @@ export function trainerWedstrijd(){ const L = bereid(); speelStuk(L, 1, 90); ron
 // Live coachen: eerst de eerste helft, dan jouw keuzes in de rust
 export function startLive(){
   const L = bereid(); S.trainer.live = L; speelStuk(L, 1, 45); L.fase = 'rust'; S.fase = 'trainerLive';
+  L.startIds = opst().ids.slice(); L.eruit = []; L.erin = []; L.kies = null; // (wie eruit ging, mag niet meer terug)
   // na een helft is iedereen in het veld moe (wie al moe begon het meest). Dat zit al in de krachtverhouding;
   // een frisse invaller voor een moe geworden speler levert in de tweede helft wel iets extra op
   const sel = mijnSel(); L.moe = {};
@@ -212,14 +213,24 @@ export const PEPTALK = {
   motiveer:{n:'Motiveren', d:'"Jullie kunnen dit!" Altijd een beetje beter.'},
   fel:{n:'Op tafel slaan', d:'Bij een achterstand een flinke boost, bij een voorsprong averechts.'},
 };
-// Een wissel in de rust (of bij de 70e): de opstelling verandert, de kracht ook
+// Wissels: vijf per wedstrijd (zoals in het echte voetbal). Wie eruit gaat, mag niet meer terug het veld in
+export const MAX_WISSELS = 5;
+// Stap 1 van een wissel: wie gaat eruit? (nog eens klikken = annuleren)
+export function liveKies(n){ const L = S.trainer.live; if (!L) return; L.kies = L.kies === n ? null : n; }
+// De bank: wie mag er nu in voor deze speler (dezelfde linie, fit, niet geschorst of geblesseerd en nog niet gewisseld)
+export function liveBank(x, L = S.trainer.live){
+  const o = opst(); return mijnSel().filter(z => z.pos === x.pos && kan(z) && !o.ids.includes(z.n) && !(L.eruit || []).includes(z.n));
+}
+// Stap 2: een wissel in de rust (of bij de 70e): de opstelling verandert, de kracht ook
 export function liveWissel(uit, erin){
-  const T0 = S.trainer, L = T0.live, o = opst(), sel = mijnSel(); if (!L || L.wissels.length >= 3) return;
-  const x = sel.find(y => y.n === uit), y = sel.find(z => z.n === erin); if (!x || !y || !o.ids.includes(uit) || o.ids.includes(erin) || !kan(y)) return;
+  const T0 = S.trainer, L = T0.live, o = opst(), sel = mijnSel(); if (!L || L.wissels.length >= MAX_WISSELS) return;
+  L.eruit = L.eruit || []; L.erin = L.erin || [];
+  const x = sel.find(y => y.n === uit), y = sel.find(z => z.n === erin); if (!x || !y || !o.ids.includes(uit) || o.ids.includes(erin) || !kan(y) || L.eruit.includes(erin)) return;
+  L.eruit.push(uit); L.erin.push(erin); L.kies = null;
   o.ids = o.ids.map(n => n === uit ? erin : n); pasToe();
   // de invaller is fris; de speler die eruit gaat was een helft moe
   const winst = (liveEff(y, {moe:{}}) - liveEff(x, L)) / 11 * .9; L.T += winst; L.moe[erin] = fit(y);
-  L.wissels.push({uit:metVoorletter(x), in:metVoorletter(y), winst});
+  L.wissels.push({uit:metVoorletter(x), in:metVoorletter(y), winst, pos:x.pos});
 }
 export function liveTactiek(k){ const L = S.trainer.live; if (!L) return; const oud = L.tk; if (oud === k) return; S.trainer.tactiek = k;
   if (oud === 'aanval') L.fact /= 1.3; if (oud === 'verdedig') L.fact /= .7; if (k === 'aanval') L.fact *= 1.3; if (k === 'verdedig') L.fact *= .7; L.tk = k; L.keuzes.push(`Na rust ${TACTIEK[k].n.toLowerCase()}.`); }
@@ -248,7 +259,11 @@ export function slotKeuze(k){
   for (const w of L.wissels.slice(L.wisselsRust || 0)) L.keuzes.push(`Wissel: ${w.in} voor ${w.uit}.`);
   speelStuk(L, 71, 90); eindeLive(L);
 }
-function eindeLive(L){ S.trainer.live = null; rondAf(L); }
+function eindeLive(L){
+  S.trainer.live = null; rondAf(L);
+  // de wissels gelden alleen voor deze wedstrijd: volgende week begint weer je eigen basiself
+  if (L.startIds && S.trainer.opstelling){ S.trainer.opstelling.ids = L.startIds; pasToe(); }
+}
 // Na het laatste fluitsignaal: de stand, het bestuur, de eisen, de fans, de pers en het drama (competitie) of het schema (beker)
 function rondAf(L){
   const T0 = S.trainer, c = CLUBS[T0.club], opp = CLUBS[L.opp];
@@ -265,7 +280,7 @@ function rondAf(L){
   T0.wed++; T0.totWed++; if (won){ T0.w++; T0.totW++; } else if (gel) T0.g++; else T0.v++;
   T0.moraal = clamp(T0.moraal + (won ? (bs === 'motiveren' ? 7 : 6) : gel ? 0 : bs === 'motiveren' ? -9 : bs === 'rustig' ? -3 : -6), 20, 100);
   dramaNaWedstrijd(regels);
-  const blessures = naWedstrijd({rotatie:L.tk === 'rotatie', conditie:L.tr === 'conditie'});
+  const blessures = naWedstrijd({rotatie:L.tk === 'rotatie', conditie:L.tr === 'conditie', gewisseld:L.eruit || []});
   T0.bestuur = clamp(T0.bestuur + (won ? 3 : gel ? (verwacht > 3 ? -2 : 1) : (verwacht < -3 ? -1 : T0.o23 ? -3 : -5)), 0, 100); // bij de O23 telt de uitslag minder zwaar
   bijwerkenVertrouwen();
   const pl = (T0.o23 ? o23Stand() : stand(c.t)).indexOf(T0.club) + 1, groei = T0.o23 ? o23Groei() : null;
@@ -298,7 +313,7 @@ function rondAfBeker(L){
   T0.moraal = clamp(T0.moraal + (winst ? 5 : -5), 20, 100);
   if (L.scorers.length) regels.push(`Doelpunten: ${L.scorers.join(', ')}.`);
   regels.push(...L.regelsVoor);
-  const blessures = naWedstrijd({rotatie:L.tk === 'rotatie', conditie:L.tr === 'conditie'});
+  const blessures = naWedstrijd({rotatie:L.tk === 'rotatie', conditie:L.tr === 'conditie', gewisseld:L.eruit || []});
   for (const x of blessures) regels.push(`${metVoorletter(x)} raakt geblesseerd en is ${x.bles} ${x.bles === 1 ? 'week' : 'weken'} uit de roulatie.`);
   if (winst && B.winnaar === T0.club){
     const prijs = `${BEKERS[k].naam} ${seizoenLabel()}`; T0.prijzen.push(prijs); T0.hist.push(`${seizoenLabel()}: ${BEKERS[k].naam} gewonnen met ${c.n}`);
