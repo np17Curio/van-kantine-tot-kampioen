@@ -44,6 +44,7 @@ export function maakMarkt(){
     if (st && !uit.some(m => m.n === st.x.n)){ const {x, van} = st; uit.push({n:x.n, v:x.v, pos:x.pos, k:x.k, lft:x.lft, van, basis:true, ster:true, prijs:Math.round(prijs(x) * 1.3 / 1000) * 1000}); }
   }
   T0.markt = uit.sort((a, b) => b.k - a.k);
+  T0.onderh = null; T0.termijnBetaald = null; betaalTermijnen(); // (een nieuw venster: geen open onderhandeling meer, wel de termijnen van vorige keer)
   ongevraagdeBiedingen(); // (andere clubs kloppen uit zichzelf aan voor jouw spelers)
 }
 // Wat mag je op jouw trainersniveau? (null = mag)
@@ -54,21 +55,28 @@ export function magKopen(som){
   if (N.maxDeel && som != null && som > (T0.vensterBudget ?? T0.budget) * N.maxDeel) return `Als ervaren trainer mag een aankoop hooguit de helft van je budget kosten. Die beslissing ligt bij het bestuur.`;
   return null;
 }
-// Kopen: lukt het? Hoe beter je naam en hoe sterker jouw club, hoe eerder een club meewerkt
-export function koop(i){
-  const T0 = S.trainer, m = T0.markt && T0.markt[i], sel = mijnSel();
-  if (!m || !vensterOpen()) return 'Het transfervenster is dicht.';
-  if (sel.length >= MAX_SEL) return `Je selectie is vol (${MAX_SEL} spelers). Verkoop eerst iemand.`;
-  const som = m.tegenbod || m.prijs, mag = magKopen(som); if (mag) return mag;
-  if (som > T0.budget) return `Daar heb je het budget niet voor (${geldTxt(T0.budget)} over).`;
-  const kans = m.tegenbod ? .95 : clamp(.55 + (T0.rep - 50) / 200 + (CLUBS[T0.club].s - CLUBS[m.van].s) / 40 - (m.basis ? .15 : 0), .1, .9);
-  if (rnd() >= kans){
-    if (m.tegenbod){ T0.markt.splice(i, 1); return `${CLUBS[m.van].n} trekt zich terug. ${metVoorletter(m)} blijft waar hij is.`; }
-    m.tegenbod = Math.round(m.prijs * 1.2 / 1000) * 1000; return `${CLUBS[m.van].n} wil ${metVoorletter(m)} niet voor ${geldTxt(m.prijs)} kwijt. Ze vragen ${geldTxt(m.tegenbod)}.`;
-  }
-  return voerKoopUit(i, som);
+// Kopen gaat via een onderhandeling (trainer/onderhandeling.js); hier de aankoop zelf.
+// Een sleutel per transfervenster (zelfde jaar en soort = hetzelfde venster)
+export const vensterSleutel = () => S.trainer && S.trainer.venster ? `${S.jaar}-${S.trainer.venster}` : null;
+// Betalen en de afspraken uit de onderhandeling vastleggen (zonder deal: de hele som, zoals de technisch directeur doet)
+export function betaalAankoop(x, som, deal, vanNaam){
+  const T0 = S.trainer, nu = deal ? deal.nu + deal.extra : som;
+  T0.budget -= nu; T0.sz.saldo -= nu; T0.sz.gekocht.push(x.k);
+  if (!deal) return;
+  Object.assign(x, {loon:deal.loon, contract:deal.jaren, contractTot:S.jaar + deal.jaren, rol:deal.rol});
+  if (deal.doorverkoop) x.doorverkoop = {pct:10, club:vanNaam};
+  if (deal.termijn) (T0.termijnen = T0.termijnen || []).push({n:x.n, club:T0.club, aan:vanNaam, bedrag:deal.termijn, venster:deal.venster});
 }
-function voerKoopUit(i, som){
+// Bij een nieuw venster: de tweede termijn van eerdere aankopen gaat van je budget af (bij een andere club betaalt die club het)
+function betaalTermijnen(){
+  const T0 = S.trainer, key = vensterSleutel(), l = T0.termijnen || []; if (!l.length) return;
+  const nu = l.filter(t => t.venster !== key), mijn = nu.filter(t => t.club === T0.club), som = mijn.reduce((a, t) => a + t.bedrag, 0);
+  T0.termijnen = l.filter(t => t.venster === key);
+  if (!som) return;
+  T0.budget -= som; T0.sz.saldo -= som; if (T0.vensterBudget != null) T0.vensterBudget -= som;
+  T0.termijnBetaald = {som, venster:key, aan:[...new Set(mijn.map(t => t.aan))].join(', ')};
+}
+export function voerKoopUit(i, som, deal = null){
   const T0 = S.trainer, m = T0.markt[i], sel = mijnSel();
   const selV = selectie(m.van), x = selV.find(y => y.n === m.n);
   if (!x){ T0.markt.splice(i, 1); return `${metVoorletter(m)} is al naar een andere club.`; }
@@ -76,8 +84,8 @@ function voerKoopUit(i, som){
   const voor = refKracht();
   selV.splice(selV.indexOf(x), 1); selectie(m.van); herschik(selectie(m.van));
   if (m.basis) CLUBS[m.van].s = clamp(CLUBS[m.van].s - 1, 30, 95);
-  sel.push({...x, basis:false, fit:100, bles:0, bT:0, nieuwWeek:S.weekNr || 0, gekochtSz:S.jaar});
-  T0.budget -= som; T0.sz.saldo -= som; T0.sz.gekocht.push(x.k);
+  const nx = {...x, basis:false, fit:100, bles:0, bT:0, nieuwWeek:S.weekNr || 0, gekochtSz:S.jaar};
+  sel.push(nx); betaalAankoop(nx, som, deal, CLUBS[m.van].n);
   herbereken(voor); pasToe();
   noteerDeal(m.van, T0.club, x, 'trainer', {som});
   T0.markt.splice(i, 1);
@@ -180,6 +188,9 @@ export function verkoopSpeler(x, b){
   opst().ids = opst().ids.filter(n => n !== x.n);
   if (b.koper != null){ const sk = selectie(b.koper); sk.push({...x, basis:false, wilWeg:false, boos:0, ontevreden:0}); herschik(sk); }
   T0.budget += b.som; T0.sz.saldo += b.som;
+  // Een doorverkooppercentage (afgesproken bij zijn aankoop): een deel gaat naar zijn oude club
+  const dv = x.doorverkoop ? Math.round(b.som * x.doorverkoop.pct / 100 / 1000) * 1000 : 0;
+  if (dv){ T0.budget -= dv; T0.sz.saldo -= dv; }
   herbereken(voor); pasToe();
   noteerDeal(T0.club, b.koper ?? null, x, 'trainer', {som:b.som, ...(b.koper == null ? {buitenland:true, land:b.land, naarNaam:b.koperNaam} : {})});
   if (T0.wensen) T0.wensen.beloftes = (T0.wensen.beloftes || []).filter(p => p.n !== x.n);
@@ -189,7 +200,7 @@ export function verkoopSpeler(x, b){
   else if (ster){ T0.moraal = clamp(T0.moraal - 2, 20, 100); gevolg.push('de groep mist een van de besten (moraal -2)'); }
   if (b.som >= prijs(x) * 1.2){ T0.bestuur = clamp(T0.bestuur + 2, 0, 100); gevolg.push('het bestuur is blij met de opbrengst'); }
   krantMelding(`${CLUBS[T0.club].n} verkoopt ${metVoorletter(x)} aan ${naar}`, `De ${POS_NAAM[x.pos].toLowerCase()} (${x.lft}, klasse ${x.k}) vertrekt voor ${geldTxt(b.som)}.${wil ? ' Hij wilde zelf graag weg.' : ''}`);
-  return `${metVoorletter(x)} is verkocht aan ${naar} voor ${geldTxt(b.som)}.${gevolg.length ? ' Gevolg: ' + gevolg.join(', ') + '.' : ''}`;
+  return `${metVoorletter(x)} is verkocht aan ${naar} voor ${geldTxt(b.som)}.${gevolg.length ? ' Gevolg: ' + gevolg.join(', ') + '.' : ''}${dv ? ` Doorverkooppercentage: ${geldTxt(dv)} gaat naar ${x.doorverkoop.club}.` : ''}`;
 }
 function weigerReactie(b){
   const x = mijnSel().find(y => y.n === b.naam); if (!x) return 'Hij is al weg.';

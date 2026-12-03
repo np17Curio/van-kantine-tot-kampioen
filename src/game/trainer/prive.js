@@ -9,6 +9,7 @@ import { geldF } from '../../data/gegevens.js';
 import { kindWeek } from './kind.js';
 import { kindVoetbalWeek } from '../prive/kindvoetbal.js';
 import { scoutWeek } from './scouting.js';
+import { verhuurWeek } from './verhuur.js';
 import { kampTalentWeek } from '../prive/voetbalschool.js';
 import { eisenWeek } from './eisen-spelers.js';
 
@@ -35,6 +36,7 @@ export function trainerPriveWeek(){
   kindWeek(); // (kind.js: je kind in je selectie)
   kindVoetbalWeek(); // (kindvoetbal.js: je kinderen in de jeugd)
   scoutWeek(); // (scouting.js: rapporten van je scouts)
+  verhuurWeek(); // (verhuur.js: je verhuurde spelers spelen bij hun huurclub)
   kampTalentWeek(false); // (voetbalschool.js: een talent van je voetbalkamp komt naar je ploeg)
   eisenWeek(); // (eisen-spelers.js: spelers die meer willen, een transferverzoek, een uitzonderlijk bod)
   if (S.wachtEv){ S.ev = S.wachtEv; S.wachtEv = null; S.fase = 'event'; }

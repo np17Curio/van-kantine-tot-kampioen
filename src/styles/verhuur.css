@@ -1,0 +1,63 @@
+/* ===================== Trainer: verhuur (leenlijst, huurbiedingen, uitgeleend) ===================== */
+.verhuur .vh-kop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.vh-tellers{display:flex;gap:6px;flex-wrap:wrap}
+.vh-tellers .tag b{color:var(--krijt);font-weight:600;margin-left:3px}
+.vh-tellers .vh-nieuw{border-color:var(--lamp);color:var(--lamp)}
+.vh-tellers .vh-nieuw b{color:var(--lamp)}
+
+/* kaarten: een huurbod of een uitgeleende speler */
+.vh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.vh-kaart{position:relative;display:grid;gap:8px;padding:10px 12px 11px;border:1px solid var(--lijn);border-radius:12px;overflow:hidden;
+  background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 55%),var(--diep)}
+.vh-kaart::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--verloop)}
+.vh-bod{border-color:rgba(25,227,196,.45);box-shadow:0 0 0 1px rgba(25,227,196,.08),0 6px 18px rgba(0,0,0,.25)}
+.vh-boven{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.vh-boven .risico{flex:none;margin-top:2px}
+.vh-wie{display:grid;gap:1px;min-width:0}
+.vh-wie b{font-family:var(--f-display);font-size:1.15rem;letter-spacing:.02em;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vh-club{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:9px;background:rgba(var(--diep-rgb),.55);border:1px solid rgba(255,255,255,.05)}
+.vh-club > div{display:grid;min-width:0}
+.vh-club b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vh-embleem{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(140deg,var(--paars),var(--roze));
+  color:#fff;font-family:var(--f-display);font-weight:800;font-size:.8rem;letter-spacing:.02em;box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
+.vh-feiten{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.vh-feiten li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.84rem}
+.vh-feiten li > span:last-child{text-align:right}
+.vh-knoppen{display:flex;gap:6px;flex-wrap:wrap}
+
+/* de cijfers bij de huurclub */
+.vh-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.vh-stats > div{display:grid;justify-items:center;gap:1px;padding:5px 2px;border-radius:8px;background:rgba(255,255,255,.04)}
+.vh-stats b{font-family:var(--f-display);font-size:1.25rem;line-height:1}
+.vh-stats .label{font-size:.58rem;letter-spacing:.06em}
+.vh-cijfer{box-shadow:inset 0 0 0 1px var(--lijn)}
+.vh-cijfer.vh-goed{box-shadow:inset 0 0 0 1px var(--goed)}
+.vh-cijfer.vh-goed b{color:var(--goed)}
+.vh-cijfer.vh-slecht b{color:var(--fout)}
+.vh-groei{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.vh-k{font-family:var(--f-display);font-size:1.15rem;font-weight:700}
+.vh-k.vh-goed{color:var(--goed)}
+.vh-tags{display:flex;gap:5px;flex-wrap:wrap}
+.vh-bles{border-color:var(--fout);color:var(--fout-zacht)}
+.vh-talent{border-color:var(--lamp);color:var(--lamp)}
+
+/* de leenlijst */
+.vh-lijst{display:grid;gap:5px}
+.vh-rij{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:6px 9px;border:1px solid var(--lijn);border-radius:9px;background:rgba(255,255,255,.02)}
+.vh-rij.vh-op{border-color:var(--lamp);background:var(--lamp-zacht)}
+.vh-rij .vh-wie b{font-family:var(--f-body);font-size:.95rem}
+.vh-rij .klein{white-space:nowrap}
+
+/* terug van huur en berichten */
+.vh-terug,.vh-log{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.vh-terug li{display:grid;gap:1px;padding:5px 9px;border-left:3px solid var(--paars);background:rgba(255,255,255,.03);border-radius:0 7px 7px 0}
+.vh-log li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:baseline}
+.vh-log li .muted{font-family:var(--f-mono);font-size:.7rem;white-space:nowrap}
+
+@media (max-width:560px){
+  .vh-grid{grid-template-columns:1fr}
+  .vh-rij{grid-template-columns:minmax(0,1fr) auto}
+  .vh-rij .vh-tags{grid-column:1;grid-row:2}
+  .vh-rij .klein{grid-column:2;grid-row:1 / span 2}
+  .vh-stats b{font-size:1.1rem}
+}

@@ -3,8 +3,9 @@ import { knop } from '../../core/ui.js';
 import { esc, geldTxt } from '../../core/utils.js';
 import { POS_NAAM } from '../../game/competitie/spelers.js';
 import { metVoorletter } from '../../game/media/nieuws.js';
-import { SCOUT_LANDEN, SCOUT_NIVEAU, SCOUT_SOORT, duurVan, koopGescout, neemScout, ontslaScout, scoutPrijs, scoutRapporten, scouts, verwijderRapport, zetOpdracht } from '../../game/trainer/scouting.js';
+import { SCOUT_LANDEN, SCOUT_NIVEAU, SCOUT_SOORT, duurVan, neemScout, ontslaScout, scoutPrijs, scoutRapporten, scouts, verwijderRapport, zetOpdracht } from '../../game/trainer/scouting.js';
 import { vensterOpen } from '../../game/trainer/transfers.js';
+import { afgehaakt, onderh, onderhandelScout } from '../../game/trainer/onderhandeling.js';
 import { thuisLand } from '../../data/landen.js';
 
 /* ===================== Trainer: het scoutingpaneel (tab Transfers) ===================== */
@@ -14,7 +15,7 @@ const opdrachtTekst = (soort, o) => `${o.pos === 'alle' ? 'alle posities' : POS_
 
 export function vScoutPaneel(zeg){
   const T0 = S.trainer; if (!T0 || T0.o23) return '';
-  const sc = scouts(), R = scoutRapporten(), open = vensterOpen();
+  const sc = scouts(), R = scoutRapporten(), open = vensterOpen(), O = onderh();
   const kaart = soort => {
     const s = sc[soort], info = SCOUT_SOORT[soort];
     if (!s) return `<div class="scoutkaart"><span class="label">${info.n}</span><p class="klein-tekst muted">${esc(info.d)}</p>
@@ -35,8 +36,8 @@ export function vScoutPaneel(zeg){
   const rapport = r => {
     const pot = r.pLo != null ? `<br><span class="klein-tekst">potentie ${r.pLo}-${r.pHi}</span>` : '';
     return `<tr><td>${esc(metVoorletter(r))} <span class="muted klein-tekst">${POS_NAAM[r.pos].toLowerCase()}${r.soort === 'jeugd' ? ', talent' : ''}</span><br><span class="muted klein-tekst">"${esc(r.typering)}" · ${esc(r.scout)}</span></td>
-      <td class="klein-tekst">${esc(r.club)}<br><span class="muted">${esc(r.land)}</span></td><td>${r.lft}</td><td><b>${r.kLo === r.kHi ? r.kLo : `${r.kLo}-${r.kHi}`}</b>${pot}</td><td>${geldTxt(r.tegenbod || r.prijs)}${r.tegenbod ? ' <span class="fouttxt klein-tekst">(tegenbod)</span>' : ''}</td>
-      <td>${open ? knop('Kopen', zeg(() => koopGescout(r.id)), 'klein', 'data-blijf') : ''}${knop('✕', zeg(() => { verwijderRapport(r.id); return null; }), 'klein tweede', 'data-blijf title="Rapport weggooien"')}</td></tr>`;
+      <td class="klein-tekst">${esc(r.club)}<br><span class="muted">${esc(r.land)}</span></td><td>${r.lft}</td><td><b>${r.kLo === r.kHi ? r.kLo : `${r.kLo}-${r.kHi}`}</b>${pot}</td><td>${geldTxt(r.prijs)}</td>
+      <td>${!open ? '' : afgehaakt(r) ? '<span class="tag fouttxt">afgehaakt</span>' : O && O.id === r.id ? '<span class="tag">in gesprek</span>' : knop('Kopen', zeg(() => { tmp.scrollNaar = '.onderh'; return onderhandelScout(r.id); }), 'klein', 'data-blijf')}${knop('✕', zeg(() => { verwijderRapport(r.id); return null; }), 'klein tweede', 'data-blijf title="Rapport weggooien"')}</td></tr>`;
   };
   return `<div class="paneel"><span class="label">Scouting</span>
     <p class="muted klein-tekst">Neem een scout en een jeugdscout in dienst en zeg wat ze moeten zoeken. Elke paar weken krijg je een rapport. Hoe beter je scout, hoe preciezer zijn inschatting van de klasse: de echte klasse zie je pas als de speler bij je is.</p>

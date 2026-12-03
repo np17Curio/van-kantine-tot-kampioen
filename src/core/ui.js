@@ -75,6 +75,8 @@ export function render(){
   if (S) bewaar();
   // Net getekend bij een nieuwe club? Dan de animatie (over het spel heen; het spel zelf is al bijgewerkt)
   // Als trainer een speler gekocht? Dan de presentatie in het stadion (rugnummer, shirt, hooghouden, de pers)
+  // Iets dat net bovenaan verscheen (een onderhandeling): erheen scrollen
+  if (tmp.scrollNaar){ const el = document.querySelector(tmp.scrollNaar); tmp.scrollNaar = null; if (el) el.scrollIntoView({block:'start', behavior:'smooth'}); }
   if (S && tmp.presentatie){ const o = tmp.presentatie; tmp.presentatie = null; speelPresentatieNu(o); }
   if (S && tmp.ondertekening){ const o = tmp.ondertekening; tmp.ondertekening = null; if (instel().transferAnim !== 'uit') speelOndertekening(o); }
   // Net een activiteit gekozen in het weekoverzicht? Dan een korte animatie van die training (render/trainingscene.js)

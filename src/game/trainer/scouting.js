@@ -7,7 +7,7 @@ import { metVoorletter } from '../media/nieuws.js';
 import { krantMelding } from '../media/roddel.js';
 import { herschik, noteerDeal } from '../transfers/markt.js';
 import { mijnSel, pasToe, refKracht } from './ploeg.js';
-import { MAX_SEL, herbereken, magKopen, prijs, vensterOpen } from './transfers.js';
+import { betaalAankoop, herbereken, prijs } from './transfers.js';
 import { spelerFoto, stafKosten } from './loopbaan.js';
 
 /* ===================== Trainer: scouts (een gewone scout en een jeugdscout) ===================== */
@@ -27,7 +27,7 @@ export const SCOUT_NIVEAU = [
 ];
 // Landen waar je kunt laten scouten: de speellanden en een paar voetballanden daarbuiten (met hun niveau)
 export const SCOUT_LANDEN = [...SPEEL_LANDEN, 'Brazilië', 'Argentinië', 'Kroatië', 'Servië', 'Nigeria', 'Marokko', 'Japan'];
-const NIVEAU = {Engeland:6, Spanje:5, Duitsland:4, Italië:4, Frankrijk:4, Brazilië:4, Argentinië:3, Portugal:2, Nederland:1, België:1, Kroatië:1, Turkije:0, Mexico:-1,
+export const NIVEAU = {Engeland:6, Spanje:5, Duitsland:4, Italië:4, Frankrijk:4, Brazilië:4, Argentinië:3, Portugal:2, Nederland:1, België:1, Kroatië:1, Turkije:0, Mexico:-1,
   'Verenigde Staten':-1, Denemarken:-1, Zwitserland:-1, Servië:-1, Japan:-1, Marokko:-2, Griekenland:-2, Tsjechië:-2, Nigeria:-2, Polen:-3, Noorwegen:-3};
 const VER_NAMEN = {
   Brazilië:['Silva','Souza','Oliveira','Lima','Pereira','Costa','Rodrigues','Almeida','Nascimento','Carvalho','Barbosa','Ribeiro','Moura','Teixeira','Cardoso','Araújo'],
@@ -128,20 +128,9 @@ function rapport(s, soort, x){
   return r;
 }
 export function verwijderRapport(id){ const R = scoutRapporten(), i = R.findIndex(r => r.id === id); if (i >= 0) R.splice(i, 1); }
-// Een gescoute speler kopen (alleen als het transfervenster open is)
-export function koopGescout(id){
+// Een gescoute speler kopen: na de onderhandeling (trainer/onderhandeling.js) komt hij hier binnen
+export function haalGescout(id, som, deal = null){
   const T0 = T(), R = scoutRapporten(), r = R.find(x => x.id === id), sel = mijnSel(); if (!r) return null;
-  if (!vensterOpen()) return 'Het transfervenster is dicht. Je kunt hem kopen als het weer open is.';
-  if (sel.length >= MAX_SEL) return `Je selectie is vol (${MAX_SEL} spelers). Verkoop eerst iemand.`;
-  const som = r.tegenbod || r.prijs, mag = magKopen(som); if (mag) return mag;
-  if (som > T0.budget) return `Daar heb je het budget niet voor (${geldTxt(T0.budget)} over).`;
-  // Wil hij komen? Een sterke club en een goede naam helpen; een jong talent komt graag als hij speeltijd ziet
-  const lvl = NIVEAU[r.land] ?? 0, mijnLvl = NIVEAU[thuisLand()] ?? 0;
-  const kans = r.tegenbod ? .95 : clamp(.6 + (T0.rep - 50) / 200 + (CLUBS[T0.club].s - r.k) / 40 - Math.max(0, lvl - mijnLvl) * .05 + (r.soort === 'jeugd' ? .1 : 0), .1, .9);
-  if (rnd() >= kans){
-    if (r.tegenbod){ verwijderRapport(id); return `${r.club} trekt zich terug. ${metVoorletter(r)} blijft waar hij is.`; }
-    r.tegenbod = Math.round(r.prijs * 1.2 / 1000) * 1000; return `${r.club} wil ${metVoorletter(r)} niet voor ${geldTxt(r.prijs)} kwijt. Ze vragen ${geldTxt(r.tegenbod)}.`;
-  }
   const voor = refKracht(); let x;
   if (r.van != null){ // een echte speler uit je eigen land: weg bij zijn club
     const selV = selectie(r.van), y = selV.find(z => z.n === r.n && z.v === r.v);
@@ -152,7 +141,7 @@ export function koopGescout(id){
   Object.assign(x, {basis:false, fit:100, bles:0, bT:0, nieuwWeek:S.weekNr || 0, gekochtSz:S.jaar, gescout:true});
   if (r.soort === 'jeugd'){ x.jeugd = true; x.pot = r.pot ?? clamp(r.k + 12, r.k, 95); x.plafond = x.pot; }
   sel.push(x); T0.gekochtVenster = (T0.gekochtVenster || 0) + 1;
-  T0.budget -= som; T0.sz.saldo -= som; T0.sz.gekocht.push(x.k);
+  betaalAankoop(x, som, deal, r.club);
   herbereken(voor); pasToe(); verwijderRapport(id);
   krantMelding(`${CLUBS[T0.club].n} haalt ${r.soort === 'jeugd' ? 'talent ' : ''}${metVoorletter(x)} uit ${r.land}`, `De ${POS_NAAM[x.pos].toLowerCase()} (${x.lft}) komt over van ${r.club} voor ${geldTxt(som)}. Gescout door ${r.scout}. Trainer ${S.sp.naam}: "We volgen hem al een tijdje."`, undefined, spelerFoto(x, T0.club));
   tmp.presentatie = {n:x.n, som, van:r.club}; // (de presentatie in het stadion: core/ui.js)

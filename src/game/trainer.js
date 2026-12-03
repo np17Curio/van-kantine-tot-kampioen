@@ -16,6 +16,7 @@ import { BEKERS, bekerNu, bekerRondeKlaar, bekerRondeNaam, bekerSchema, nieuweBe
 import { dramaAuto, dramaNaWedstrijd, fans, maakDrama } from './trainer/drama.js';
 import { fansNaWedstrijd, fansWeek, maakPersVoor } from './trainer/pers.js';
 import { trainerPriveWeek, trainerSalaris } from './trainer/prive.js';
+import { verhuurBijVertrek, verhuurSeizoenEinde, verhuurVensterOpen } from './trainer/verhuur.js';
 import { BUDGET, maakMarkt } from './trainer/transfers.js';
 import { assistentKost, coach, heeftDiploma, pasAdviesToe, heeftStaf, magLeague, maakO23Sel, nieuweO23Tab, o23Groei, o23NieuwSeizoen, o23Ronde, o23Stand, stafKosten, trainerNiveau } from './trainer/loopbaan.js';
 import { gewogen } from './competitie/spelers.js';
@@ -113,6 +114,7 @@ function openVenster(soort){
   const T0 = S.trainer; T0.venster = soort; T0.bod = null; T0.gekochtVenster = 0; T0.versterkingGevraagd = false; T0.vensterBudget = T0.budget;
   clubTransfers(soort, {zonderMijn:true});
   maakMarkt();
+  verhuurVensterOpen(); // (verhuur.js: huurlingen tot de winterstop komen terug, clubs bieden op je leenlijst)
 }
 // Begin van een seizoen bij een club (of halverwege, na een ontslag elders): budget, eisen, opstelling en transfervenster
 export function seizoenStart(){
@@ -147,7 +149,8 @@ export function zorgVoorTrainer(){
 export function kiesTrainerClub(keuze){
   const {id, land} = aanbodInfo(keuze), halverwege = S.ronde > 0 && S.ronde < AANTAL_RONDES;
   if (land && land !== thuisLand()){ wisselLand(land); if (halverwege) inhalenTot(S.ronde); }
-  const vorig = S.trainer, o23 = !!S.trainerAanbodO23; // (je assistent gaat met je mee naar je nieuwe club)
+  const vorig = S.trainer, o23 = !!S.trainerAanbodO23;
+  verhuurBijVertrek(vorig); // (verhuur.js: je verhuurde spelers gaan terug naar je oude club) // (je assistent gaat met je mee naar je nieuwe club)
   S.trainer = {club:id, o23, staf:[], fans:50, hier:0, duels:vorig ? vorig.duels || {} : {}, assistent:vorig ? vorig.assistent || null : null, rep:trainerRep(), wed:0, w:0, g:0, v:0, prijzen:vorig ? vorig.prijzen : [], hist:vorig ? vorig.hist : [], ontslagen:vorig ? vorig.ontslagen || 0 : 0, bestuur:60, moraal:60, tactiek:'balans', training:'tactiek', bespreking:null, seizoenen:vorig ? vorig.seizoenen : 0, laatste:null, totW:vorig ? vorig.totW : 0, totWed:vorig ? vorig.totWed : 0};
   S.sp.club = id; S.krantWacht = []; // oud nieuws uit je vorige baan hoort hier niet meer
   // Begin van een nieuw seizoen (na je spelerscarrière of na de zomer); na een ontslag midden in het seizoen ga je gewoon verder
@@ -541,6 +544,7 @@ export function trainerNieuwSeizoen(){
   T0.wed = 0; T0.w = 0; T0.g = 0; T0.v = 0; T0.moraal = 60; T0.bestuur = Math.max(T0.bestuur, 45);
   if (S.sp.leeftijd >= 70) return stopTrainer('Na een lang leven in het voetbal ga je met pensioen. De kantine is naar je vernoemd.');
   if (T0.o23) o23NieuwSeizoen(); // wie 22 wordt vertrekt, nieuwe jeugd komt erbij
+  verhuurSeizoenEinde(); // (verhuur.js: gehuurde spelers komen terug, of de club licht de koopoptie)
   seizoenStart();
   S.fase = 'trainer';
 }
