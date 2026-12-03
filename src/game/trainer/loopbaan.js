@@ -147,13 +147,15 @@ export function o23Groei(){
 export const zwaksteBasis = id => { const b = selectie(id).filter(x => x.basis).map(x => x.k); return b.length ? Math.min(...b) : 50; };
 export const DOOR_WED = 4; // eerst minstens 4 keer in de basis bij de O23
 export const kanDoorstromen = x => x.k >= zwaksteBasis(S.trainer.club) - 3 && (x.bT || 0) >= DOOR_WED;
+// Een persfoto van een speler van jouw ploeg (in de krant als jij trainer bent): zijn eigen uiterlijk in het tenue van de club
+export const spelerFoto = (x, clubId) => ({soort:'portret', wie:`c${clubId}|${x.n}|`, clubId, naam:x.n, onder:`Persfoto: ${metVoorletter(x)}.`});
 export function doorstroom(naam){
   const T0 = S.trainer, sel = T0.o23Sel, x = sel.find(y => y.n === naam); if (!T0.o23 || !x) return null;
   if (!kanDoorstromen(x)) return `${metVoorletter(x)} is nog niet klaar: hij moet minstens klasse ${zwaksteBasis(T0.club) - 3} zijn en ${DOOR_WED} keer in de basis hebben gestaan.`;
   sel.splice(sel.indexOf(x), 1); opst().ids = opst().ids.filter(n => n !== naam);
   const eerste = selectie(T0.club); eerste.push({v:x.v, n:x.n, pos:x.pos, k:x.k, lft:x.lft, basis:false, g:0, a:0, jeugd:true, sindsWeek:S.weekNr || 0}); herschik(eerste);
   T0.sz.door = (T0.sz.door || 0) + 1; vulO23Aan();
-  krantMelding(`${metVoorletter(x)} naar het eerste van ${CLUBS[T0.club].n}`, `De ${x.lft}-jarige (klasse ${x.k}) maakt de stap uit de O23. Trainer ${S.sp.naam}: "${team.Hij} heeft het verdiend."`);
+  krantMelding(`${metVoorletter(x)} naar het eerste van ${CLUBS[T0.club].n}`, `De ${x.lft}-jarige (klasse ${x.k}) maakt de stap uit de O23. Trainer ${S.sp.naam}: "${team.Hij} heeft het verdiend."`, undefined, spelerFoto(x, T0.club)); // (de foto is van hem, niet van jou)
   return `${metVoorletter(x)} gaat naar het eerste elftal! Een nieuw talent uit de jeugd neemt zijn plek in.`;
 }
 // Einde van een O23-seizoen: iedereen een jaar ouder, wie 22 wordt vertrekt (of stroomt alsnog door), nieuwe jeugd erbij

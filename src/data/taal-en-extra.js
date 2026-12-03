@@ -920,4 +920,23 @@ export const EN_EXTRA = {
   "Jullie gamen online tot middernacht, met een headset op en een paar uur tijdsverschil. * wint, zoals altijd. Zij zegt het, zoals altijd.":"You game online until midnight, headsets on and a few hours of time difference. * wins, as always. She says so, as always.",
   // ---- Speler van het Seizoen ----
   "Je kwam pas tijdens het seizoen bij *. Alleen wie (bijna) het hele seizoen bij één club speelde, kan Speler van het Seizoen worden.":"You only joined * during the season. Only players who spent (almost) the whole season at one club can be Player of the Season.",
+  // ---- Persconferentie nieuwe trainer ----
+  "Je eerste persconferentie als nieuwe trainer (niet verplicht)":"Your first press conference as the new coach (optional)",
+  "Welkom bij *. Wat komt u hier bereiken?":"Welcome to *. What have you come here to achieve?",
+  "\"Stap voor stap bouwen. Eerst een stevige basis, dan de prijzen.\"":"\"Build step by step. First a solid base, then the trophies.\"",
+  "\"Winnen. Ik ben hier om prijzen te pakken.\"":"\"Winning. I'm here to win trophies.\"",
+  "\"Kampioen worden. Wie dat niet wil, kan nu beter vertrekken.\"":"\"Winning the league. Anyone who doesn't want that had better leave now.\"",
+  "Wat vindt u van de selectie die u hier aantreft?":"What do you think of the squad you've inherited?",
+  "\"Er zit kwaliteit in. Ik ga eerst met iedereen apart praten.\"":"\"There's quality in it. First I'll talk to everyone one by one.\"",
+  "\"Een mooie groep. Daar kan ik mee werken.\"":"\"A great group. I can work with that.\"",
+  "\"Er moet een en ander veranderen. Niet iedereen is goed genoeg.\"":"\"A few things need to change. Not everyone is good enough.\"",
+  "U speelde hier zelf. Hoe voelt het om als trainer terug te zijn bij *?":"You played here yourself. How does it feel to be back at * as coach?",
+  "\"Bijzonder. Deze club heeft me gevormd, nu wil ik iets teruggeven.\"":"\"Special. This club shaped me, now I want to give something back.\"",
+  "\"Als thuiskomen. Ik ken elke hoek van dit stadion.\"":"\"Like coming home. I know every corner of this stadium.\"",
+  "\"Als speler heb ik hier niet alles gewonnen. Als trainer ga ik dat goedmaken.\"":"\"As a player I didn't win everything here. As coach I'll make up for that.\"",
+  "Als speler speelde u # wedstrijden en maakte u # goals. Wat neemt u daarvan mee als trainer?":"As a player you played # matches and scored # goals. What do you take from that as a coach?",
+  "Als speelster speelde u # wedstrijden en maakte u # goals. Wat neemt u daarvan mee als trainer?":"As a player you played # matches and scored # goals. What do you take from that as a coach?",
+  "\"Ik weet hoe een kleedkamer werkt. Daar heb ik nu veel aan.\"":"\"I know how a dressing room works. That helps me a lot now.\"",
+  "\"Ik weet wat winnen is. Dat ga ik deze groep leren.\"":"\"I know what winning is. I'll teach this group.\"",
+  "\"Ik was beter dan de meesten hier. Dat gaan ze merken op de training.\"":"\"I was better than most of them here. They'll notice that in training.\"",
 };

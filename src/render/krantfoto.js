@@ -61,7 +61,8 @@ const PAGINA = new Map(), GEZIEN = new Set();
 function krantFoto(item){
   if (!(S && S.sp)) return null;
   const ctx = fotoCtx();
-  if (item.foto && FOTO_SOORTEN[item.foto.soort]) return {cv:maakPixelFoto(item.foto.soort, {...ctx, ...clubVanFoto(item.foto), foto:item.foto}, {w:180, h:72, canvas:true}), onder:item.foto.onder, door:PAPARAZZO.includes(item.foto.soort) ? 'Paparazzo' : 'Studio Doorbraak'};
+  // (item.foto.wie: de foto is van een ander, zoals een speler van jouw ploeg als je trainer bent: zijn eigen uiterlijk, niet het jouwe)
+  if (item.foto && FOTO_SOORTEN[item.foto.soort]) return {cv:maakPixelFoto(item.foto.soort, {...ctx, ...clubVanFoto(item.foto), ...(item.foto.wie ? {wie:item.foto.wie, kleding:null, band:false, naam:item.foto.naam || ''} : {}), foto:item.foto}, {w:180, h:72, canvas:true}), onder:item.foto.onder, door:PAPARAZZO.includes(item.foto.soort) ? 'Paparazzo' : 'Studio Doorbraak'};
   // Een nieuw rugnummer (rugnummers.js: "X krijgt rugnummer 10") of een transfer: jij met je shirt omhoog, met je naam en het nummer op de rug
   const rugKop = String(item.kop || '').match(/krijgt rugnummer (\d+)/);
   if ((rugKop || rubriekVan(item) === 'TRANSFERNIEUWS') && String(item.kop).includes(S.sp.naam) && !S.sp.clubloos && S.sp.club != null){
@@ -107,6 +108,8 @@ export function autoFoto(item){
   const v = sp.vriend, kop = String(item.kop || '');
   if (v && v.voornaam && kop.includes(v.voornaam) && !kop.includes(naam)) return {soort:'portret', vriend:true, onder:`Persfoto: ${v.voornaam}${v.n ? ' ' + v.n : ''}.`};
   if (!t.includes(naam)) return null;
+  // Als trainer (of eigenaar) gaat een artikel met jouw naam alleen in een citaat ("Trainer X: ...") over iemand anders: geen foto van jou
+  if ((S.trainer || S.eigenaar) && !kop.includes(naam)) return null;
   const r = sp.relatie, p = r && r.naam && t.includes(r.naam) ? r.naam : null, paar = p ? {partner:p, partnerVrouw:partnerVrouw()} : {};
   if (BLESSURE.test(l)) return {soort:'blessure', onder:`${naam} op krukken.`};
   if (VELD.test(l)) return GOAL.test(l) ? {soort:'juich', onder:`Feest bij ${naam} na het doelpunt.`} : WINST.test(l) ? {soort:'juich', onder:`Feest bij ${naam}.`} : {soort:'veld', onder:`${naam} op het veld.`};

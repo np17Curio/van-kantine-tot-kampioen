@@ -24,6 +24,9 @@ export function noteerDuel(opp, a, b){
 // Eerst de vraag over de wedstrijd, daarna nog een of twee vragen van andere journalisten (bij een derby of finale twee)
 export function maakPersVoor(W){
   const T0 = S.trainer; T0.pers = null; if (!W) return;
+  // De eerste persconferentie bij een nieuwe club: de pers wil weten wie je bent en wat je hier komt doen (T0.persClub: waar je al was)
+  if (T0.persClub === undefined && T0.duels && Object.keys(T0.duels).length) T0.persClub = T0.club; // (oude opslag: al een tijd trainer hier)
+  if (T0.persClub !== T0.club){ T0.persClub = T0.club; return persNieuweTrainer(W); }
   const opp = W.opp, n = trainerVan(opp), zij = CLUBS[opp].n, derby = opp === rivaalClub(), top = !T0.o23 && stand(CLUBS[T0.club].t).indexOf(opp) < 3 && stand(CLUBS[T0.club].t).indexOf(opp) >= 0;
   const groot = W.beker && /finale/i.test(W.beker.ronde);
   if (!(derby || top || groot || rnd() < .25)) return;
@@ -59,6 +62,32 @@ export function maakPersVoor(W){
   for (let k = derby || groot ? 2 : 1; k > 0 && pool.length; k--) vragen.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
   for (const v of vragen){ v.keuze = null; v.uit = null; for (const o of v.opts) o.s = o.s || fxTekst(o.fx); }
   T0.pers = {soort, opp, n, vraag, vragen};
+}
+// De kennismaking: drie vragen over je komst (wat je wilt bereiken, de selectie, en je tijd als speler of je terugkeer hier)
+function persNieuweTrainer(W){
+  const T0 = S.trainer, sp = S.sp, c = CLUBS[T0.club], club = c ? c.n : 'de club', opp = W.opp, n = trainerVan(opp), C = S.car || {};
+  const hierGespeeld = (C.clubs || []).some(x => x.n === club || x.club === T0.club && !x.land);
+  const vragen = [
+    {id:'nieuw', vraag:`Welkom bij ${club}${T0.o23 ? ' O23' : ''}. Wat komt u hier bereiken?`, opts:[
+      {l:'"Stap voor stap bouwen. Eerst een stevige basis, dan de prijzen."', toon:'kalm', fx:{bestuur:3}},
+      {l:'"Winnen. Ik ben hier om prijzen te pakken."', toon:'bal', fx:{moraal:2, fans:2}},
+      {l:'"Kampioen worden. Wie dat niet wil, kan nu beter vertrekken."', toon:'fel', fx:{fans:4, moraal:-1, bestuur:-1}}]},
+    {id:'selectie', vraag:'Wat vindt u van de selectie die u hier aantreft?', opts:[
+      {l:'"Er zit kwaliteit in. Ik ga eerst met iedereen apart praten."', toon:'kalm', fx:{moraal:2, bestuur:1}},
+      {l:'"Een mooie groep. Daar kan ik mee werken."', toon:'bal', fx:{moraal:3}},
+      {l:'"Er moet een en ander veranderen. Niet iedereen is goed genoeg."', toon:'fel', fx:{moraal:-3, bestuur:1, fans:1}}]},
+    hierGespeeld
+      ? {id:'terug', vraag:`U speelde hier zelf. Hoe voelt het om als trainer terug te zijn bij ${club}?`, opts:[
+          {l:'"Bijzonder. Deze club heeft me gevormd, nu wil ik iets teruggeven."', toon:'kalm', fx:{fans:3, bestuur:1}},
+          {l:'"Als thuiskomen. Ik ken elke hoek van dit stadion."', toon:'bal', fx:{fans:3, moraal:1}},
+          {l:'"Als speler heb ik hier niet alles gewonnen. Als trainer ga ik dat goedmaken."', toon:'fel', fx:{fans:4, bestuur:-1}}]}
+      : {id:'speler', vraag:`Als ${sp.vrouw ? 'speelster' : 'speler'} speelde u ${C.wed || 0} wedstrijden en maakte u ${C.g || 0} goals. Wat neemt u daarvan mee als trainer?`, opts:[
+          {l:'"Ik weet hoe een kleedkamer werkt. Daar heb ik nu veel aan."', toon:'kalm', fx:{moraal:2, bestuur:1}},
+          {l:'"Ik weet wat winnen is. Dat ga ik deze groep leren."', toon:'bal', fx:{moraal:2, fans:1}},
+          {l:'"Ik was beter dan de meesten hier. Dat gaan ze merken op de training."', toon:'fel', fx:{fans:2, moraal:-2}}]},
+  ];
+  for (const v of vragen){ v.keuze = null; v.uit = null; for (const o of v.opts) o.s = o.s || fxTekst(o.fx); }
+  T0.pers = {soort:'nieuw', opp, n, vraag:vragen[0].vraag, vragen};
 }
 const fxTekst = fx => [fx.bestuur && `bestuur ${fx.bestuur > 0 ? '+' : ''}${fx.bestuur}`, fx.moraal && `moraal ${fx.moraal > 0 ? '+' : ''}${fx.moraal}`, fx.fans && `fans ${fx.fans > 0 ? '+' : ''}${fx.fans}`, fx.fel && 'mind games: je moet het waarmaken'].filter(Boolean).join(' · ');
 // De vragen (een oude opslag had er maar één, met de keuze in P zelf)

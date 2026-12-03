@@ -1,3 +1,4 @@
+import { spelerFoto } from './loopbaan.js';
 import { S } from '../../core/state.js';
 import { clamp, geldTxt, pick, rnd } from '../../core/utils.js';
 import { CLUBS, LAAGSTE, divClubs } from '../../data/gegevens.js';
@@ -78,7 +79,7 @@ function voerKoopUit(i, som){
   herbereken(voor); pasToe();
   noteerDeal(m.van, T0.club, x, 'trainer', {som});
   T0.markt.splice(i, 1);
-  krantMelding(`${CLUBS[T0.club].n} haalt ${metVoorletter(x)} bij ${CLUBS[m.van].n}`, `De ${POS_NAAM[x.pos].toLowerCase()} (${x.lft}, klasse ${x.k}) komt over voor ${geldTxt(som)}. Trainer ${S.sp.naam}: "Precies wat we zochten."`);
+  krantMelding(`${CLUBS[T0.club].n} haalt ${metVoorletter(x)} bij ${CLUBS[m.van].n}`, `De ${POS_NAAM[x.pos].toLowerCase()} (${x.lft}, klasse ${x.k}) komt over voor ${geldTxt(som)}. Trainer ${S.sp.naam}: "Precies wat we zochten."`, undefined, spelerFoto(x, T0.club)); // (een foto van de nieuwe speler)
   return `Gelukt! ${metVoorletter(x)} komt voor ${geldTxt(som)}. Zet hem in de opstelling als je hem wilt laten spelen.`;
 }
 // Een beginnende trainer vraagt de technisch directeur om een versterking: hij kiest zelf wie (de beste betaalbare op je zwakste plek)

@@ -56,7 +56,7 @@ export function vPersPaneel(){
   const gedaan = V.filter(v => v.keuze != null).map(v => `<p class="muted">🎤 ${esc(v.vraag)}</p><p><b>Jij:</b> ${esc(v.opts[v.keuze].l)}</p><p class="melding">${esc(v.uit)}</p>`).join('');
   if (open < 0) return `<div class="paneel"><span class="label">Persconferentie</span>${gedaan}</div>`;
   const v = V[open];
-  return `<div class="paneel"><span class="label">Persconferentie voor de wedstrijd (niet verplicht)${V.length > 1 ? ` · vraag ${open + 1} van ${V.length}` : ''}</span>${gedaan}<p class="moment">🎤 ${esc(v.vraag)}</p>
+  return `<div class="paneel"><span class="label">${P.soort === 'nieuw' ? 'Je eerste persconferentie als nieuwe trainer (niet verplicht)' : 'Persconferentie voor de wedstrijd (niet verplicht)'}${V.length > 1 ? ` · vraag ${open + 1} van ${V.length}` : ''}</span>${gedaan}<p class="moment">🎤 ${esc(v.vraag)}</p>
     <div class="keuzes">${v.opts.map((o, i) => `<button class="keuze" data-i="${act(() => persAntwoord(i, open))}" data-blijf><span class="t">${TOON[o.toon].i} ${esc(o.l)}</span><span class="s">${esc(o.s)}</span></button>`).join('')}</div></div>`;
 }
 // De prijzenkast: prijzen, diploma's, duels met andere trainers, je loopbaan
