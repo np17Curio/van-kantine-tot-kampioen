@@ -193,3 +193,4 @@ kbd{font-family:var(--f-mono);font-size:.8em;border:1px solid var(--lijn);border
 .aanvrij{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .aanvplek{flex:1;min-width:150px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;border:1px solid var(--lijn);border-radius:8px;padding:8px}
 .aanvplek.actief{border-color:var(--lamp)}
+.kindvb{border:1px solid var(--lijn);border-radius:8px;padding:8px 10px;margin:6px 0}

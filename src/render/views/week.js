@@ -1,3 +1,4 @@
+import { KIND_MAX, KIND_MIN, POS_KIND, kijkBijKind, kindInfo, kindVoetbal, rangVan } from '../../game/prive/kindvoetbal.js';
 import { clubGroei, faciliteitTekst } from '../../game/speler/faciliteiten.js';
 import { clubPlekken, mijnFormatie, mijnPlek, plekGesprekNodig, plekOpnieuwMag, plekPastTekst, plekTekst, plekkenVoor, vraagPlek } from '../../data/plekken.js';
 import { BROEK_KAST, DAS_KAST, KLEUR_KAST, PERS_STIJLEN, UIT_STIJLEN, kies as kiesKleding, kledingWaarde } from '../../game/prive/kleding.js';
@@ -546,7 +547,7 @@ function vBuitenBasis(){
     <div class="keuzes">${(ver ? [['eten', 'Videobellen met je ouders', 'band +4 · moraal +2'], ['bellen', 'Je moeder bellen', 'band +3'], ['wedstrijd', `Ze overvliegen voor je wedstrijd · ${geldTxt(ouderVliegPrijs())}`, 'band +9 · moraal +4']]
       : [['eten', sp.leeftijd < 18 ? 'Samen koken en eten' : 'Zondag bij je ouders eten', 'band +6 · moraal +3 · focus +2'], ...(sp.leeftijd < 18 ? [['helpen', 'Helpen in huis', `band +6${ou.boos ? ' · kans dat ze niet meer boos zijn' : ''}`]] : [['bellen', 'Je moeder bellen', 'band +3']]), ['wedstrijd', 'Ze uitnodigen voor je wedstrijd', 'band +7 · moraal +3']]).concat([['cadeau', `Ze verrassen met een cadeau · ${geldTxt(ouderCadeau())}`, 'band +10']])
       .map(([id, l, d]) => keuzeKnop(l, d, () => ouderActie(id), `data-blijf ${w.ouder || (id === 'cadeau' && sp.geld < ouderCadeau()) || (ver && id === 'wedstrijd' && sp.geld < ouderVliegPrijs()) ? 'disabled' : ''}`)).join('')}</div>
-    ${kinds.length ? `<span class="label winkelkop">Je kinderen</span><p>${kinds.map(k => `<b>${esc(k.naam)}</b> (${kindLeeftijd(k)})`).join(', ')}</p><div class="keuzes">${keuzeKnop('Tijd met je kinderen', 'moraal +5 · focus +2', kindActie, `data-blijf ${w.kind ? 'disabled' : ''}`)}</div>` : ''}`;
+    ${kinds.length ? `<span class="label winkelkop">Je kinderen</span><p>${kinds.map(k => `<b>${esc(k.naam)}</b> (${kindLeeftijd(k)})`).join(', ')}</p>${vKindVoetbal(kinds, w)}<div class="keuzes">${keuzeKnop('Tijd met je kinderen', 'moraal +5 · focus +2', kindActie, `data-blijf ${w.kind ? 'disabled' : ''}`)}</div>` : ''}`;
   // Je jeugdvriend: elke week iets samen doen (zo blijven jullie vrienden), of het uitpraten als hij je rivaal werd
   const v = sp.vriend, vb = v ? Math.round(v.band) : 0, R = sp.rivaal;
   const vriendHtml = !v ? '' : vVriendVergelijk() + (!v.weg ? `<p>${esc(v.voornaam)} ${esc(v.n)} · ${v.gestopt ? `${oudVoetballer()}, nu ${esc(vriendNaRol().n)} ${vriendNaRol().i} <span class="muted">(gestopt op ${v.gestopt.lft}-jarige leeftijd${v.gestopt.club ? `, laatste club: ${esc(v.gestopt.club)}` : ''})</span>` : bijJou() ? `speelt bij jou, bij ${esc(club().n)}` : vriendClubNaam() ? `speelt bij ${esc(vriendClubNaam())}${vriendHier() ? '' : ` (${esc(vriendLand())})`}` : 'nog zonder club'}</p>
@@ -637,3 +638,18 @@ function vKledingkast(){
       </div></div>`;
 }
 
+
+// Je kinderen in de jeugd: per kind het team, de club, de positie, dit seizoen (goals, assists, de stand) en de vorige seizoenen
+export function vKindVoetbal(kinds, w){
+  const spelers = kinds.filter(k => kindLeeftijd(k) >= KIND_MIN && kindLeeftijd(k) <= KIND_MAX).map(k => [k, kindVoetbal(k)]).filter(([, V]) => V);
+  if (!spelers.length) return '';
+  return spelers.map(([k, V]) => {
+    const sz = V.sz, r = rangVan(sz), L = sz.laatste, info = kindInfo(k);
+    const uitslag = L ? `${L.voor}-${L.tegen} ${L.voor > L.tegen ? 'winst' : L.voor === L.tegen ? 'gelijk' : 'verlies'}${L.g ? ` · ${L.g} ${L.g === 1 ? 'goal' : 'goals'}` : ''}${L.a ? ` · ${L.a} ${L.a === 1 ? 'assist' : 'assists'}` : ''}${L.nul ? ' · de nul gehouden' : ''}` : '';
+    const hist = V.hist.length ? `<details><summary class="klein-tekst" style="cursor:pointer">Vorige seizoenen</summary><table class="tabel klein-tekst"><thead><tr><th>Team</th><th>Club</th><th>Wed</th><th>Goals</th><th>Assists</th><th>Plek</th></tr></thead><tbody>${V.hist.slice().reverse().map(h => `<tr><td>${esc(h.team)}</td><td>${esc(h.club)}</td><td>${h.wed}</td><td>${h.g}</td><td>${h.a}</td><td>${h.kamp ? '🏆 1e' : h.rang ? h.rang + 'e' : '–'}</td></tr>`).join('')}</tbody></table></details>` : '';
+    return `<div class="kindvb"><p><b>${esc(k.naam)}</b> (${kindLeeftijd(k)}) · <b>${esc(sz.team)}</b> van ${esc(sz.club)}${V.prof ? ' <span class="tag">jeugdopleiding</span>' : ''}${V.bond ? ' <span class="tag">jeugdinternational</span>' : ''} · ${POS_KIND[sz.pos]}</p>
+      <div class="feiten"><div><span class="label">Wedstrijden</span><b>${sz.wed}</b></div><div><span class="label">Goals</span><b>${sz.g}</b></div><div><span class="label">Assists</span><b>${sz.a}</b></div><div><span class="label">W-G-V</span><b>${sz.w}-${sz.gl}-${sz.v}</b></div><div><span class="label">Plek</span><b>${r ? r + 'e van 12' : '–'}</b></div></div>
+      ${uitslag ? `<p class="klein-tekst muted">Laatste wedstrijd: ${uitslag}</p>` : `<p class="klein-tekst muted">Het seizoen moet nog beginnen.</p>`}
+      ${sz.wed < 22 ? `<div class="keuzes">${keuzeKnop(`Kijken bij de wedstrijd van ${esc(k.naam)}`, `moraal +4 · ${info.hij} speelt net wat beter`, () => kijkBijKind(k.naam), `data-blijf ${w.kindKijk ? 'disabled' : ''}`)}</div>` : ''}${hist}</div>`;
+  }).join('');
+}

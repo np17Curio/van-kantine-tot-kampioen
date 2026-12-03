@@ -41,9 +41,9 @@ function vraagEvent(k){
 // Je kind in je selectie: jouw achternaam, een vrij rugnummer en een klasse rond de onderkant van je selectie (met wat van jouw talent)
 function neemOp(k){
   const T0 = S.trainer, sel = mijnSel(), c = CLUBS[T0.club], an = achternaam();
-  const n = sel.some(x => x.n === an) ? `${an} jr.` : an, pos = pick(LINIES);
+  const n = sel.some(x => x.n === an) ? `${an} jr.` : an, pos = (k.vb && k.vb.pos) || pick(LINIES); // (de positie uit de jeugd)
   const bezet = new Set(sel.map(x => x.nr)), vrij = Array.from({length:40}, (_, i) => i + 2).filter(nr => !bezet.has(nr));
-  const talent = Math.round(((S.car && S.car.maxOvr) || 70) - 70) / 5;
+  const talent = k.vb ? (k.vb.talent - 55) / 6 : Math.round(((S.car && S.car.maxOvr) || 70) - 70) / 5; // (hoe goed was je kind in de jeugd?)
   const x = {v:k.naam[0], n, pos, nr:vrij.length ? pick(vrij.slice(0, 15)) : 99, k:clamp(Math.round((c ? c.s : 60) - 13 + randInt(-3, 4) + talent), 35, 88), lft:kindLeeftijd(k), basis:false, jeugd:true,
     kind:true, kindNaam:k.naam, kindJaar:S.jaar, plafond:clamp(Math.round((c ? c.s : 60) + 6 + talent * 2), 60, 95), fit:100, bT:0};
   sel.push(x);

@@ -7,6 +7,7 @@ import { relatieWeek } from '../prive/gezin.js';
 import { woning, woningMoraal } from '../prive/wonen-auto.js';
 import { geldF } from '../../data/gegevens.js';
 import { kindWeek } from './kind.js';
+import { kindVoetbalWeek } from '../prive/kindvoetbal.js';
 import { kampTalentWeek } from '../prive/voetbalschool.js';
 
 /* ===================== Trainer: je privéleven gaat gewoon door ===================== */
@@ -30,6 +31,7 @@ export function trainerPriveWeek(){
   relatieWeek(false); buitenWeek(false); familieWeek(false);
   if (sp.relatie && sp.relatie.band < 25 && rnd() < .3) S.week.tekst.push(`${sp.relatie.naam} vindt dat je alleen nog maar met voetbal bezig bent.`);
   kindWeek(); // (kind.js: je kind in je selectie)
+  kindVoetbalWeek(); // (kindvoetbal.js: je kinderen in de jeugd)
   kampTalentWeek(false); // (voetbalschool.js: een talent van je voetbalkamp komt naar je ploeg)
   if (S.wachtEv){ S.ev = S.wachtEv; S.wachtEv = null; S.fase = 'event'; }
 }

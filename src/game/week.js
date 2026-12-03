@@ -1,3 +1,4 @@
+import { kindVoetbalWeek } from './prive/kindvoetbal.js';
 import { clubGroei } from './speler/faciliteiten.js'; // (betere club, betere trainers en faciliteiten: sneller beter)
 import { hoogtepuntWeek } from './speler/hoogtepunten.js';
 import { S, mod, ovr, tmp, attr as attrN } from '../core/state.js';
@@ -73,6 +74,7 @@ export function nieuweWeek(eerste){
   buitenWeek(eerste);
   if (!sp.clubloos) kleedWeek(eerste);
   familieWeek(eerste);
+  if (!eerste) kindVoetbalWeek(); // (je kinderen in de jeugd: hun wedstrijden)
   S.fase = sp.clubloos ? 'clubloos' : 'week';
   clubloosWeek(eerste); // zonder club: weken tellen, moraal en fitheid zakken
   // Sponsorgeld komt per week binnen. Een merk stopt als je reputatie te ver zakt of als je geen prof meer bent
