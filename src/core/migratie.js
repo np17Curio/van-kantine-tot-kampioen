@@ -18,7 +18,9 @@ export function herstel(st){
   if (st && st.sp && st.sp.status === undefined) Object.assign(st.sp, {status:10, clubWed:0, clubSz:0, statusNiveau:0, sindsTransfer:10, legendeHier:false});
   // Versie 6: interlands en zaakwaarnemer. Herkomst wordt eenmalig gevraagd in de trainingsweek
   if (st && st.sp && st.sp.bonds === undefined){ st.sp.bonds = {}; st.sp.land = null; st.sp.agent = {doel:null, antwoord:null, gehaald:false, sugg:null}; st.car.int = st.car.int || {}; }
-  if (st && st.fase === 'oproep' && !st.oproep) st.fase = 'week';
+  // Waar ga je verder als een opgeslagen scherm niet terug kan komen: als trainer in je trainersscherm, anders in je week
+  const terug = st && st.trainer && !st.trainer.gestopt ? 'trainer' : 'week';
+  if (st && st.fase === 'oproep' && !st.oproep) st.fase = terug;
   // Versie 12: focus, school en ouders
   if (st && st.sp){
     if (st.sp.focus === undefined) st.sp.focus = 65;
@@ -41,8 +43,10 @@ export function herstel(st){
   // (vroeger hoofdstuk 4) is nu een weekbericht: was die al geweest, dan komt hij niet nog een keer
   if (st && st.fase === 'hoofdstuk'){ st.fase = (st.hoofdstuk && typeof st.hoofdstuk.terug === 'string' && st.hoofdstuk.terug !== 'hoofdstuk') ? st.hoofdstuk.terug : 'week'; }
   if (st && st.hoofdstuk !== undefined) delete st.hoofdstuk;
+  // Een trainer hoort niet in de week van een speler (oude opslag: na een open gebeurtenis kwam je daar terecht)
+  if (st && terug === 'trainer' && st.fase === 'week') st.fase = 'trainer';
   if (st && st.sp && st.sp.journey && st.sp.journey.h !== undefined){ const J = st.sp.journey; J.verleiding = J.h >= 4; delete J.h; J.v = 3; }
-  if (st && st.fase === 'event' && !(st.ev && st.ev.opts && typeof st.ev.opts[0].f === 'function')){ st.ev = null; st.fase = 'week';
+  if (st && st.fase === 'event' && !(st.ev && st.ev.opts && typeof st.ev.opts[0].f === 'function')){ st.ev = null; st.fase = terug;
     if (st.hoogNu){ (st.hoogWacht = st.hoogWacht || []).unshift(st.hoogNu); } } // (een hoogtepunt komt volgende week terug)
   if (st) st.hoogNu = null;
   // Meerdere rivalen: sp.rivaal blijft je hoofdrivaal, sp.rivalen zijn je andere rivalen (oude opslag: nog geen lijst)
