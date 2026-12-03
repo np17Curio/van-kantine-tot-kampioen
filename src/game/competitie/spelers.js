@@ -6,6 +6,7 @@ import { CLUBS, DIVS, divClubs, rondeInWeek } from '../../data/gegevens.js';
 import { rondeParen, simGoals, speelLijst, teamUitslag } from './competitie.js';
 import { ck } from '../transfers/buitenland.js';
 import { vormBonus } from './vorm.js';
+import { EIGEN_DEEL, NAMEN_LAND } from '../../data/namen-land.js';
 
 /* ===================== Spelers van alle clubs ===================== */
 // Elke club heeft een vaste selectie (verzonnen namen). Spitsen scoren vaker, middenvelders geven vaker assists
@@ -15,6 +16,30 @@ export const ACHTERNAMEN = ['De Vries','Bakker','El Amrani','Jansen','Mulder','B
   'Van den Berg','Meijer','De Boer','Vos','Jacobs','Kramer','Schouten','De Graaf','Huisman','Boukhari','Özdemir','Achterberg','Wouters','Blom','Van Wijk',
   'Sanchez','Ferreira','Novak','Andersen','Dubois','Müller','Okoro','Santos','Bianchi','Nowak','Laurent','Ibrahim','Pereira','Jovanović','Hansen','Martins','Kuipers',
   'Van Rijn','Sneijders','Dijkman','Boateng','Mertens','Lambert','Silva','Costa','Ramos','Keller','Berger','Schmidt','Ouali','Aksoy','Tahiri','Verbeek','Groen'];
+// Namen die bij het land passen: vooral eigen spelers, de rest buitenlanders (jeugd: bijna altijd uit eigen land)
+export const landVanSel = key => typeof key === 'string' && key.includes('|') ? key.split('|')[0] : 'Nederland';
+export function landNaam(land, bezet = [], jeugd = false){
+  const eigen = NAMEN_LAND[land] || ACHTERNAMEN, deel = jeugd ? .9 : (EIGEN_DEEL[land] ?? .7);
+  const andere = Object.keys(NAMEN_LAND).filter(l => l !== land);
+  for (let i = 0; i < 40; i++){
+    const pool = rnd() < deel ? eigen : rnd() < .5 ? ACHTERNAMEN : NAMEN_LAND[pick(andere)], n = pick(pool);
+    if (!bezet.includes(n)) return n;
+  }
+  const n = pick(eigen); return bezet.includes(n) ? n + ' jr.' : n;
+}
+// Oude opslag: clubs in het buitenland hadden Nederlandse namen. Eén keer omzetten (ook in je opstelling en ander trainerwerk)
+function namenNaarLand(key, lijst){
+  const land = landVanSel(key), M = S.namenLand = S.namenLand || {}; if (M[key] || land === 'Nederland') return; M[key] = 1;
+  const map = {}, bezet = lijst.map(x => x.n);
+  for (const x of lijst){
+    if (x.vriend || x.rivaal || x.kind || x.kamptalent || x.ik) continue;
+    const n = landNaam(land, bezet, x.jeugd); map[x.n] = n; bezet.push(n); x.n = n; x.v = pick(VOORL);
+  }
+  if (!S.trainer || !Object.keys(map).length) return;
+  const loop = (o, d) => { if (!o || typeof o !== 'object' || d > 6) return; for (const k of Object.keys(o)){ const w = o[k];
+    if (typeof w === 'string' && map[w] && k !== 'club' && k !== 'naam_club') o[k] = map[w]; else if (typeof w === 'object' && !(Array.isArray(w) && w === lijst)) loop(w, d + 1); } };
+  const T0 = S.trainer, o23 = T0.o23Sel; T0.o23Sel = null; loop(T0, 0); T0.o23Sel = o23;
+}
 // Een selectie van 21 teamgenoten (met jou erbij 22): per positie hoe vaak iemand scoort (g) en een assist geeft (a).
 // De eersten per positie zijn vaste basisspelers, de rest zit meestal op de bank
 export const OPBOUW = {
@@ -33,7 +58,10 @@ export function selectie(id){
   // Oude opslag had 9 spelers zonder positie: die houden naam, nummer en band, en de groep wordt aangevuld
   if (lijst.length && !lijst[0].pos) lijst.forEach((x, i) => { x.pos = i < 2 ? 'A' : i < 6 ? 'M' : 'V'; x.basis = true; });
   // Aanvullen van een bestaande selectie (na een verkoop of als er spelers stoppen): dat zijn jongens uit de eigen jeugd
-  if (lijst.length < 21) vulAan(lijst, lijst.length >= 15 ? club : null);
+  if (!lijst.length) (S.namenLand = S.namenLand || {})[id] = 1; // (een nieuwe selectie krijgt meteen namen van het land)
+  if (lijst.length && !lijst.landOk) namenNaarLand(id, lijst);
+  if (lijst.length < 21) vulAan(lijst, lijst.length >= 15 ? club : null, landVanSel(id));
+  lijst.landOk = 1; // (niet opgeslagen: alleen om de controle niet elke keer te doen)
   // Elke speler heeft een klasse en een leeftijd (oude opslag: nu uitdelen, rond de sterkte van de club)
   if (lijst.some(x => x.k === undefined)){ const s = CLUBS[club] ? CLUBS[club].s : 50; lijst.forEach(x => { if (x.k === undefined) geefKlasse(x, s); }); }
   return lijst;
@@ -45,12 +73,11 @@ export function geefKlasse(x, s){
   else { x.k = s + randInt(-10, -2); x.lft = randInt(19, 32); }
   x.k = clamp(x.k, 25, 95);
 }
-function vulAan(lijst, jeugdVan){
-  const vrij = shuffle(ACHTERNAMEN.filter(n => !lijst.some(x => x.n === n)));
+function vulAan(lijst, jeugdVan, land = 'Nederland'){
   for (const [pos, o] of Object.entries(OPBOUW)){
     for (let i = lijst.filter(x => x.pos === pos).length; i < o.g.length; i++){
       const basis = i < o.basis;
-      const x = {v:pick(VOORL), n:vrij.pop(), g:o.g[i], a:o.a[i], pos, basis};
+      const x = {v:pick(VOORL), n:landNaam(land, lijst.map(y => y.n), jeugdVan != null), g:o.g[i], a:o.a[i], pos, basis};
       if (jeugdVan != null){ x.jeugd = true; x.sindsWeek = S.weekNr || 0; (S.jeugdIn = S.jeugdIn || []).push({club:jeugdVan, v:x.v, n:x.n, pos, week:x.sindsWeek}); if (S.jeugdIn.length > 80) S.jeugdIn = S.jeugdIn.slice(-80); }
       lijst.push(x);
     }

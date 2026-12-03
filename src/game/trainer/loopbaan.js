@@ -1,7 +1,8 @@
 import { S, seizoenLabel } from '../../core/state.js';
 import { clamp, pick, randInt, rnd, shuffle } from '../../core/utils.js';
 import { CLUBS, WINTER, divClubs, rondesVan } from '../../data/gegevens.js';
-import { ACHTERNAMEN, OPBOUW, VOORL, selectie } from '../competitie/spelers.js';
+import { ACHTERNAMEN, OPBOUW, VOORL, landNaam, selectie } from '../competitie/spelers.js';
+import { thuisLand } from '../../data/landen.js';
 import { fixture, simGoals } from '../competitie/competitie.js';
 import { metVoorletter } from '../media/nieuws.js';
 import { krantMelding } from '../media/roddel.js';
@@ -114,7 +115,7 @@ export function ontslaStaf(k){ const T0 = S.trainer; T0.staf = (T0.staf || []).f
 // ---------- de O23 ----------
 const o23Basis = id => CLUBS[id].s - 10;
 function talent(pos, basis, s, gebruikt){
-  const vrij = ACHTERNAMEN.filter(n => !gebruikt.has(n)), n = vrij.length ? pick(vrij) : pick(ACHTERNAMEN) + ' jr.'; gebruikt.add(n);
+  const n = landNaam(thuisLand(), [...gebruikt], true); gebruikt.add(n); // (namen uit het land waar je trainer bent)
   const k = clamp(basis ? s + randInt(-3, 3) : s + randInt(-9, -2), 25, 90), lft = randInt(17, 21);
   return {v:pick(VOORL), n, pos, basis, k, kStart:k, pot:clamp(k + randInt(3, 15), k, 95), lft, fit:100, bles:0, bT:0, g:0, a:0, o23:true};
 }

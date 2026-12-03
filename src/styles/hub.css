@@ -190,3 +190,6 @@ kbd{font-family:var(--f-mono);font-size:.8em;border:1px solid var(--lijn);border
 @media (max-width:560px){.eisrij{grid-template-columns:minmax(0,1fr) auto}.eisrij .muted{grid-column:1}}
 .wisselrij{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 .wisselchip{border:1px solid var(--lijn,#444);border-radius:6px;padding:2px 8px;font-size:.85em}
+.aanvrij{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.aanvplek{flex:1;min-width:150px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;border:1px solid var(--lijn);border-radius:8px;padding:8px}
+.aanvplek.actief{border-color:var(--lamp)}

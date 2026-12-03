@@ -22,6 +22,7 @@ import { gewogen } from './competitie/spelers.js';
 import { animPush, reeksStrafschoppen } from '../render/pitch.js';
 import { geldF } from '../data/gegevens.js';
 import { ik } from '../core/geslacht.js';
+import { aanvoerderBonus } from './trainer/aanvoerder.js';
 import { ROEP, inVeld, kiesMoment, maakSchema, nuFit, reactie, sfeer, tik } from './trainer/live.js';
 
 /* ===================== Trainer worden ===================== */
@@ -171,7 +172,7 @@ function bereid(){
   const basisT = T0.o23 ? refKracht() + 1.5 + (elfKracht() - refKracht()) * .9 : c.s + (elfKracht() - refKracht()) * .9 + vormBonus(T0.club);
   let T = basisT + (T0.moraal - 60) / (T0.o23 ? 12 : 8) + // (jonge spelers: het moraal telt iets minder zwaar)
     Math.min(4, T0.totWed / 60) + (W.thuis && !finale ? 2 : 0)
-    + (tr === 'tactiek' ? 1 : 0) + (tr === 'rust' ? -.5 : 0) + (bs === 'motiveren' ? 1 : 0) + (heeftStaf('aanval') ? .7 : 0) + (E ? E.dT : 0);
+    + (tr === 'tactiek' ? 1 : 0) + (tr === 'rust' ? -.5 : 0) + (bs === 'motiveren' ? 1 : 0) + (heeftStaf('aanval') ? .7 : 0) + (E ? E.dT : 0) + aanvoerderBonus();
   let O = (T0.o23 ? opp.s - 9 + randInt(-2, 2) : opp.s + vormBonus(W.opp)) + (W.thuis || finale ? 0 : 2) - (heeftStaf('keeper') ? .7 : 0) + (E ? E.dO : 0);
   if (heeftStaf('video') && O > T) T += 1;
   let fact = 1;
