@@ -70,7 +70,7 @@ export function render(){
   hud.innerHTML = vHud(!!(S && !trainerFase && S.fase !== 'einde' && !S.selectie));
   document.body.dataset.fase = tmp.beweging ? 'beweging' : S && tmp.vrijTrainen ? 'vrijtrainen' : S ? (tmp.stats ? 'stats' : S.fase) : 'start';
   document.documentElement.style.setProperty('--hud-h', hud.offsetHeight + 'px');
-  overgang(document.body.dataset.fase, instel().anim !== 'uit'); // (een pixelwipe als je van scherm wisselt: core/overgang.js)
+  overgang(document.body.dataset.fase, !!S && instel().anim !== 'uit'); // (een pixelwipe als je van scherm wisselt: core/overgang.js)
   // Laatste actie van de wedstrijd nog niet in beeld gezien? Dan het veld boven het eindscherm
   if (S && !tmp.beweging && !tmp.vrijTrainen && !tmp.stats && S.fase === 'matchEnd' && S.M && openAnims(S.M).length && instel().anim !== 'uit') veld.insertAdjacentHTML('afterbegin', vPitch());
   const log = veld.querySelector('.log'); if (log) log.scrollTop = log.scrollHeight;
