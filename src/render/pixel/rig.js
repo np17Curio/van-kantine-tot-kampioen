@@ -112,6 +112,14 @@ export class Doek {
     for (let yy = 0; yy < s.h; yy++) for (let xx = 0; xx < s.w; xx++){ const v = s.d[yy * s.w + xx]; if (v) this.img.set(x + xx, y + yy, v); }
   }
 }
+// Een afbeelding die alles dy pixels lager zet: zo krijgt een frame ruimte boven het hoofd (springen, juichen) zonder dat
+// GROND of de poses veranderen. Alleen het tekenen gaat via set/get; het resultaat is een gewone Img
+export class Verschoven extends Img {
+  constructor(w, h, dy){ super(w, h); this.dy = dy; }
+  inside(x, y){ return super.inside(x, y + this.dy); }
+  get(x, y){ return super.get(x, y + this.dy); }
+  set(x, y, c){ super.set(x, y + this.dy, c); }
+}
 export const sprite = (w, h, ...stappen) => { const img = new Img(w, h), c = new Doek(img); for (const f of stappen) f(c); return img; };
 
 // ---------- de onderdelen ----------
@@ -244,10 +252,50 @@ function wissel(img, swap){ const m = new Uint8Array(128); for (const k in swap)
 const JAS = {r:'c', R:'C', w:'c', W:'C', u:'e', U:'E'}; // vrijetijdskleding: jas en spijkerbroek over de vorm van het shirt
 // De romp (31×41): shirt en broek, of vrijetijdskleding, een pak of een trainingspak
 const ROMPEN = new Map();
+// ---------- shirt uit: het blote bovenlijf, met meer spieren naarmate je vaker naar de sportschool gaat ----------
+// niveau 0 (slank) tot 3 (breed: borst, sixpack, schuine buikspieren). '£' is een lichtje op de huid, 'S' schaduw, '_' diepe schaduw.
+// Let op: rek() verdubbelt de rijen 30-33, dus een lijn op rij 31 of 33 wordt 2 pixels dik (zo vallen de blokjes van de buik mooi)
+export const spierNiveau = p => { const n = +String(p || '').replace(/[^0-9]/g, ''); return n >= 0 && n <= 3 ? n : 0; };
+export const spierVan = waarde => waarde >= 70 ? 3 : waarde >= 40 ? 2 : waarde >= 15 ? 1 : 0; // (S.sp.spier 0-100 naar een niveau)
+function broekje(c, x0, x1){ c.rect(x0, 35, x1 - x0, 5, 'u'); c.rect(x0, 35, x1 - x0, 1, 'U'); c.rect(x0, 39, x1 - x0, 1, 'U'); }
+function bloteBorst(c, n, top){
+  c.rect(18, 25, 6, 2, 'S');
+  c.rect(12, 26, 18, 9, 's'); c.rect(27, 26, 3, 9, 'S');                       // huid, de rechterkant in de schaduw (zoals het shirt)
+  if (top){ c.vline(21, 33, 2, 'S'); c.px(21, 34, '_'); if (n >= 2){ c.rect(18, 33, 2, 1, 'S'); c.rect(23, 33, 2, 1, 'S'); }
+    c.vline(15, 26, 2, 'U'); c.vline(26, 26, 2, 'U'); c.rect(13, 28, 16, 3, 'U'); c.rect(13, 31, 16, 1, 'u'); broekje(c, 12, 30); return; } // (een speelster: een sporttopje in de kleur van de broek)
+  c.vline(21, 27, 8, 'S'); c.px(21, 34, '_');                                  // de lijn over het midden en de navel
+  if (n >= 1){ c.rect(14, 26, 4, 1, 'S'); c.rect(24, 26, 3, 1, 'S');           // sleutelbeenderen
+    c.rect(13, 29, 7, 1, 'S'); c.rect(22, 29, 6, 1, 'S'); c.px(20, 28, 'S'); c.px(22, 28, 'S'); } // de onderkant van de borst
+  if (n >= 2){ c.rect(15, 27, 3, 1, '£'); c.rect(23, 27, 3, 1, '£');          // licht op de borst
+    c.rect(18, 31, 2, 1, 'S'); c.rect(23, 31, 2, 1, 'S');                       // buikspieren (4 blokjes)
+    c.px(14, 32, 'S'); c.px(15, 33, 'S'); c.px(16, 34, 'S'); c.px(27, 32, 'S'); c.px(26, 33, 'S'); c.px(25, 34, 'S'); } // de V naar de broek
+  if (n >= 3){ c.rect(13, 29, 7, 1, '_'); c.rect(22, 29, 6, 1, '_'); c.vline(21, 27, 7, '_');
+    c.rect(18, 33, 2, 1, 'S'); c.rect(23, 33, 2, 1, 'S');                       // de onderste rij: een sixpack
+    c.px(19, 30, '£'); c.px(19, 32, '£'); c.px(23, 30, '£'); c.px(23, 32, '£'); c.px(13, 27, '£'); }
+  broekje(c, 12, 30);
+}
+function bloteZij(c, n){
+  c.rect(19, 25, 5, 2, 'S');
+  c.rect(15, 26, 13, 9, 's'); c.rect(15, 26, 2, 9, 'S');                       // de rug in de schaduw
+  if (n >= 1){ c.rect(22, 29, 5, 1, 'S'); c.px(27, 27, 's'); }                  // de borst steekt naar voren
+  if (n >= 2){ c.rect(23, 27, 3, 1, '£'); c.rect(24, 31, 3, 1, 'S'); c.px(26, 33, 'S'); }
+  if (n >= 3){ c.rect(22, 29, 5, 1, '_'); c.rect(24, 33, 2, 1, 'S'); c.px(25, 30, '£'); c.px(25, 32, '£'); c.vline(17, 27, 6, '_'); }
+  broekje(c, 15, 28);
+}
+function bloteRug(c, n){
+  c.rect(18, 25, 6, 2, 'S');
+  c.rect(12, 26, 18, 9, 's'); c.rect(27, 26, 3, 9, 'S');
+  c.vline(21, 27, 8, 'S');                                                      // de ruggengraat
+  if (n >= 1){ c.rect(14, 28, 3, 1, 'S'); c.rect(25, 28, 3, 1, 'S'); }          // schouderbladen
+  if (n >= 2){ c.rect(14, 26, 4, 1, '£'); c.rect(24, 26, 3, 1, '£'); c.line(13, 30, 16, 33, 'S'); c.line(28, 30, 25, 33, 'S'); } // brede rugspieren (een V)
+  if (n >= 3){ c.vline(21, 27, 7, '_'); c.px(15, 29, '£'); c.px(26, 29, '£'); }
+  broekje(c, 12, 30);
+}
 export function romp(kleding = 'tenue', patroon = 'strepen'){
   const sl = kleding + '|' + patroon; if (ROMPEN.has(sl)) return ROMPEN.get(sl);
   let img;
   if (kleding === 'casual') img = sprite(31, 41, c => { c.stamp(wissel(romp('tenue', 'strepen'), JAS), 0, 0); c.poly([18, 26, 24, 26, 21, 31], 'w'); c.vline(21, 32, 3, 'C'); });
+  else if (kleding === 'bloot') img = sprite(31, 41, c => bloteBorst(c, spierNiveau(patroon), String(patroon).includes('v')));
   else img = sprite(31, 41, c => {
     c.rect(18, 25, 6, 2, 'S');
     if (kleding === 'pak'){ // stijlbron: _romp_pak (revers, wit overhemd, das, knoop)
@@ -282,6 +330,7 @@ export function rompZij(kleding = 'tenue', patroon = 'strepen'){
   const [pat, merk] = delen(patroon), acc = PATROON[pat] || PATROON.effen;
   let img;
   if (kleding === 'casual') img = sprite(31, 41, c => { c.stamp(wissel(rompZij('tenue', 'strepen'), JAS), 0, 0); c.rect(24, 26, 3, 2, 'w'); });
+  else if (kleding === 'bloot') img = sprite(31, 41, c => { bloteZij(c, spierNiveau(patroon)); if (String(patroon).includes('v')){ c.rect(17, 28, 10, 3, 'U'); c.rect(17, 31, 10, 1, 'u'); } });
   else img = sprite(31, 41, c => {
     c.rect(19, 25, 5, 2, 'S');
     if (kleding === 'pak'){ c.rect(15, 26, 13, 10, 'c'); c.rect(15, 26, 2, 10, 'C'); c.rect(24, 26, 3, 3, 'w'); c.vline(26, 27, 4, 't'); c.rect(15, 36, 13, 4, 'c'); c.rect(15, 36, 13, 1, 'C'); return; }
@@ -312,6 +361,7 @@ export function rompRug(kleding = 'tenue', patroon = 'strepen', nr = '', naam = 
   const acc = PATROON[delen(patroon)[0]] || PATROON.effen;
   let img;
   if (kleding === 'casual') img = sprite(31, 41, c => { c.stamp(wissel(rompRug('tenue', 'strepen'), JAS), 0, 0); });
+  else if (kleding === 'bloot') img = sprite(31, 41, c => { bloteRug(c, spierNiveau(patroon)); if (String(patroon).includes('v')) c.rect(12, 28, 18, 3, 'U'); });
   else img = sprite(31, 41, c => {
     c.rect(18, 25, 6, 2, 'S');
     if (kleding === 'pak'){ c.rect(12, 26, 18, 10, 'c'); c.rect(27, 26, 3, 10, 'C'); c.vline(21, 30, 5, 'C'); c.rect(18, 26, 6, 1, 'w'); c.rect(12, 36, 18, 4, 'c'); c.rect(12, 36, 18, 1, 'C'); return; }
@@ -359,10 +409,11 @@ export const BAL = sprite(11, 11, c => BAL_KAART.forEach((rij, y) => [...rij].fo
 // ---------- de rig ----------
 export const GROND = 74;               // y van de grond (onderkant schoenen)
 export const W = 96, H = 90;
+export const FRAME_DY = 8;              // atlas-frames zijn FRAME_DY hoger: ruimte boven het hoofd (voeten op GROND + 1 + FRAME_DY met omlijning)
 const rad = d => d * Math.PI / 180, R = Math.round;
 // De lengte van de ledematen. Langer dan de stijlbron (boven 6, onder 5, dij 6, scheen 6): een slankere, langere speler,
 // met meer ruimte op de armen (voor tattoos). De romp is ook langer: ROMP_EXTRA rijen shirt erbij (zie rek)
-const L = {boven:8, onder:7, dij:9, scheen:9};
+const L = {boven:9, onder:8, dij:10, scheen:11}; // (nog wat langer: een slankere, volwassener speler)
 export const ROMP_EXTRA = 4, HEUP = 39 + ROMP_EXTRA; // HEUP: hoe ver de heup onder de bovenkant van het hoofd zit (oy = heup - HEUP)
 // De romp langer maken: de rijen 30-33 (het shirt, onder de kraag en de mouwen) elk twee keer. Werkt voor elk tenue,
 // pak, jas en trainingspak, en voor de achterkant met rugnummer, zonder dat elke romp opnieuw getekend hoeft te worden
@@ -384,6 +435,7 @@ const LEDEN = {
   tenue:   {dij:'s', dij2:'S', kous:'o', kous2:'O', mouw:'r', mouw2:'R', onder:'s', onder2:'S', kort:true}, // (kort: korte mouwen, de onderste helft van de bovenarm is huid)
   casual:  {dij:'e', dij2:'E', kous:'e', kous2:'E', mouw:'c', mouw2:'C', onder:'c', onder2:'C', gympen:true},
   pak:     {dij:'c', dij2:'C', kous:'c', kous2:'C', mouw:'c', mouw2:'C', onder:'c', onder2:'C', gympen:true},
+  bloot:   {dij:'s', dij2:'S', kous:'o', kous2:'O', mouw:'s', mouw2:'S', onder:'s', onder2:'S', kort:true}, // (shirt uit: blote armen en bovenlijf, broek en kousen aan)
   training:{dij:'u', dij2:'U', kous:'u', kous2:'U', mouw:'r', mouw2:'R', onder:'r', onder2:'R', gympen:true}, // (gympen: schoenen zonder noppen, buiten het veld)
 };
 // Voetbalschoen van opzij, neus naar rechts: een enkelkraag, de wreef met witte veters, een lange voet die naar de neus toe
@@ -463,17 +515,22 @@ function tekenBeen(c, hx, hy, pose, voor, T, staat = false){
   const {kx, ky, fx, fy} = beenPunten(hx, hy, pose);
   dik(c, hx, hy, kx, ky, voor ? T.dij : T.dij2, 4);
   dik(c, kx, ky, kx + (fx - kx) * .78, ky + (fy - ky) * .78, voor ? T.kous : T.kous2, 4); // (iets korter, zie tekenBeenV)
+  if (T.kort){ // voetbalkousen: een omgeslagen rand net onder de knie
+    const l = Math.hypot(fx - kx, fy - ky) || 1, ux = (fx - kx) / l, uy = (fy - ky) / l;
+    c.line(R(kx + ux * 1.5), R(ky + uy * 1.5), R(kx + ux * 2.5), R(ky + uy * 2.5), voor ? T.kous2 : T.kous, 4);
+  }
   schoenGedraaid(c, R(fx), R(fy), voor ? 'y' : 'Y', voor ? 'a' : 'A', staat ? 0 : pose[0] - pose[1], !!T.gympen); // (de hoek van het scheenbeen)
 }
 function tekenArm(c, sx, sy, pose, voor, handKleur, f, T, band, inkt){
   const {ex, ey, hx, hy} = armPunten(sx, sy, pose, f);
   // korte mouwen (een voetbalshirt): de mouw tot halverwege de bovenarm, daaronder huid (daar is ook ruimte voor een tattoo)
   const mx = sx + (ex - sx) * .35, my = sy + (ey - sy) * .35;
-  if (T.kort){ dik(c, mx, my, ex, ey, voor ? T.onder : T.onder2, 4); dik(c, sx, sy, mx, my, voor ? T.mouw : T.mouw2, 4); }
-  else dik(c, sx, sy, ex, ey, voor ? T.mouw : T.mouw2, 4);
+  const B = T.armB || 4;
+  if (T.kort){ dik(c, mx, my, ex, ey, voor ? T.onder : T.onder2, B); dik(c, sx, sy, mx, my, voor ? T.mouw : T.mouw2, B); }
+  else dik(c, sx, sy, ex, ey, voor ? T.mouw : T.mouw2, B);
   if (voor && band) c.line(R(sx + (ex - sx) * (T.kort ? .12 : .55)), R(sy + (ey - sy) * (T.kort ? .12 : .55)), R(sx + (ex - sx) * (T.kort ? .42 : .85)), R(sy + (ey - sy) * (T.kort ? .42 : .85)), '%', 4); // aanvoerdersband (op de mouw)
   if (inkt) T.kort ? tattooArm(c, R(mx), R(my), R(ex), R(ey), inkt, 'boven') : tattooArm(c, R(sx), R(sy), R(ex), R(ey), inkt, 'boven');
-  dik(c, ex, ey, hx, hy, voor ? T.onder : T.onder2, T.kort ? 4 : 3); // (blote armen iets steviger: dan past een tattoo erop)
+  dik(c, ex, ey, hx, hy, voor ? T.onder : T.onder2, T.kort ? B : B - 1); // (blote armen iets steviger: dan past een tattoo erop)
   if (inkt) tattooArm(c, R(ex), R(ey), R(hx), R(hy), inkt);
   // hangt de arm, dan wijst de duim naar voren (de kijkrichting); steek je hem omhoog, dan wijst de duim naar je hoofd
   const omhoog = hy < ey - 1, naarLijf = Math.sign(sx - hx) || (voor ? -1 : 1);
@@ -486,6 +543,7 @@ function tekenBeenV(c, hx, hy, pose, voor, T, rug){
   const p = beenPunten(0, 0, pose), ky = hy + p.ky, fy = R(hy + (rug ? p.fy : Math.max(p.fy, p.ky + 2))), x = R(hx);
   dik(c, hx, hy, hx, ky, voor ? T.dij : T.dij2, 4);
   dik(c, hx, ky, hx, fy - 2, voor ? T.kous : T.kous2, 4); // (iets korter: anders steekt de zwarte rand van de kous onder de schoen uit)
+  if (T.kort && fy - 2 - ky > 5) c.rect(R(hx) - 2, R(ky) + 1, 4, 2, voor ? T.kous2 : T.kous); // (de omgeslagen rand van de kous)
   schoenV(c, x, fy, voor ? 'y' : 'Y', voor ? 'a' : 'A', rug, !!T.gympen);
 }
 // Een schoen van voren (de neus wijst naar je toe: breed en rond, veters bovenop) of van achteren (de hiel, met een donkere hielkap)
@@ -501,10 +559,11 @@ function schoenV(c, x, fy, kleur, zool, rug, gympen = false){
 function tekenArmV(c, sx, sy, pose, kant, handKleur, f, T, voor, inkt){
   const a = armPunten(0, 0, pose, f), ex = sx + kant, hx = sx + kant;
   const my = sy + a.ey * .35;
-  if (T.kort){ dik(c, ex, my, ex, sy + a.ey, voor ? T.onder : T.onder2, 4); dik(c, sx, sy, ex, my, voor ? T.mouw : T.mouw2, 4); }
-  else dik(c, sx, sy, ex, sy + a.ey, voor ? T.mouw : T.mouw2, 4);
+  const B = T.armB || 4;
+  if (T.kort){ dik(c, ex, my, ex, sy + a.ey, voor ? T.onder : T.onder2, B); dik(c, sx, sy, ex, my, voor ? T.mouw : T.mouw2, B); }
+  else dik(c, sx, sy, ex, sy + a.ey, voor ? T.mouw : T.mouw2, B);
   if (inkt) tattooArm(c, R(ex), R(T.kort ? my : sy), R(ex), R(sy + a.ey), inkt, 'boven');
-  dik(c, ex, sy + a.ey, hx, sy + a.hy, voor ? T.onder : T.onder2, T.kort ? 4 : 3);
+  dik(c, ex, sy + a.ey, hx, sy + a.hy, voor ? T.onder : T.onder2, T.kort ? B : B - 1);
   if (inkt) tattooArm(c, R(ex), R(sy + a.ey), R(hx), R(sy + a.hy), inkt);
   handV(c, R(hx), R(sy + a.hy), handKleur, -kant);
 }
@@ -517,7 +576,8 @@ export function punten(P){ const hy = P.y ?? opGrond(P) - (P.hoog ?? 0), ox = R(
 // zij (zijaanzicht), bal [x, y], balRot. Extra: richting 'voor'/'achter' (van voren of van achteren), extra(c, o) tekent iets erbij
 // (een pen, een camera), voor = true tekent dat over de voorste arm
 export function speler(c, P, v = {}){
-  const kleding = v.kleding || 'tenue', T = LEDEN[kleding] || LEDEN.tenue;
+  const kleding = v.kleding || 'tenue', sp = v.spier || 0, T0 = LEDEN[kleding] || LEDEN.tenue, T = sp >= 2 ? {...T0, armB:5} : T0; // (gespierd: dikkere armen)
+  const pat = kleding === 'bloot' ? 'spier' + sp + (v.vrouw ? 'v' : '') : v.patroon || 'strepen';
   const hy = P.y ?? opGrond(P) - (P.hoog ?? 0), ox = R(P.x - 21), oy = R(hy - HEUP + (P.dy ?? 0)), hand = P.hand ?? 's';
   const [dx, dy] = P.hd ?? [0, 0], rt = P.richting, achterHand = hand === 's' ? 'S' : 'Q';
   const tat = leesTattoo(v.kapsel) || {r:0, l:0}; // (r = de voorste arm, l = de achterste)
@@ -525,7 +585,7 @@ export function speler(c, P, v = {}){
     const rug = rt === 'achter';
     tekenBeenV(c, ox + 16, oy + HEUP, P.lL, false, T, rug);
     tekenBeenV(c, ox + 26, oy + HEUP, P.lR, true, T, rug);
-    c.stamp(rek(rug ? rompRug(kleding, v.patroon || 'strepen', v.nr, v.rugnaam) : romp(kleding, v.patroon || 'strepen')), ox, oy);
+    c.stamp(rek(rug ? rompRug(kleding, pat, v.nr, v.rugnaam) : romp(kleding, pat)), ox, oy);
     tekenArmV(c, ox + 11, oy + 28, P.aL, -1, achterHand, P.arm, T, false, rug ? tat.r : tat.l);
     tekenArmV(c, ox + 30, oy + 28, P.aR, 1, hand, P.arm, T, true, rug ? tat.l : tat.r);
     if (v.band){ const kx = rug ? ox + 12 : ox + 29; c.rect(kx - 1, oy + 30, 3, 3, '%'); }
@@ -542,7 +602,7 @@ export function speler(c, P, v = {}){
   const vL = oy + hL[1] + beenPunten(0, 0, P.lL).fy, vR = oy + hR[1] + beenPunten(0, 0, P.lR).fy, laag = Math.max(vL, vR);
   tekenBeen(c, ox + hL[0], oy + hL[1], P.lL, false, T, vL >= laag - 1.5);
   tekenBeen(c, ox + hR[0], oy + hR[1], P.lR, true, T, vR >= laag - 1.5);
-  c.stamp(rek(zij ? rompZij(kleding, v.patroon || 'strepen') : romp(kleding, v.patroon || 'strepen')), ox, oy);
+  c.stamp(rek(zij ? rompZij(kleding, pat) : romp(kleding, pat)), ox, oy);
   c.stamp(zij ? hoofdZij(v.kapsel || 'model', !!v.vrouw, v.snor ? 'snor' : v.baard) : hoofd(v.kapsel || 'model', !!v.vrouw, v.snor ? 'snor' : v.baard), ox + dx, oy + dy);
   const voorHand = tekenArm(c, ox + sR[0], oy + sR[1], P.aR, true, hand, P.arm, T, v.band, tat.r);
   if (P.extra && P.voor) P.extra(c, {ox, oy, hy});
@@ -558,7 +618,7 @@ export const ORIGINEEL = {k:'#1a1414', s:'#f7c9a8', S:'#e3a07e', p:'#f19a8f', h:
   c:'#2a2f3d', C:'#1b1f29', t:'#a3161b',
   // de tegenstander uit de stijlbron (UIT): blauw-geel shirt en blauwe kousen, witte broek, zwart haar, zwarte schoenen (animaties.js: alsUit)
   1:'#2b3f9e', 2:'#1a2563', 3:'#ffd84a', 4:'#d9a91c', 5:'#f4f4f8', 6:'#c4c4d0', 7:'#2a1f1c', 8:'#140e0c', 9:'#4a3a34', 0:'#3a3a44', '!':'#24242c', e:'#3a3f4a', E:'#23262e', m:'#c9ced8', l:'#ffe9a8', a:'#b8650a', A:'#8a4a08', '%':'#ffd21a', // (a/A: de zolen; %: de aanvoerdersband)
-  n:'#8a5a2b', N:'#5e3c1c', '_':'#b9805f', '|':'#ffffff', // (|: het kledingmerk op de borst) // (_: de naad tussen de vingers van een donkere hand)
+  n:'#8a5a2b', N:'#5e3c1c', '_':'#b9805f', '£':'#ffe0c8', '|':'#ffffff', // (|: het kledingmerk op de borst) // (_: de naad tussen de vingers van een donkere hand)
   '=':'#adadb4', '+':'#7c7c86', '&':'#3b3742', $:'#1c2236', '`':'#b3282f'}; // (grijs haar en een brillenmontuur: pixel/leeftijd.js)
 const RGB = new Map();
 const rgb = hex => { let v = RGB.get(hex); if (!v){ const n = parseInt(hex.slice(1), 16); v = [(n >> 16) & 255, (n >> 8) & 255, n & 255]; RGB.set(hex, v); } return v; };

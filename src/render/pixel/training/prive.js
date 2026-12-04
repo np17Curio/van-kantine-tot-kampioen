@@ -4,6 +4,7 @@
 // Geen woorden in beeld: alles in plaatjes (ballen, boeken, friet, hartjes, Zzz).
 import { GY, KLEUR, TW, TH, T_FPS, bal, frame, frameOp, inkleuren, look, palet, sprite, zet } from './basis.js';
 import { uiterlijkVoor } from '../uiterlijk.js';
+import { FRAME_DY } from '../rig.js';
 
 // ---------- kleuren erbij (sleutels die KLEUR nog niet heeft) ----------
 const EXTRA = {a:'#bfe8ff', A:'#6fb6e0', l:'#fff3c4', L:'#e8c36a', f:'#121831', F:'#232b4d', u:'#c08a54', U:'#8a5a32', j:'#2f5d4a', J:'#22463a',
@@ -49,7 +50,7 @@ const doe = (g, lk, anim, f, x, opt = {}, dt = 0) => zet(g, lk, anim, frameOp(an
 // alleen het stuk boven y = tot (achter een tafel of bureau: de benen vallen weg)
 function doeBoven(g, lk, anim, f, x, tot, opt = {}, dt = 0){ g.save(); g.beginPath(); g.rect(0, 0, TW, tot); g.clip(); doe(g, lk, anim, f, x, opt, dt); g.restore(); }
 // liggend (in bed): het hoofd links; (x, y) is het midden van het lijf
-function liggend(g, lk, x, y){ const cv = frame(lk, 'sta', 0); g.save(); g.translate(R(x), R(y)); g.rotate(-Math.PI / 2); g.drawImage(cv, -47, -42); g.restore(); }
+function liggend(g, lk, x, y){ const cv = frame(lk, 'sta', 0); g.save(); g.translate(R(x), R(y)); g.rotate(-Math.PI / 2); g.drawImage(cv, -47, -42 - FRAME_DY); g.restore(); }
 // andere mensen (vrienden, ouders, een docent, een klant) in een eigen jas
 const JASSEN = [['#7a4a5a', '#5a3442'], ['#4a5a3a', '#34402a'], ['#2f5f8a', '#214566'], ['#8a6a2a', '#66501f'], ['#5a3a7a', '#422a5a'], ['#a04a2a', '#7a3820'], ['#d63a2f', '#a32820']];
 function ander(sleutel, {vrouw = false, jas = 0, haar, kapsel, huid, baard, kleding = 'casual'} = {}){

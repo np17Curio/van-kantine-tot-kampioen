@@ -7,7 +7,7 @@
 // ORIGINEEL: de vijf animaties van de stijlbron, letterlijk (met de bal en de verplaatsing in het beeld): alleen om te vergelijken.
 // De rest is voor het spel: de heup staat steeds op x = ANKER_X (de speler beweegt zelf in de 3D-wereld) en er is geen bal
 // (de echte bal vliegt in 3D).
-import { GROND, Img, Doek, speler, sprite } from './rig.js';
+import { GROND, Img, Doek, speler, sprite, Verschoven, FRAME_DY, punten } from './rig.js';
 
 export const ANKER_X = 46;
 const sta = {x:40, lL:[-5, 10], lR:[10, 15], aL:[-25, 30], aR:[25, 30]};
@@ -215,6 +215,23 @@ const SPEL = {
     voor:true, extra:(c, o) => { const bx = o.ox + 30 + 11, by = o.oy + 28; c.line(bx, by - 8, bx + 3, by, 'n', 2); c.line(bx + 3, by, bx, by + 8, 'n', 2);
       if (i < 2) { c.line(bx, by - 8, bx - (i ? 9 : 6), by, 'm'); c.line(bx - (i ? 9 : 6), by, bx, by + 8, 'm'); c.line(bx - (i ? 9 : 6), by, bx + 6, by, 'N'); } else c.line(bx, by - 8, bx, by + 8, 'm'); }}))},
   polonaise:{fps:6, loop:true, frames:renCyclus(ANKER_X, 18, 30, 0, 10).map(P => ({...P, aL:[80, 0], aR:[85, 0]}))},
+  // shirt uit (dansen.js 'shirt'): met de look 'bloot' (atlas.js BLOOT_ANIMS). Eerst trek je het shirt over je hoofd, dan zwaai je ermee
+  shirtUit:{fps:4, frames:[0, 1].map(i => met({aL:i ? [160, -10] : [120, 40], aR:i ? [160, 10] : [120, -40], hd:[0, i], voor:true, extra:(c, o) => {
+    const x = o.ox + 10, y = o.oy + (i ? -4 : 6); // het shirt over je hoofd (strepen in de kleuren van je tenue)
+    for (let xx = 0; xx < 22; xx++) c.rect(x + xx, y, 1, i ? 14 : 18, ((xx >> 1) % 2) ? 'w' : 'r');
+    c.rect(x + 2, y + (i ? 14 : 18), 18, 2, 'R'); }}))},
+  shirtZwaai:{fps:6, loop:true, frames:[0, 1, 2, 3].map(i => { const P = met({aL:[-60, 70], aR:[165, 0], hd:[0, -1], lL:[-12, 10], lR:[12, 10], voor:true});
+    P.extra = (c, o) => { const [hx, hy] = punten(P).handVoor, a = [-85, -50, -15, -50][i] * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a); // (heen en weer zwaaien, rechts boven je hoofd) 
+      const L = 14, px = -dy, py = dx; // het shirt hangt aan je hand en wappert: een romp met strepen en twee mouwtjes
+      for (let k = 0; k <= L; k++){ const bx = hx + dx * k, by = hy + dy * k, half = k < 3 ? 2 : 4;
+        for (let q = -half; q <= half; q++) c.px(Math.round(bx + px * q), Math.round(by + py * q), k === L ? 'R' : (q + 8) >> 1 & 1 ? 'w' : 'r'); }
+      for (const q of [-1, 1]){ const mx = hx + dx * 4 + px * q * 5, my = hy + dy * 4 + py * q * 5; c.line(Math.round(mx), Math.round(my), Math.round(mx + px * q * 3 + dx * 2), Math.round(my + py * q * 3 + dy * 2), 'r', 2); } };
+    return P; })},
+  // de sportschool: halters omhoog krullen (een halter in elke hand)
+  halter:{fps:4, loop:true, frames:[0, 1, 2, 1].map(i => { const P = met({aL:[-90, -[5, 50, 95][i]], aR:[90, [5, 50, 95][i]], lL:[-12, 5], lR:[12, 5], hd:[0, i === 2 ? -1 : 0], voor:true}); // (zijwaarts, dan de biceps aanspannen)
+    P.extra = (c, o) => { const [rx, ry] = punten(P).handVoor; for (const k of [1, -1]){ const hx = k > 0 ? rx : 2 * o.ox + 41 - rx, hy = ry; // (de linkerhand: gespiegeld)
+      c.rect(hx - 4, hy - 1, 9, 3, 'e'); c.rect(hx - 5, hy - 2, 2, 5, 'E'); c.rect(hx + 4, hy - 2, 2, 5, 'E'); } };
+    return P; })},
   // ---------- buiten het veld (cutscenes) ----------
   zit:{fps:2, loop:true, frames:[met({lL:[88, 88], lR:[92, 92], aL:[20, 60], aR:[30, 60]}), met({lL:[88, 88], lR:[92, 92], aL:[20, 62], aR:[30, 62], hd:[0, 1]})]},
   zitPraat:{fps:4, loop:true, frames:[met({lL:[88, 88], lR:[92, 92], aL:[20, 60], aR:[60, 60]}), met({lL:[88, 88], lR:[92, 92], aL:[20, 60], aR:[80, 30], hd:[0, 1]})]},
@@ -247,13 +264,14 @@ export const ANIM_NAMEN = Object.keys(SPEL);
 // ---------- één frame tekenen (in sleutels, met omlijning) ----------
 // v = {kapsel, vrouw, kleding, patroon, handschoen, bal}
 export function tekenFrame(def, i, v = {}){
-  const f = def.frames[Math.max(0, Math.min(def.frames.length - 1, i))], w = def.w || 96, img = new Img(w, 90), c = new Doek(img);
+  const f = def.frames[Math.max(0, Math.min(def.frames.length - 1, i))], w = def.w || 96, vlak = new Verschoven(w, 90 + FRAME_DY, FRAME_DY), c = new Doek(vlak);
   if (typeof f === 'function') f(c, v);
   else {
     const P = v.handschoen && !f.hand ? {...f, hand:'q'} : f;
     if (P.lig){ const tmp = new Img(96, 90); speler(new Doek(tmp), P, v); const r = tmp.rot(P.lig.rot); c.stamp(r, P.lig.cx - r.w / 2, P.lig.cy - r.h / 2); }
     else speler(c, P, v);
   }
+  const img = new Img(vlak.w, vlak.h); img.d = vlak.d;
   let uit = img.outline('k'.charCodeAt(0));
   if (f && f.flip) uit = uit.flipX();
   return uit;

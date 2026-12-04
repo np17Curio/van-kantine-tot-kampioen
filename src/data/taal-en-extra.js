@@ -2721,4 +2721,28 @@ export const EN_EXTRA = {
   "*: jeugdvriend * vertrekt naar *":"*: childhood friend * leaves for *",
   "De jeugdvriend van * (klasse #) was te goed voor *. Hij tekent bij * (*).":"The childhood friend of * (level #) was too good for *. He signs for * (*).",
   "De jeugdvriendin van * (klasse #) was te goed voor *. Zij tekent bij * (*).":"The childhood friend of * (level #) was too good for *. She signs for * (*).",
+  // ---- marktwaarde in de spelerskaart ----
+  "sinds het begin van het seizoen":"since the start of the season",
+  "Wat een club ongeveer voor je moet betalen. Hangt af van je klasse, je talent, je leeftijd en je contract.":"Roughly what a club has to pay for you. Depends on your level, your talent, your age and your contract.",
+  // ---- bod via je vriend: te duur ----
+  "* heeft zijn trainer overgehaald, maar * kan je marktwaarde van * niet betalen. Er komt geen bod.":"* talked his manager round, but * can't afford your market value of *. No bid is coming.",
+  "* heeft haar trainer overgehaald, maar * kan je marktwaarde van * niet betalen. Er komt geen bod.":"* talked her manager round, but * can't afford your market value of *. No bid is coming.",
+  // ---- sportschool en shirt uit ----
+  "Shirt uit":"Shirt off",
+  "Shirt uit en boven je hoofd zwaaien. Wel een gele kaart (heb je al geel, dan rood!)":"Take your shirt off and swing it above your head. That's a yellow card (if you're already on a yellow, it's red!)",
+  "Je trekt je shirt uit en zwaait ermee boven je hoofd. Het stadion ontploft, de scheids pakt geel.":"You pull your shirt off and swing it above your head. The stadium erupts, the referee reaches for yellow.",
+  "Shirt uit! Je laat je spieren zien aan de tribune. De scheidsrechter is minder onder de indruk: geel.":"Shirt off! You show your muscles to the stand. The referee is less impressed: yellow.",
+  "Je had al geel... tweede gele kaart voor je shirt. ROOD!":"You were already on a yellow... a second yellow for your shirt. RED!",
+  "Gele kaart voor het uittrekken van je shirt.":"Yellow card for taking your shirt off.",
+  "👕 Shirt uit!":"👕 Shirt off!",
+  "Sportschool":"Gym",
+  "Naar de sportschool":"To the gym",
+  "Spieren kweken: hoe vaker je gaat, hoe breder je wordt. Je speler krijgt brede armen, een brede borst en een sixpack. Kans op +1 conditie. Ga je niet, dan zakken je spieren heel langzaam weer af.":"Build muscle: the more often you go, the broader you get. Your player gets big arms, a broad chest and a six-pack. Chance of +1 stamina. If you stop going, your muscles slowly fade again.",
+  "Je gaat naar de sportschool: bankdrukken, squats en buikspieroefeningen.":"You go to the gym: bench press, squats and ab exercises.",
+  "Spieren # → #.":"Muscle # → #.",
+  "Je * gaat een punt omhoog.":"Your * goes up a point.",
+  "Je ziet het in de spiegel: je wordt steviger.":"You can see it in the mirror: you're getting stronger.",
+  "Je armen worden breder en je buikspieren zijn te zien!":"Your arms are getting bigger and your abs are showing!",
+  "Een sixpack en een brede borst: je bent een beer geworden.":"A six-pack and a broad chest: you've become a beast.",
+  "🏋️ Sportschool":"🏋️ Gym",
 };

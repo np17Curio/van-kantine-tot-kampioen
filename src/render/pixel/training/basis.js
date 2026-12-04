@@ -9,7 +9,7 @@
 // info = {uit (jouw uiterlijk, pixel/uiterlijk.js), tenue (je clubtenue), keeper (true als je keeper bent), attr (bij 'train':
 //   afw, pas, drib, verd of cond), id, club (naam), vrouw, leeftijd}.
 // Gebruik de hulpjes hieronder: spelers (zet), achtergronden en kleuren. Alles in pixels, scherp (geen anti-aliasing).
-import { Doek, Img, inkleuren, sprite } from '../rig.js';
+import { Doek, FRAME_DY, Img, inkleuren, sprite } from '../rig.js';
 import { donker, frame, frameOp, lookVan } from '../atlas.js';
 import { regelBreedte, tekst, zonderAccent } from '../font.js';
 export { Doek, Img, inkleuren, sprite, donker, frame, frameOp, lookVan, regelBreedte, tekst, zonderAccent };
@@ -31,7 +31,7 @@ export const look = (uit, tenue, kleding = 'tenue', opties = {}) => lookVan(uit 
 // (frameOp(anim, seconden) rekent dat voor je uit). x = het midden van de speler, y = waar zijn voeten staan, s = schaal (1 = normaal)
 export function zet(g, lk, anim, i, x, {flip = false, s = 1, y = GY} = {}){
   const cv = frame(lk, anim, i, flip);
-  g.drawImage(cv, Math.round(x - (flip ? 50 : 47) * s), Math.round(y - 75 * s), Math.round(cv.width * s), Math.round(cv.height * s));
+  g.drawImage(cv, Math.round(x - (flip ? 50 : 47) * s), Math.round(y - (75 + FRAME_DY) * s), Math.round(cv.width * s), Math.round(cv.height * s));
 }
 // Een bal (pixel) op (x, y) = het midden, op de grond: y = GY - 3
 export function bal(g, x, y, r = 3){ g.fillStyle = '#ffffff'; g.fillRect(Math.round(x - r), Math.round(y - r + 1), r * 2, r * 2 - 2); g.fillRect(Math.round(x - r + 1), Math.round(y - r), r * 2 - 2, r * 2);

@@ -4,7 +4,7 @@
 //  B (beeld 36-61) vroeger: twee kinderen op het veldje achter de kantine, twee jassen als doel (in sepia, zoals een oude foto)
 //  C (beeld 62-95) de tribune: een spandoek SAMEN! met jullie namen, jullie staan er juichend voor
 // Daarna lopen de laatste 16 beelden van de tribune door tot je verder klikt (zoals de mijlpaalgoal).
-import { inkleuren, sprite } from './rig.js';
+import { FRAME_DY, inkleuren, sprite } from './rig.js';
 import { donker, frame, frameOp, lookVan } from './atlas.js';
 import { MH, MW, STIJL, tribune, veldB } from './mijlpaal.js';
 import { tekst, zonderAccent } from './font.js';
@@ -42,7 +42,7 @@ export function maakSamen(info = {}){
   const vroegerLabel = inkleuren(sprite(52, 9, c => tekst(c, 2, 2, 'VROEGER', 'w')), pal);
   const TRIB = []; const trib = f => TRIB[f % 8] || (TRIB[f % 8] = tribune(f % 8, 'SAMEN!', namen).map(im => inkleuren(im, pal)));
   const zet = (g, look, anim, i, x, flip = false, s = 1, y = GY) => { const cv = frame(look, anim, i, flip);
-    g.drawImage(cv, Math.round(x - (flip ? 50 : 47) * s), Math.round(y - 75 * s), Math.round(cv.width * s), Math.round(cv.height * s)); };
+    g.drawImage(cv, Math.round(x - (flip ? 50 : 47) * s), Math.round(y - (75 + FRAME_DY) * s), Math.round(cv.width * s), Math.round(cv.height * s)); };
   // flitsjes van fotografen
   const flits = (g, f, n = 3) => { g.fillStyle = '#ffffff'; for (let i = 0; i < n; i++){ const k = ((f * 7 + i) * 2654435761) >>> 0; if (k % 3) continue; const x = k % MW, y = 8 + (k >> 8) % 40; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } };
 

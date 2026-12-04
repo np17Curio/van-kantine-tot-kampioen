@@ -192,7 +192,7 @@ export function animSoort(type, l){
 export const animVariant = (type, l) => { const k = keuze(type, l); return k ? k[1] : 'normaal'; };
 // Houdingen die een speler in een stap kan aannemen (veld3d tekent ze; 2D negeert ze)
 export const POSES = ['duw', 'struikel', 'val', 'sliding', 'steek', 'schouder', 'trek', 'borst', 'kopstoot', 'lach', 'roep', 'kalm', 'wijs', 'protest', 'wuif', 'kaart', 'sorry', 'kniel', 'ssst', 'juich', 'klap', 'praat', 'vang', 'blok', 'omhaal', 'volley', 'spreid', 'jockey',
-  'heupwieg', 'vliegtuig', 'kracht', 'knieslide', 'robot', 'kangoeroe', 'pirouette', 'boogschutter', 'polonaise', 'overspring', 'balen'];
+  'heupwieg', 'vliegtuig', 'kracht', 'knieslide', 'shirtUit', 'shirtZwaai', 'robot', 'kangoeroe', 'pirouette', 'boogschutter', 'polonaise', 'overspring', 'balen'];
 // Het script: een lijst stappen. Elke stap verplaatst spelers en/of de bal in d milliseconden.
 // moves: {id:{x, y, z, pose, rol}}  ·  bal: {to, boog, krul, trap, van} of {volg}  ·  fx: tekst-effect aan het eind van de stap
 // Hoe diep de bal bij een goal het net in gaat: net vóór het achternet (dat hangt 1,8 m achter de lijn, veld3d.js)
@@ -279,7 +279,7 @@ function animScriptBasis(a){
   }
   // ===== Juichdans na jouw goal (dansen.js) =====
   if (c === 'dans'){
-    const NAAM = {heupwieg:'💃 Heupwieg', vliegtuig:'✈️ Vliegtuig', kracht:'💪 Krachtpose', knieslide:'🛷 Knieslide', robot:'🤖 Robot', kangoeroe:'🦘 Kangoeroe', pirouette:'🌀 Pirouette', boogschutter:'🏹 Boogschutter', polonaise:'🕺 Teamdans'};
+    const NAAM = {heupwieg:'💃 Heupwieg', vliegtuig:'✈️ Vliegtuig', kracht:'💪 Krachtpose', knieslide:'🛷 Knieslide', shirt:'👕 Shirt uit!', robot:'🤖 Robot', kangoeroe:'🦘 Kangoeroe', pirouette:'🌀 Pirouette', boogschutter:'🏹 Boogschutter', polonaise:'🕺 Teamdans'};
     // je begint waar je scoorde (voor het doel) en viert hem bij de hoekvlag P; de teamgenoten rennen achter je aan
     const P = {x:99, y:58}, fx = {t:NAAM[v] || 'Feest!', kl:'#ffd84a'};
     const maten = {A:{x:P.x - 3.5, y:P.y + 2.5, pose:'juich'}, B:{x:P.x + 2.5, y:P.y + 2.2, pose:'juich'}, C:{x:P.x - 5, y:P.y + .8, pose:'klap'}};
@@ -294,6 +294,12 @@ function animScriptBasis(a){
       stap(800, {J:{x:P.x - 2, y:P.y - 7, pose:null}, ...volg}, null);
       stap(1300, {J:{x:P.x, y:P.y, pose:'knieslide'}}, null, fx);
       stap(1300, maten, null);
+    } else if (v === 'shirt'){ // naar de hoekvlag, shirt over je hoofd, zwaaien voor de tribune; dan de scheids met geel
+      stap(900, {J:{x:P.x, y:P.y, pose:null}, ...volg}, null);
+      stap(700, {J:{pose:'shirtUit'}}, null);
+      stap(1500, {J:{pose:'shirtZwaai'}}, null, fx);
+      stap(1200, maten, null);
+      if (a.geel && E.R) stap(900, {R:{x:P.x - 1.4, y:P.y - 1.6, pose:'kaart'}, J:{pose:'shirtZwaai'}}, null, a.rood ? 'rood' : 'geel');
     } else if (v === 'polonaise'){ // eerst naar de hoekvlag, dan de hele ploeg in een rij achter je aan
       stap(900, {J:{x:P.x, y:P.y, pose:null}, A:{x:P.x - 1.2, y:P.y + .4}, B:{x:P.x - 2.4, y:P.y + .8}, C:{x:P.x - 3.6, y:P.y + 1.2}}, null);
       const rij = (dx, dy) => ({J:{x:P.x + dx, y:P.y + dy, pose:'polonaise'}, A:{x:P.x + dx - 1.2, y:P.y + dy + .4, pose:'polonaise'}, B:{x:P.x + dx - 2.4, y:P.y + dy + .8, pose:'polonaise'}, C:{x:P.x + dx - 3.6, y:P.y + dy + 1.2, pose:'polonaise'}});

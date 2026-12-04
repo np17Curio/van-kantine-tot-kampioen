@@ -2,7 +2,7 @@ import { S } from '../../core/state.js';
 import { pick } from '../../core/utils.js';
 
 /* ===================== Juichdansen ===================== */
-// Na een eigen goal kies je hoe je hem viert (wedstrijd.js: dansKies). Alleen show: geen effect op fans, kaarten of moraal.
+// Na een eigen goal kies je hoe je hem viert (wedstrijd.js: dansKies). Alleen show, behalve 'shirt': je shirt uittrekken is geel (kaart: true).
 // De bewegingen staan als houdingen in render/veld3d.js (POSE, dezelfde naam als de id) en het script in render/pitch.js (soort 'dans').
 // vanaf: zoveel carrièregoals heb je nodig voor deze dans.
 export const DANSEN = [
@@ -14,6 +14,8 @@ export const DANSEN = [
     log:['Je spant je biceps en brult naar de tribune.', 'Krachtpose bij de hoekvlag. De fotografen kunnen hun geluk niet op.']},
   {id:'knieslide',    n:'Knieslide',    i:'🛷', vanaf:0,  s:'Op je knieën over het gras glijden',
     log:['Je glijdt op je knieën over het natte gras, armen in de lucht.', 'Een knieslide van een meter of vijf. De groundsman is minder blij.']},
+  {id:'shirt',        n:'Shirt uit',    i:'👕', vanaf:0,  kaart:true, s:'Shirt uit en boven je hoofd zwaaien. Wel een gele kaart (heb je al geel, dan rood!)',
+    log:['Je trekt je shirt uit en zwaait ermee boven je hoofd. Het stadion ontploft, de scheids pakt geel.', 'Shirt uit! Je laat je spieren zien aan de tribune. De scheidsrechter is minder onder de indruk: geel.']},
   {id:'robot',        n:'Robot',        i:'🤖', vanaf:3,  s:'Stijve armen, schokkerig op de maat',
     log:['Je doet de robot. Stijf, schokkerig en heel serieus.', 'Piep, krak: de robot bij de hoekvlag. Je teamgenoten liggen dubbel.']},
   {id:'kangoeroe',    n:'Kangoeroe',    i:'🦘', vanaf:10, s:'Hoge sprongen met je knieën omhoog',

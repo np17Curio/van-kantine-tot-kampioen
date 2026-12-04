@@ -2,6 +2,7 @@
 // Zie basis.js voor de afspraken (TW × TH pixels, T_FPS, T_FRAMES, de hulpjes). Hier: tactiek, extra trainen, indruk maken op de
 // trainer, videoanalyse, de talentcoach, de derde helft, jonge spelers helpen en de fysio. Geen woorden in het beeld.
 import { uiterlijkVoor } from '../uiterlijk.js';
+import { FRAME_DY } from '../rig.js';
 import { GY, KLEUR, TH, TW, T_FPS, bal, frame, frameOp, inkleuren, kamer, look, palet, pion, sprite, trainingsveld, zet } from './basis.js';
 
 // ---------- hulpjes ----------
@@ -36,7 +37,7 @@ function doel(g, x, y, w, h){
 function stoel(g, x){ blok(g, x - 10, GY - 28, 3, 28, 'X'); blok(g, x - 10, GY - 12, 17, 3, 'x'); blok(g, x + 4, GY - 9, 2, 9, 'X'); blok(g, x - 8, GY - 9, 2, 9, 'X'); }
 // liggend op de rug, het hoofd links: het beeld van de speler een kwartslag gedraaid, het midden van het lijf op (cx, cy).
 // d: hoeveel de heup in dit beeld naar voren staat (anders schuift het lijf op en neer)
-function liggend(g, lk, anim, i, cx, cy, d = 0){ g.save(); g.translate(R(cx), R(cy + d)); g.rotate(-Math.PI / 2); g.drawImage(frame(lk, anim, i), -47, -47); g.restore(); }
+function liggend(g, lk, anim, i, cx, cy, d = 0){ g.save(); g.translate(R(cx), R(cy + d)); g.rotate(-Math.PI / 2); g.drawImage(frame(lk, anim, i), -47, -47 - FRAME_DY); g.restore(); }
 // een klembord (in de hand van de trainer)
 function klembord(g, x, y){ blok(g, x - 1, y - 1, 12, 14, 'k'); blok(g, x, y, 10, 12, 'Q'); blok(g, x + 1, y + 2, 8, 9, 'w'); blok(g, x + 3, y - 1, 4, 2, 'x');
   for (let i = 0; i < 3; i++) blok(g, x + 2, y + 4 + i * 2, 5 - (i % 2) * 2, 1, 'X'); }
@@ -266,6 +267,20 @@ export const ANIMATIES = {
       liggend(g, ik, 'schiet', b, CX, CY, HEUP[b]);
       blok(g, CX - 12, 91, 124 - CX + 12, 4, 'v'); blok(g, CX - 12, 91, 124 - CX + 12, 1, '#5b86e8');     // (de rand van de tafel voor je lijf langs)
       if (b === 5 && f % 4 < 2){ blok(g, CX + 2, CY - 24, 1, 3, 'w'); blok(g, CX + 14, CY - 24, 1, 3, 'w'); } // rekken!
+    }};
+  },
+  // De sportschool (game/week.js 'gym'): shirt uit, halters krullen voor de spiegel. Hoe vaker je gaat, hoe breder je bent
+  gym: info => {
+    const bg = kamer(info.tenue, {muur:'c', vloer:'z', plint:'Z'}), c = bg.getContext('2d');
+    blok(c, 120, 18, 84, 58, 'X'); blok(c, 122, 20, 80, 54, 'm'); blok(c, 150, 20, 2, 54, 'x'); blok(c, 178, 20, 2, 54, 'x');   // een spiegelwand
+    blok(c, 14, 70, 44, 3, 'X'); blok(c, 16, 73, 3, GY - 73, 'X'); blok(c, 53, 73, 3, GY - 73, 'X');                             // het halterrek
+    for (let i = 0; i < 4; i++){ blok(c, 18 + i * 10, 64 - i, 8, 4 + i, 'z'); blok(c, 20 + i * 10, 65 - i, 4, 2 + i, 'Z'); }
+    blok(c, 8, 30, 60, 8, 'e'); blok(c, 10, 32, 56, 4, 'E');                                                                         // een banner
+    const ik = look(info.uit, info.tenue, 'bloot');
+    return {teken(g, f){
+      g.drawImage(bg, 0, 0);
+      zet(g, ik, 'halter', frameOp('halter', f / T_FPS), 100);
+      if (f % 8 < 4){ blok(g, 116, GY - 62, 1, 2, 'w'); blok(g, 84, GY - 60, 1, 2, 'w'); }  // zweetdruppels
     }};
   },
 };

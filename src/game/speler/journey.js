@@ -1,5 +1,5 @@
-import { S, club, mod, ovr, salarisVoor, seizoenLabel, somVoor, waarde } from '../../core/state.js';
-import { clamp, pick, randInt, rnd, shuffle } from '../../core/utils.js';
+import { S, bodSom, club, kanBetalen, mod, ovr, salarisVoor, seizoenLabel, somVoor, waarde } from '../../core/state.js';
+import { clamp, geldTxt, pick, randInt, rnd, shuffle } from '../../core/utils.js';
 import { AANTAL_RONDES, CLUBS, DIVS, LAAGSTE, liefNamen, clubsLand, divClubs, WINTER, rondeInWeek, weekFactor, LINIE_VAN, POS } from '../../data/gegevens.js';
 import { SPEEL_LANDEN, thuisLand } from '../../data/landen.js';
 import { andereWereldClub, andereWereldIds, clubPlek, vreemdeClub } from '../transfers/buitenland.js';
@@ -736,7 +736,10 @@ export function vriendBodVenster(soort){
   const bl = K.land !== thuisLand(); // (een overstap naar het buitenland kan ook in de winterstop)
   sp.vriendBod = null;
   const c = zijnClubInfo();
-  const bod = {club:K.club, ...(bl ? {land:K.land} : {}), salaris:Math.round(salarisVoor(c.t, ovr(sp), c.s) / 100) * 100, jaren:sp.leeftijd >= 31 ? randInt(1, 2) : randInt(2, 4), som:somVoor(sp, c), viaVriend:true};
+  // Een echt bod: je marktwaarde. Kan zijn club dat niet betalen, dan gaat het niet door (geen bod van een fractie van wat je waard bent)
+  const som = sp.contract > 0 ? bodSom(sp, c) : 0;
+  if (som == null) return {tekst:`${v.voornaam} heeft ${vr.zijn} trainer overgehaald, maar ${c.n} kan je marktwaarde van ${geldTxt(waarde(sp))} niet betalen. Er komt geen bod.`};
+  const bod = {club:K.club, ...(bl ? {land:K.land} : {}), salaris:Math.round(salarisVoor(c.t, ovr(sp), c.s) / 100) * 100, jaren:sp.leeftijd >= 31 ? randInt(1, 2) : randInt(2, 4), som, viaVriend:true};
   return {bod, tekst:`${v.voornaam} heeft ${vr.zijn} trainer overgehaald: ${c.n}${bl ? ` uit ${K.land}` : ''} wil je hebben!`};
 }
 
@@ -902,7 +905,7 @@ export function vriendWeek(eerste){
     if (J && J.verleiding && v.band < 25 && !v.gestopt && S.ronde === WINTER && v.vosJaar !== S.jaar && !S.wachtEv){ v.vosJaar = S.jaar; S.wachtEv = vosOpnieuw(); }
     // Hij vraagt of jij naar zijn club komt (hooguit eens per seizoen, als jij daar minstens wissel zou zijn)
     else if (bandWeek()) return;
-    else if ((!J || J.verleiding || S.jaar - J.jaar >= 1) && v.band >= 20 && v.lokJaar !== S.jaar && S.ronde >= 6 && !bijJou() && !vriendApart() && !sp.o23 && !sp.huur && !sp.clubloos && !eersteSeizoen() && !sp.vriendBod && !v.komt && !S.wachtEv && v.club != null && !vriendVerboden().has(v.club) && rnd() < .05 && rolBijHem() !== 'tribune'){ v.lokJaar = S.jaar; S.wachtEv = vriendLokt(); }
+    else if ((!J || J.verleiding || S.jaar - J.jaar >= 1) && v.band >= 20 && v.lokJaar !== S.jaar && S.ronde >= 6 && !bijJou() && !vriendApart() && !sp.o23 && !sp.huur && !sp.clubloos && !eersteSeizoen() && !sp.vriendBod && !v.komt && !S.wachtEv && v.club != null && !vriendVerboden().has(v.club) && (sp.contract <= 0 || kanBetalen(sp, vriendClubInfo())) && rnd() < .05 && rolBijHem() !== 'tribune'){ v.lokJaar = S.jaar; S.wachtEv = vriendLokt(); }
     return;
   }
   // Geen contact meer (na een breuk op afstand): af en toe een berichtje van hem

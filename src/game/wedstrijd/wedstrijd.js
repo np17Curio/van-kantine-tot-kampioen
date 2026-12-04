@@ -576,8 +576,13 @@ export function dansKies(id){
   S.sp.dans = d.id;
   // de herhaling van je goal komt na de dans (pitch.js); bij een VAR-check was er geen herhaling
   const goal = (M.animQ || []).slice().reverse().find(a => a.dansNa && a.goal);
-  animPush(M, {soort:'dans', type:'dans', variant:d.id, onder:`${D.m} · ${d.i} ${d.n}`, herhaal:goal && !goal.varCheck ? goal.id : null});
+  const alGeel = M.geel;
+  animPush(M, {soort:'dans', type:'dans', variant:d.id, onder:`${D.m} · ${d.i} ${d.n}`, herhaal:goal && !goal.varCheck ? goal.id : null, geel:!!d.kaart, rood:!!d.kaart && alGeel});
   M.log.push({m:D.m, t:`${d.i} ${dansTekst(d)}`, k:''});
+  if (d.kaart){ // je shirt uittrekken bij het juichen: altijd geel (en met al een gele kaart dus rood)
+    if (M.geel){ M.rood = true; M.roodSoort = 'tweedeGeel'; M.cijfer -= 1.5; onrust(6, 'Rode kaart'); M.log.push({m:D.m, t:'Je had al geel... tweede gele kaart voor je shirt. ROOD!', k:'kaart'}); }
+    else { M.geel = true; M.log.push({m:D.m, t:'Gele kaart voor het uittrekken van je shirt.', k:'kaart'}); }
+  }
   if (D.next && !M.rood){ M.pending = bouwMoment(D.next); return; }
   verderSpelen();
 }

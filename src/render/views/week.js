@@ -207,6 +207,8 @@ function vActiviteiten(){
     return tegel(`${attr(k)} <span class="waarde">${sp.a[k]}</span>`, `${mini(sp.a[k])} ${max ? 'plafond' : `fitheid −${fitKost}`}`, () => doeActiviteit('train', k),
       {uitleg:max ? 'Plafond bereikt: groeit nu alleen nog met sterke wedstrijden.' : `Train ${attr(k).toLowerCase()} · voortgang ${Math.round(trainXP(k) * 100)}% naar +1`}); }).join('')
     + tegel(`Tactiek <span class="waarde">${iz}</span>${advies() === 'tactiek' ? ' <span class="tip">Tip</span>' : ''}`, `${mini(iz)} fitheid −${TRAIN_FIT}`, () => doeActiviteit('tactiek'), {uitleg:`Tactiektraining: ${TACTIEKEN[tid].n.toLowerCase()} · je inzicht in het systeem van de trainer`});
+  const spier = Math.round(sp.spier || 0), gym = tegel(`🏋️ Sportschool <span class="waarde">${spier}</span>`, `${mini(spier)} fitheid −${fitKost}`, () => doeActiviteit('gym'),
+    {uitleg:'Spieren kweken: hoe vaker je gaat, hoe breder je wordt. Je speler krijgt brede armen, een brede borst en een sixpack. Kans op +1 conditie. Ga je niet, dan zakken je spieren heel langzaam weer af.'});
   const extra = heeft('voetbalgek') ? activiteit('extra', '⚽ Extra trainen na de training', 'Kans op +1 bij je zwakste eigenschap · vertrouwen +1 · fitheid −6', () => doeActiviteit('extra')) : '';
   const herstel = activiteit('rust', 'Rustig aan', `Fitheid +22 · focus +${focusWinst(8)} · vorm iets beter`, () => doeActiviteit('rust'))
     + activiteit('mentaal', 'Mentale training', `Focus +${focusWinst(12)} · fitheid +4 · geen training`, () => doeActiviteit('mentaal'))
@@ -217,7 +219,7 @@ function vActiviteiten(){
   const va = verhaalActiviteiten(), verhaal = va.length ? `<div class="actgroep verhaal"><span class="label">Jouw verhaal · ${esc(verhaalTitel(sp))}</span><div class="keuzes">${va.map(a => keuzeKnop(a.l, a.s, () => doeActiviteit(a.id))).join('')}</div></div>` : '';
   return `<section class="activiteiten sblok"><div class="blokkop"><span class="label">Wat doe je deze week? · 1 keuze</span>${knop('⚽ Vrij trainen', () => { tmp.vrijTrainen = true; }, 'klein', 'data-blijf title="Zelf je speler besturen · telt niet als activiteit"')}</div>
     <div class="actgroepen">
-    <div class="actgroep"><span class="label">Trainen</span><span class="muted klein-tekst" title="Hoe beter de club, hoe beter de trainers, de staf en de faciliteiten: dan word je sneller beter">Trainers en faciliteiten: ${faciliteitTekst(clubGroei())}</span><div class="keuzes">${train}${extra}</div></div>
+    <div class="actgroep"><span class="label">Trainen</span><span class="muted klein-tekst" title="Hoe beter de club, hoe beter de trainers, de staf en de faciliteiten: dan word je sneller beter">Trainers en faciliteiten: ${faciliteitTekst(clubGroei())}</span><div class="keuzes">${train}${gym}${extra}</div></div>
     <div class="actgroep"><span class="label">Herstel en mentaal</span><div class="keuzes">${herstel}</div></div>
     <div class="actgroep"><span class="label">Club en sociaal</span><div class="keuzes">${sociaal}</div></div>${verhaal}</div></section>`;
 }

@@ -156,6 +156,11 @@ function vVerhaal(){
     <p class="muted klein-tekst">Karakter: <b>${toonLabel()}</b>${b !== null ? ` · ${v.weg ? 'ex-' + vr.vriend + '' : '' + vr.jeugdvriend + ''} ${esc(v.voornaam)}: ${v.weg ? (v.verbroken ? 'geen contact meer' : bandLabel(b).toLowerCase()) : vriendBandLabel(b).toLowerCase()}${!v.weg && v.gestopt ? ' (gestopt)' : !v.weg && vriendClubNaam() ? (bijJou() ? ' (jouw club)' : ` (${esc(vriendClubNaam())})`) : ''}` : ''}</p>
     <p class="muted klein-tekst">Ouders: ${mensBand(ouders().band)}${sp.relatie ? ` · ${esc(sp.relatie.naam)}: ${mensBand(sp.relatie.band)}` : ''}</p></div>`;
 }
+// Je marktwaarde (wat een club voor je moet betalen), en hoeveel die sinds het begin van het seizoen steeg of daalde
+function vWaarde(){
+  const w = waarde(S.sp), w0 = S.ss.waarde0, d = w0 ? w - w0 : 0, zichtbaar = d && Math.abs(d) >= w0 * .02;
+  return `<p class="seizoenregel" title="Wat een club ongeveer voor je moet betalen. Hangt af van je klasse, je talent, je leeftijd en je contract."><span class="label">Marktwaarde</span> <b>${geldTxt(w)}</b>${zichtbaar ? ` <span class="${d > 0 ? 'goedtxt' : 'fouttxt'}">${d > 0 ? '▲ +' : '▼ −'}${geldTxt(Math.abs(d))}</span> <span class="muted klein-tekst">sinds het begin van het seizoen</span>` : ''}</p>`;
+}
 export function vZij(){
   const sp = S.sp, c = club(), gem = gemCijfer(), st = stand(c.t);
   const vorm = sp.vorm > 1.2 ? 'Topvorm' : sp.vorm > .3 ? 'Goed' : sp.vorm > -.3 ? 'Normaal' : sp.vorm > -1.2 ? 'Matig' : 'Slecht';
@@ -168,6 +173,7 @@ export function vZij(){
       ${vStatus()}
       <div class="balken2">${balk('Fitheid', sp.fit, 'st')}${balk('Moraal', sp.moraal, 'st')}${balk('Focus', sp.focus ?? 65, 'st')}${balk('Vertrouwen', sp.vert, 'st')}</div>
       <p class="seizoenregel"><span class="label">Dit seizoen</span> <b>${S.ss.wed} wed · ${S.ss.g} G · ${S.ss.a} A</b>${gem === null ? '' : ` · gem. <b>${gem.toFixed(1).replace('.', ',')}</b>`}</p>
+      ${vWaarde()}
       ${sp.blessure > 0 ? `<p style="color:var(--fout)">${sp.verlof ? 'Zwangerschapsverlof' : `Geblesseerd${sp.blesSoort && sp.blesSoort.kort ? ` (${esc(sp.blesSoort.kort)})` : ''}`}: nog ${sp.blessure} ${sp.blessure === 1 ? 'week' : 'weken'}</p>` : ''}
       ${meer('overjou', 'Meer over jou', `
         ${mijnPers().length ? `<div class="perschips">${mijnPers().map(id => `<span class="tag pers" title="In het veld: ${esc(PERS[id].veld)} Buiten het veld: ${esc(PERS[id].buiten)}">${PERS[id].i} ${PERS[id].n}</span>`).join('')}</div>` : ''}
@@ -175,7 +181,6 @@ export function vZij(){
         <div class="balken2">${vKalmte()}${balk('Reputatie', sp.rep, 'st')}</div>
         <div class="feiten">
           <div><span class="label">Vorm</span><b>${vorm}</b></div>
-          <div><span class="label">Marktwaarde</span><b>${geldTxt(waarde(sp))}</b></div>
           <div><span class="label">${salarisLabel(c.t)}</span><b>${geldTxt(sp.salaris)}</b></div>
           <div><span class="label">Contract</span><b>${Math.max(sp.contract, 0)} jaar${sp.clausule && sp.clausule.club === sp.club ? `<br><span class="muted klein-tekst">afkoopsom ${geldTxt(sp.clausule.bedrag)}</span>` : ''}</b></div>
           ${S.ss.geel || S.ss.rood ? `<div><span class="label">Kaarten</span><b>${S.ss.geel || 0} geel · ${S.ss.rood || 0} rood</b></div>` : ''}

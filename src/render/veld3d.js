@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { hashGetal, jijLeeftijd, jijTattoo, tenueVoor, uiterlijkVoor } from './pixel/uiterlijk.js';
+import { hashGetal, jijLeeftijd, jijSpier, jijTattoo, tenueVoor, uiterlijkVoor } from './pixel/uiterlijk.js';
 import { anker, FIGUUR_PX, frame, frameOp, lookVan } from './pixel/atlas.js';
 import { BAL_VOOR } from './pixel/animaties.js';
-import { BAL as BAL_PX, inkleuren } from './pixel/rig.js';
+import { BAL as BAL_PX, inkleuren, spierVan } from './pixel/rig.js';
 
 /* ===================== 3D-veld ===================== */
 // Tekent dezelfde toestand als het 2D-veld (spelers en bal in meters: x 0-105, y 0-68, z = hoogte), maar dan in 3D.
@@ -254,7 +254,7 @@ const POSE = {
   vang:{boven:true}, blok:{}, omhaal:{vast:true}, volley:{duur:700}, spreid:{vast:true}, jockey:{boven:true},
   // juichdansen (game/wedstrijd/dansen.js; script in pitch.js, soort 'dans')
   zit:{vast:true, camera:true},
-  heupwieg:{camera:true}, vliegtuig:{loopt:true}, kracht:{camera:true}, knieslide:{vast:true}, robot:{camera:true}, kangoeroe:{camera:true},
+  heupwieg:{camera:true}, vliegtuig:{loopt:true}, kracht:{camera:true}, knieslide:{vast:true}, shirtUit:{camera:true, vast:true}, shirtZwaai:{camera:true}, robot:{camera:true}, kangoeroe:{camera:true},
   pirouette:{camera:true}, boogschutter:{camera:true}, polonaise:{loopt:true},
   // voorbij dribbelen (stijlbron 'voorbij'): over de sliding springen, en de verdediger die balend blijft liggen
   overspring:{vast:true}, balen:{vast:true},
@@ -264,7 +264,7 @@ export const POSE_NAMEN = Object.keys(POSE);
 // Wie is dit (voor een vast uiterlijk): jij, of een speler van een club
 function sleutelVan(e, T){
   const p = T.ploegen || {};
-  if (e.id === 'J' && (e.rol === 'wij' || e.rol === 'k' || !e.rol)) return 'jij|' + (p.jij || 'x') + (p.jijUit ? '|' + [p.jijUit.huid, p.jijUit.haar, p.jijUit.kapsel, p.jijUit.lengte || '', p.jijUit.bmi || '', p.jijUit.schoen ?? '', p.jijUit.baard || ''].join(',') : '') + (p.band ? '|C' : '') + '|L' + jijLeeftijd() + '|T' + jijTattoo(); // (ouder worden: pixel/leeftijd.js; tattoos: pixel/tattoo.js)
+  if (e.id === 'J' && (e.rol === 'wij' || e.rol === 'k' || !e.rol)) return 'jij|' + (p.jij || 'x') + (p.jijUit ? '|' + [p.jijUit.huid, p.jijUit.haar, p.jijUit.kapsel, p.jijUit.lengte || '', p.jijUit.bmi || '', p.jijUit.schoen ?? '', p.jijUit.baard || ''].join(',') : '') + (p.band ? '|C' : '') + '|L' + jijLeeftijd() + '|T' + jijTattoo() + '|M' + spierVan(jijSpier()); // (ouder worden: pixel/leeftijd.js; tattoos: pixel/tattoo.js)
   if (e.rol === 'R') return 'scheids|' + (p.zij ?? '');
   if (T.rivaal && e.id === T.rivaal.id) return 'rivaal|' + T.rivaal.naam; // (je rivaal ziet er altijd hetzelfde uit)
   if (T.vriend && e.id === T.vriend.id) return 'vriend|' + T.vriend.naam; // (en je jeugdvriend ook)

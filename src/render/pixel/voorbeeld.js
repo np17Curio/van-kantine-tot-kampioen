@@ -5,7 +5,7 @@
 import { STANDAARD } from '../../data/tenues.js';
 import { BAL_VOOR, ANKER_X } from './animaties.js';
 import { frame, frameOp, lookVan } from './atlas.js';
-import { BAL, GROND, inkleuren } from './rig.js';
+import { BAL, FRAME_DY, GROND, inkleuren } from './rig.js';
 import { uiterlijkVoor } from './uiterlijk.js';
 
 const BW = 160, BH = 200, VLOER = 172; // het interne beeld (pixels) en waar de voeten staan
@@ -71,7 +71,7 @@ export function speelReel(cv, look, reel){
     // schaduw onder de voeten
     g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(BW / 2 - 18, VLOER - 1, 36, 3); g.fillRect(BW / 2 - 13, VLOER - 2, 26, 5);
     // de speler: het ankerpunt (heup boven de voeten) midden in beeld, de voeten op de vloer
-    const ax = ANKER_X + 1, ay = GROND + 1, x0 = BW / 2 - ax * sx, y0 = VLOER - ay * sy;
+    const ax = ANKER_X + 1, ay = GROND + 1 + FRAME_DY, x0 = BW / 2 - ax * sx, y0 = VLOER - ay * sy;
     g.drawImage(f, x0, y0, f.width * sx, f.height * sy);
     // de bal: aan de voet bij het dribbelen, vóór de voet bij het schieten en daarna weg
     let b = null;

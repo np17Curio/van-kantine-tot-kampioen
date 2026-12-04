@@ -1,7 +1,7 @@
 import { kindVoetbalWeek } from './prive/kindvoetbal.js';
 import { clubGroei } from './speler/faciliteiten.js'; // (betere club, betere trainers en faciliteiten: sneller beter)
 import { hoogtepuntWeek } from './speler/hoogtepunten.js';
-import { S, mod, ovr, tmp, attr as attrN } from '../core/state.js';
+import { S, mod, ovr, tmp, waarde, attr as attrN } from '../core/state.js';
 import { clamp, rnd } from '../core/utils.js';
 import { AANTAL_RONDES, TRAINBAAR, weekFactor } from '../data/gegevens.js';
 import { maakEvent } from './gebeurtenissen.js';
@@ -55,7 +55,9 @@ export function nieuweWeek(eerste){
   if (!eerste){
     sp.focus = clamp(sp.focus + (65 - sp.focus) * (sp.focus < 50 || sp.focus > 80 ? .2 : .1) + (sp.focus < 75 ? (sp.items.meditatie ? 1 : 0) + (sp.items.matras ? 1 : 0) : 0) - (sp.leeftijd < 18 && sp.ouders.boos ? 2 : 0), 0, 100); // laag? dan herstel je sneller
   }
+  if (!eerste && sp.spier && !(S.week && S.week.gym)) sp.spier = Math.max(0, sp.spier - .6); // (niet naar de sportschool: je spieren zakken heel langzaam weer af)
   S.week = {gedaan:false, tekst:[], school: sp.leeftijd < 18 ? maakSchoolvraag(sp) : null};
+  if (S.ss && S.ss.waarde0 == null) S.ss.waarde0 = waarde(sp); // (je marktwaarde aan het begin van het seizoen: zo zie je hoeveel je gestegen of gezakt bent)
   if (sp.leeftijd < 18) vakkenRecht(sp, S.week); // (verhuisd naar een ander land: je oude cijfers horen bij de vakken van je nieuwe school)
   const huur = woning().huur;
   if (!eerste && huur){
@@ -165,6 +167,14 @@ export function doeActiviteit(soort, attr){
       t = sp.leeftijd < 18 ? 'Je hangt tot laat met vrienden in het dorp. Je komt te laat op de training en de trainer is niet blij.' : isProf() ? 'Gezellig avondje met de selectie... tot er een foto van jou op een tafel in de krant staat. De trainer is niet blij.' : 'Gezellig avondje met de selectie... maar je komt veel te laat thuis en verslaapt je voor de training. De trainer is niet blij.';
       if (sp.leeftijd >= 18){ ergernis(10); uitgaanKrant(rnd() < .5 ? 'feest' : 'boete', true); }
     } else { t = sp.leeftijd < 18 ? 'Je gaat met je vrienden naar de film en daarna patat halen. Even geen voetbal in je hoofd.' : 'Gezellig avondje uit met de selectie. De sfeer in de kleedkamer is top.'; if (sp.leeftijd >= 18){ ergernis(4); uitgaanKrant('uit'); } }
+  } else if (soort === 'gym'){
+    // De sportschool: hoe vaker je gaat, hoe gespierder (S.sp.spier 0-100) en breder je speler (render/pixel/uiterlijk.js, rig.js spierVan)
+    mod('fit', sp.items.fitness ? -5 : -8);
+    const voor = sp.spier || 0, na = sp.spier = Math.min(100, voor + Math.max(2, Math.round((100 - voor) * .1))); S.week.gym = true;
+    const groei = sp.a.cond < plafond() && rnd() < .2 * weekFactor(); if (groei) verhoog('cond', 1);
+    const NIV = ['', 'Je ziet het in de spiegel: je wordt steviger.', 'Je armen worden breder en je buikspieren zijn te zien!', 'Een sixpack en een brede borst: je bent een beer geworden.'];
+    const tier = w => w >= 70 ? 3 : w >= 40 ? 2 : w >= 15 ? 1 : 0;
+    t = `Je gaat naar de sportschool: bankdrukken, squats en buikspieroefeningen. Spieren ${Math.round(voor)} → ${Math.round(na)}.${groei ? ` Je ${attrN('cond').toLowerCase()} gaat een punt omhoog.` : ''}${tier(na) > tier(voor) ? ' ' + NIV[tier(na)] : ''}`;
   } else if (soort === 'huiswerk'){
     mod('focus', 6); mod('fit', 6); S.week.huiswerk = true;
     const v = S.week.school; if (v && !v.klaar) haalFoutWeg(v);

@@ -5,7 +5,7 @@
 //  C (beeld 66-89) de tribune ontploft: springende fans met sjaals, een spandoek met 1E GOAL / 50 GOALS / 100 GOALS
 // Daarna lopen de laatste 16 beelden van de tribune door tot je verder klikt (zoals de huldiging).
 // Achtergronden, net, bal en fans worden in sleutels getekend en ingekleurd; de spelers komen uit atlas.js (frame).
-import { BAL, Doek, Img, inkleuren, sprite } from './rig.js';
+import { BAL, Doek, FRAME_DY, Img, inkleuren, sprite } from './rig.js';
 import { donker, frame, frameOp, lookVan } from './atlas.js';
 import { ANIMS } from './animaties.js';
 import { fans } from './opkomst.js';
@@ -110,7 +110,7 @@ export function tribune(f, kop, naam){
 }
 
 // ---------- de dansen: waar sta je (sommige dansen gaan over het veld) ----------
-const DANS_ANIM = id => (id && ANIMS[id] ? id : 'juich');
+const DANS_ANIM = id => (id === 'shirt' ? 'shirtZwaai' : id && ANIMS[id] ? id : 'juich'); // (shirt uit: atlas.js tekent je dan zonder shirt)
 function dansPlek(id, t){ // t in seconden sinds het begin van de dans
   const u = Math.min(1, t / 3.4);
   if (id === 'vliegtuig') return 36 + 140 * u;
@@ -139,7 +139,7 @@ export function maakMijlpaal(info = {}){
   const herhaling = inkleuren(sprite(60, 9, c => { c.circ(3, 4, 2, 'r'); tekst(c, 8, 2, 'HERHALING', 'w'); }), pal);
   const TRIB = []; const trib = f => TRIB[f % 8] || (TRIB[f % 8] = tribune(f % 8, kop, spNaam).map(im => inkleuren(im, pal)));
   const dans = DANS_ANIM(info.dans), soort = info.soort || 'schot';
-  const zet = (g, look, anim, i, x, flip = false) => g.drawImage(frame(look, anim, i, flip), Math.round(x) - (flip ? 50 : 47), GY - 75);
+  const zet = (g, look, anim, i, x, flip = false) => g.drawImage(frame(look, anim, i, flip), Math.round(x) - (flip ? 50 : 47), GY - 75 - FRAME_DY);
 
   // de bal in deel A: [x, y] of null (de speler heeft hem dan zelf)
   const SCH = soort === 'kop' ? 112 : soort === 'pen' ? 100 : 70; // waar je staat als je schiet of kopt
