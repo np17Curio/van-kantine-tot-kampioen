@@ -155,24 +155,15 @@ function gezichtshaar(c, baard, zij){
     else { c.hline(18, 22, 5, 'k'); c.rect(19, 23, 3, 1, 's'); }
     return;
   }
-  snor(c, zij);                                                                               // de snor (ook bij het sikje)
-  // Sikje: de snor loopt langs de mondhoeken omlaag naar een volle sik op de kin, die een puntje onder de kaak uitsteekt.
-  // De onderlip blijft vrij (een streepje huid), zodat de mond niet in het haar verdwijnt
+  // Sikje: alleen een klein plukje op de kin (geen snor, niets langs de mondhoeken). De onderlip blijft vrij, onderaan een
+  // puntje dat net onder de kaak uitsteekt
   if (baard === 'sikje'){
-    if (zij){
-      c.px(27, 22, 'H');                                                          // de mondhoek omlaag
-      c.rect(27, 23, 5, 2, 'h'); c.px(30, 23, 's'); c.px(31, 23, 's');             // de sik, met een stukje onderlip
-      c.rect(28, 25, 4, 1, 'H'); c.px(27, 24, 'H');                               // het puntje onder de kin, schaduw aan de kaakkant
-      c.px(29, 24, 'H');                                                          // wat textuur
-      c.hline(28, 22, 3, 'k');                                                    // de mond
-    } else {
-      c.px(16, 23, 'H'); c.px(25, 23, 'H');                                       // vanaf de mondhoeken omlaag
-      c.rect(17, 23, 8, 2, 'h'); c.rect(19, 23, 4, 1, 's');                       // de sik rond de kin, de onderlip vrij
-      c.rect(18, 25, 6, 1, 'h'); c.hline(19, 25, 4, 'H');                         // het puntje onder de kaak
-      c.px(17, 24, 'H'); c.px(24, 24, 'H'); c.px(20, 24, 'H'); c.px(22, 24, 'H');  // schaduw aan de randen en wat haartjes
-      c.hline(18, 22, 5, 'k');                                                    // de mond
-    }
+    if (zij){ c.rect(28, 24, 3, 1, 'h'); c.px(28, 24, 'H'); c.rect(29, 25, 2, 1, 'h'); c.px(30, 25, 'H'); return; }
+    c.rect(18, 24, 6, 1, 'h'); c.px(18, 24, 'H'); c.px(23, 24, 'H');                // de sik op de kin, donker aan de randen
+    c.rect(19, 25, 4, 1, 'h'); c.px(21, 25, 'H');                                    // het puntje onder de kaak
+    return;
   }
+  snor(c, zij);
 }
 // De wenkbrauwen van voren: de linker tekenen en precies gespiegeld (om x = 20, het midden van de ogen) de rechter, zodat ze
 // allebei even hoog en even dik zijn. (Twee losse lijnen in tegengestelde richting gaven verschillende pixels: de linker raakte
