@@ -1,4 +1,4 @@
-import { S, club, gemCijfer, mod, ovr, salarisVoor, waarde, somVoor } from '../../core/state.js';
+import { S, bodSom, club, gemCijfer, kanBetalen, mod, ovr, salarisVoor, waarde, somVoor } from '../../core/state.js';
 import { pick, randInt, rnd } from '../../core/utils.js';
 import { CLUBS, CLUBS_LAND, DIVS, ELITE_ID, ELITE_THUIS, GAST_START, MIN, NL_CLUBS, WERELD, WINTER, clubNaam, clubsLand, divClubs, landBasis, zetClubs, zetWereld } from '../../data/gegevens.js';
 import { speelRonde, stand } from '../competitie/spelers.js';
@@ -42,7 +42,7 @@ export function buitenlandseBods(modus, winter){
   const sp = S.sp, eigen = club(), o = ovr(sp), score = transferScore();
   if (!(modus === 'normaal' || modus === 'vrij') || eigen.t < 1 || sp.leeftijd < 18 || sp.o23 || sp.huur) return [];
   const gem = gemCijfer() ?? S.vorigGem ?? 6.5, uit = [];
-  const past = (land, id) => { const c = vreemdeClub(land, id); return c.t >= Math.max(1, eigen.t - 1) && c.t <= eigen.t && score >= MIN[c.t] - 2 && c.s <= o + 8 && pastBijClub(c.s); }; // (niet veel zwakker dan jij)
+  const past = (land, id) => { const c = vreemdeClub(land, id); return c.t >= Math.max(1, eigen.t - 1) && c.t <= eigen.t && score >= MIN[c.t] - 2 && c.s <= o + 8 && pastBijClub(c.s) && (!(sp.contract > 0 && eigen.t <= 2) || kanBetalen(sp, c)); }; // (met een contract: alleen clubs die je marktwaarde kunnen betalen) // (niet veel zwakker dan jij)
   // Scouts van een buitenlandse club volgden je dit seizoen: dat bod komt er zeker (als je nog goed genoeg bent)
   const sc = sp.scout; if (sc && sc.land !== thuisLand() && past(sc.land, sc.club)) uit.push(bodVan(sc.land, sc.club, true));
   const kans = .35 + Math.min(.2, sp.rep / 200) + (gem >= 7 ? .15 : gem >= 6.5 ? .07 : 0) + (sp.transferlijst ? .2 : 0) - (sp.imago > 0 ? .12 : 0);
@@ -61,7 +61,7 @@ export function buitenlandseBods(modus, winter){
 function bodVan(land, id, gescout){
   const sp = S.sp, eigen = club(), o = ovr(sp), c = vreemdeClub(land, id);
   return {club:id, land, ...(gescout ? {gescout:true} : {}), salaris:Math.round(salarisVoor(c.t, o, c.s) * (1 + rnd() * .3) / 100) * 100, jaren: sp.leeftijd >= 31 ? randInt(1, 2) : randInt(2, 4),
-      som: sp.contract > 0 && eigen.t <= 2 ? Math.max(50000, somVoor(sp, c, .9 + rnd() * .4)) : 0};
+      som: sp.contract > 0 && eigen.t <= 2 ? Math.max(50000, bodSom(sp, c) ?? somVoor(sp, c)) : 0};
 }
 // Een club in de andere wereld (het mannen- of vrouwenvoetbal) van dat land: voor je jeugdvriend(in) van het andere geslacht.
 // Altijd de startstand van die wereld (die competities spelen we niet)

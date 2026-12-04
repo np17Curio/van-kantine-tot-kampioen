@@ -1,4 +1,4 @@
-import { clamp } from './utils.js';
+import { clamp, rnd } from './utils.js';
 import { BASE, CLUBS, POS, REF, attrNaam } from '../data/gegevens.js';
 import { kalmte } from '../game/speler/kalmte.js';
 import { willekeurigUiterlijk } from '../data/uiterlijk.js';
@@ -71,6 +71,13 @@ export function koopkracht(c){
 }
 // De transfersom die een club voor jou biedt: je marktwaarde (met wat speling), maar nooit meer dan de club kan betalen
 export const somVoor = (sp, c, f = 1) => rondSom(Math.min(waarde(sp) * f, koopkracht(c)));
+// Een echt transferbod: rond je marktwaarde (95-107%, een rijke club legt er nog wat bovenop). Een club die je marktwaarde niet
+// kan betalen, biedt niet: kanBetalen is dan false en bodSom geeft null (geen bod van een fractie van wat je waard bent)
+export const kanBetalen = (sp, c) => koopkracht(c) >= waarde(sp) * .9;
+export function bodSom(sp, c, f = .95 + rnd() * .12){
+  const w = waarde(sp), k = koopkracht(c); if (k < w * .9) return null;
+  return rondSom(Math.max(w * .9, Math.min(k, w * f * (k >= w * 3 ? 1.05 : 1))));
+}
 export const club = () => CLUBS[S.sp.club];
 export const seizoenLabel = () => `${S.jaar}/${String((S.jaar + 1) % 100).padStart(2, '0')}`;
 export const sterren = p => { const n = clamp(Math.round((p - 64) / 6), 1, 5); return '★'.repeat(n) + '☆'.repeat(5 - n); };

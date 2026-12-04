@@ -1,7 +1,7 @@
 import { partnerTransfer } from '../prive/partner.js';
 import { bewaarVoorTransfer } from './ongedaan.js';
 import { hoogtepunt } from '../speler/hoogtepunten.js';
-import { S, club, gemCijfer, mod, ovr, salarisVoor, seizoenLabel, tmp, waarde, somVoor } from '../../core/state.js';
+import { S, bodSom, club, gemCijfer, kanBetalen, mod, ovr, salarisVoor, seizoenLabel, tmp, waarde, somVoor } from '../../core/state.js';
 import { geldTxt, randInt, rnd, shuffle } from '../../core/utils.js';
 import { AANV, CLUBS, DIVS, LAAGSTE, LEGENDE, MIN, NIVEAU } from '../../data/gegevens.js';
 import { thuisLand } from '../../data/landen.js';
@@ -109,12 +109,13 @@ export function maakAanbiedingen(modus){
     ids = ids.concat(omlaag.length ? shuffle(omlaag).slice(0, rest) : erbij ? [] : alle.sort((a, b) => CLUBS[b].s - CLUBS[a].s).slice(0, Math.min(4, rest))); // (wel sterke clubs? dan geen zwakke)
     // Geen club die je wil? Dan zit je straks zonder club
   }
+  if (modus === 'normaal') ids = ids.filter(i => kanBetalen(sp, CLUBS[i])); // (je hebt een contract: alleen clubs die je marktwaarde kunnen betalen, bieden)
   return ids.map(i => {
     const c = CLUBS[i];
     return {club:i, salaris:Math.round(salarisVoor(c.t, o, c.s) * (.9 + rnd() * .3) / 100) * 100,
       jaren: sp.leeftijd >= 31 ? randInt(1, 2) : randInt(2, 4),
       ...(modus === 'clubloos' ? {salaris:Math.round(salarisVoor(c.t, o, c.s) * .8 / 100) * 100, jaren:1} : {}),
-      som: modus === 'normaal' ? somVoor(sp, c) : 0};
+      som: modus === 'normaal' ? bodSom(sp, c) : 0};
   }).sort((a, b) => CLUBS[a.club].t - CLUBS[b.club].t || CLUBS[b.club].s - CLUBS[a.club].s);
 }
 
