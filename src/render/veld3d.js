@@ -20,9 +20,18 @@ const WEER_LOOK = {
   regen:{lucht:0x525d6b, mist:[0x5b6573, 55, 160], hemi:.95, zon:.38, zonKl:0xdde6ff, gras:0xc6d2cc, laag:0x000000, rand:0x1f4029},
   sneeuw:{lucht:0xa3abb5, mist:[0xb3bac3, 50, 150], hemi:1.15, zon:.55, zonKl:0xffffff, gras:0xffffff, laag:0x8e949c, rand:0xd6dce3},
 };
+// Avond: een donkere lucht, weinig maanlicht en de lichtmasten aan (vier spots op het veld en een gloed rond elke lamp).
+// Overdag staan de lampen uit. wit: na de winterstop ligt er nog sneeuw, ook als het niet sneeuwt
+const AVOND = {lucht:0x070b1c, mist:[0x070b1c, 85, 185], hemi:.62, zon:.32, zonKl:0xb8c6ff};
 function zetWeer(w){
-  const soort = w && WEER_LOOK[w.soort] ? w.soort : 'geen'; if (R.weer === soort) return; R.weer = soort;
-  const L = WEER_LOOK[soort];
+  const soort = w && WEER_LOOK[w.soort] ? w.soort : 'geen', avond = soort === 'geen' || !!(w && w.avond), wit = soort === 'sneeuw' || !!(w && w.wit);
+  const sleutel = soort + (avond ? '|avond' : '') + (wit ? '|wit' : ''); if (R.weer === sleutel) return; R.weer = sleutel;
+  const L = {...WEER_LOOK[soort]};
+  if (wit && soort !== 'sneeuw') Object.assign(L, {gras:WEER_LOOK.sneeuw.gras, laag:0x767c84, rand:WEER_LOOK.sneeuw.rand});
+  if (avond && soort !== 'geen') Object.assign(L, AVOND, {hemi:L.hemi * .55, zon:L.zon * .3});
+  for (const sp of R.spots) sp.visible = avond && soort !== 'geen'; R.halo.forEach(h => { h.visible = avond; });
+  R.lampM.color.set(avond ? 0xfff6d8 : 0x8b93a6);
+  R.plassen.visible = soort === 'regen';
   R.renderer.setClearColor(L.lucht); R.scene.fog.color.set(L.mist[0]); R.scene.fog.near = L.mist[1]; R.scene.fog.far = L.mist[2];
   R.hemi.intensity = L.hemi; R.zon.intensity = L.zon; R.zon.color.set(L.zonKl);
   R.veldM.color.set(L.gras); R.veldM.emissive.set(L.laag); R.randM.color.set(L.rand);
@@ -30,6 +39,7 @@ function zetWeer(w){
 }
 // Regen valt snel en een beetje schuin, sneeuw dwarrelt; wat onder het gras komt, begint weer bovenaan
 function weerBeweegt(dt, tijd){
+  if (R.plassen.visible) R.plassen.children.forEach((p, i) => { p.material.opacity = .3 + Math.sin(tijd * 2.3 + i * 1.7) * .06; });
   if (!dt || dt > .2) return;
   if (R.regen.visible){ const a = R.regen.geometry.attributes.position, p = a.array;
     for (let i = 0; i < p.length; i += 6){ const dy = 24 * dt; p[i + 1] -= dy; p[i + 4] -= dy; p[i] += 3 * dt; p[i + 3] += 3 * dt; if (p[i + 4] < 0){ p[i + 1] += 28; p[i + 4] += 28; p[i] -= 3.5; p[i + 3] -= 3.5; } }
@@ -125,6 +135,13 @@ function maak(){
   for (let i = 0; i < N_SNEEUW; i++) sneeuwPos.set([(Math.random() - .5) * 130, Math.random() * 28, (Math.random() - .5) * 90], i * 3);
   const sneeuwG = new THREE.BufferGeometry(); sneeuwG.setAttribute('position', new THREE.BufferAttribute(sneeuwPos, 3));
   const sneeuw = new THREE.Points(sneeuwG, new THREE.PointsMaterial({color:0xffffff, size:.38, transparent:true, opacity:.95, depthWrite:false})); sneeuw.visible = false; sneeuw.frustumCulled = false; scene.add(sneeuw);
+  const plassen = new THREE.Group(); plassen.visible = false; scene.add(plassen);
+  { let zaad = 7; const rnd = () => (zaad = (zaad * 16807) % 2147483647) / 2147483647;
+    const plekken = [[5, 34], [9, 30], [100, 36], [96, 38], [52.5, 34], [48, 30], [58, 39], [20, 12], [84, 56], [30, 50], [75, 18], [14, 44], [91, 25], [40, 22], [66, 46]];
+    for (const [px, py] of plekken){
+      const m = new THREE.Mesh(new THREE.CircleGeometry(1, 20), new THREE.MeshBasicMaterial({color:0x8fa6c4, transparent:true, opacity:.32, depthWrite:false}));
+      m.rotation.x = -Math.PI / 2; m.position.set(wx(px + (rnd() - .5) * 3), .012, wz(py + (rnd() - .5) * 3)); m.scale.set(1.2 + rnd() * 2.4, .7 + rnd() * 1.3, 1); plassen.add(m);
+    } }
   const pub = publiekTex(); pub.wrapS = THREE.RepeatWrapping;
   const tribune = (lengte, x, z, ry) => {
     const g = new THREE.Group(), tex = pub.clone(); tex.needsUpdate = true; tex.repeat.set(lengte / 30, 1);
@@ -135,9 +152,13 @@ function maak(){
     g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
   };
   tribune(150, 0, -50, 0); tribune(100, -66, 0, Math.PI / 2); tribune(100, 66, 0, -Math.PI / 2);
+  const lampM = new THREE.MeshBasicMaterial({color:0xfff6d8}), spots = [], halo = [];
+  const haloTex = canvasTex(64, 64, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,246,216,.95)'); r.addColorStop(.25, 'rgba(255,240,200,.45)'); r.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
   for (const [x, z] of [[-62, -46], [62, -46], [-62, 46], [62, 46]]){
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, 34, 6), new THREE.MeshLambertMaterial({color:0x2a3654})); mast.position.set(x, 17, z); scene.add(mast);
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(5, 2.4, .6), new THREE.MeshBasicMaterial({color:0xfff6d8})); lamp.position.set(x, 34, z); lamp.lookAt(0, 0, 0); scene.add(lamp);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(5, 2.4, .6), lampM); lamp.position.set(x, 34, z); lamp.lookAt(0, 0, 0); scene.add(lamp);
+    const gloed = new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, fog:false})); gloed.scale.set(16, 16, 1); gloed.position.set(x * .985, 34, z * .985); scene.add(gloed); halo.push(gloed);
+    const spot = new THREE.SpotLight(0xfff1d0, .55, 0, .62, .55, 0); spot.position.set(x, 34, z); spot.target.position.set(x * .25, 0, z * .2); scene.add(spot, spot.target); spots.push(spot);
   }
   // doelen met een net dat naar achter bolt bij een goal
   const wit = new THREE.MeshLambertMaterial({color:0xffffff}), netM = new THREE.MeshBasicMaterial({map:netTex(), transparent:true, opacity:.55, side:THREE.DoubleSide, depthWrite:false});
@@ -184,7 +205,7 @@ function maak(){
     scene.add(g);
   }
   return {renderer, scene, camera, doelen, bal, balSchaduw, bankjes:{}, ring, kaart, kaartM, schaduwM, spelers:{}, vorigeBal:null, vorigeNu:0, nr:null, nrSprite:null, camX:null,
-    hemi, zon, veldM, randM, regen, sneeuw, weer:undefined};
+    hemi, zon, veldM, randM, regen, sneeuw, weer:undefined, lampM, spots, halo, plassen};
 }
 
 // Een speler: een platte pixelsprite (pixel/rig.js, in de stijl van art/chibi_anims.px.js) die altijd naar de camera kijkt,

@@ -6,6 +6,7 @@ import { BROEK_KAST, DAS_KAST, KLEUR_KAST, PERS_STIJLEN, UIT_STIJLEN, kies as ki
 import { BEKER_ALT, CUP_ALT, inAmerika } from '../../data/landen.js';
 import { S, club, mod, ovr, tmp, attr } from '../../core/state.js';
 import { act, keuzeKnop, knop, tabBalk } from '../../core/ui.js';
+import { vDashboard } from './dashboard.js';
 import { clamp, esc, geldTxt } from '../../core/utils.js';
 import { AANTAL_RONDES, CLUBS, DIVS, TRAINBAAR, WINKEL, WINKEL_GROEPEN, WINTER, rondesVan, rondesVoor } from '../../data/gegevens.js';
 import { BEKERS, bekerRondeNaam, bekerSchema, bekersVan } from '../../game/competitie/beker.js';
@@ -81,7 +82,7 @@ export function vWeek(){
     prive: w.theorie && !w.theorie.klaar ? '!' : '',
   };
   const inhoud = {week:vDezeWeek, team:vTeamTab, carriere:vCarriereTab, prive:vBuiten, winkel:vWinkel}[tab]();
-  return tabBalk(WEEK_TABS.map(([k, l]) => [k, l, k === tab ? '' : badges[k]]), tab, k => { tmp.weekTab = k; }) + `<div class="hubinhoud" role="tabpanel">${inhoud}</div>`;
+  return vDashboard() + tabBalk(WEEK_TABS.map(([k, l]) => [k, l, k === tab ? '' : badges[k]]), tab, k => { tmp.weekTab = k; }) + `<div class="hubinhoud" role="tabpanel">${inhoud}</div>`;
 }
 // Hoeveel teamacties zijn er deze week nog over?
 function teamOpen(){
@@ -617,7 +618,7 @@ export function vEvent(){
   const soort = S.ev.soort;
   const label = soort === 'hoogtepunt' ? `Hoogtepunt · ${esc(S.ev.titel || '')}` : soort === 'verhaal' ? `Jouw verhaal · ${esc(S.ev.titel || verhaalTitel(S.sp) || '')}` : soort === 'prive' ? 'Buiten het veld' : soort === 'transfer' ? 'Transfernieuws' : soort === 'sponsor' ? 'Sponsoraanbod' : 'Bij de club';
   const kop = soort === 'hoogtepunt' ? 'Een moment om te delen' : soort === 'verhaal' ? 'Een moment dat je niet vergeet' : soort === 'prive' ? 'Ondertussen, in je privéleven' : soort === 'transfer' ? 'Er ligt een bod op tafel' : soort === 'sponsor' ? 'Een merk wil jou' : 'Er gebeurt iets';
-  return `<div class="verhaal"><span class="label">${label}</span><h2>${kop}</h2>
+  return (S.trainer && !S.trainer.gestopt ? '' : vDashboard()) + `<div class="verhaal"><span class="label">${label}</span><h2>${kop}</h2>
     ${S.week.tekst.map(t => `<p class="muted">${esc(t)}</p>`).join('')}
     ${eventKaart(S.ev, `<p class="moment">${esc(S.ev.tekst)}</p>${S.ev.info ? `<div class="rij evinfo">${S.ev.info.map(x => `<span class="tag${x.cls ? ' ' + x.cls : ''}"${x.uitleg ? ` title="${esc(x.uitleg)}"` : ''}>${esc(x.t)}</span>`).join('')}</div>` : ''}`)}</div>
     <div class="keuzes">${S.ev.opts.map((o, i) => `<button class="keuze" data-i="${act(() => kiesEvent(i))}"><span class="t">${o.toon ? TOON[o.toon].i + ' ' : ''}${esc(o.l)}</span>${o.toon ? `<span class="s">${TOON[o.toon].n}</span>` : ''}</button>`).join('')}</div>`;

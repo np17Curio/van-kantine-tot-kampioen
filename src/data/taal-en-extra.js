@@ -2919,4 +2919,12 @@ export const EN_EXTRA = {
   "Seizoensdoelen: # van # gehaald":"Season goals: # of # achieved",
   // ---- eventbeeld ----
 
+  // ---- dashboard en weer ----
+  "Geen club":"No club",
+  "vrije speler":"free agent",
+  "▲ +* dit seizoen":"▲ +* this season",
+  "▼ −* dit seizoen":"▼ −* this season",
+  "Hoe je ervoor staat":"How you're doing",
+  "Wat een club ongeveer voor je moet betalen":"Roughly what a club would have to pay for you",
+  "🌙 avond":"🌙 evening",
 };

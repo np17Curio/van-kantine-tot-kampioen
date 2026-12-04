@@ -26,6 +26,7 @@ import { proefNaRender, vProef } from '../render/views/proef.js';
 import { vAfscheid } from '../render/views/afscheid.js';
 import { bijJou } from '../game/speler/journey.js';
 import { groeiNaRender } from '../render/groeipopup.js';
+import { overgang } from './overgang.js';
 
 /* ===================== Weergave ===================== */
 // Elke knop krijgt een index in ACTS; de klik-handler in main.js voert die functie uit en tekent opnieuw.
@@ -40,7 +41,14 @@ const ontsnap = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g
 // (een tekst zonder html, maar met &quot; erin: eerst terug naar gewone tekst, anders herkent het woordenboek hem niet)
 const vertaalHtml = t => taal() !== 'en' ? t : /</.test(t) || !/&(quot|#39|amp|lt|gt);/.test(t) ? vertaal(t) : ontsnap(vertaal(t.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')));
 export const effecten = s => vertaalHtml(String(s)).replace(/(^|[\s(·])([+−]\d+(?:[.,]\d+)?%?)/g, (_, voor, n) => `${voor}<span class="eff ${n[0] === '+' ? 'plus' : 'min'}">${n}</span>`);
-export function keuzeKnop(t, s, fn, extra = ''){ return `<button class="keuze" data-i="${act(fn)}" ${extra}><span class="t">${t}</span>${s ? `<span class="s">${effecten(s)}</span>` : ''}</button>`; }
+// De effecten van een keuze ("Fitheid +22 · focus −3") als data-fx="fit:22,focus:-3": daarmee bewegen de meters van het dashboard
+// alvast mee als je over de knop gaat (render/views/dashboard.js). Gelezen uit de Nederlandse tekst, dus vóór het vertalen
+const FX_SLEUTEL = {fitheid:'fit', moraal:'moraal', focus:'focus', vertrouwen:'vert'};
+export function fxAttr(s){
+  const uit = []; String(s || '').replace(/<[^>]*>/g, '').replace(/\b(fitheid|moraal|focus|vertrouwen)\s*([+−-])\s*(\d+)/gi, (_, k, t, n) => { uit.push(`${FX_SLEUTEL[k.toLowerCase()]}:${t === '+' ? '' : '-'}${n}`); });
+  return uit.length ? ` data-fx="${uit.join(',')}"` : '';
+}
+export function keuzeKnop(t, s, fn, extra = ''){ return `<button class="keuze" data-i="${act(fn)}" ${extra}${fxAttr(s)}><span class="t">${t}</span>${s ? `<span class="s">${effecten(s)}</span>` : ''}</button>`; }
 
 // Tabbalk: tabs = [[sleutel, label, badge?]]; badge '!' is urgent, een getal is 'nog te doen'
 export function tabBalk(tabs, actief, kies, cls = 'hubtabs'){
@@ -62,6 +70,7 @@ export function render(){
   hud.innerHTML = vHud(!!(S && !trainerFase && S.fase !== 'einde' && !S.selectie));
   document.body.dataset.fase = tmp.beweging ? 'beweging' : S && tmp.vrijTrainen ? 'vrijtrainen' : S ? (tmp.stats ? 'stats' : S.fase) : 'start';
   document.documentElement.style.setProperty('--hud-h', hud.offsetHeight + 'px');
+  overgang(document.body.dataset.fase, instel().anim !== 'uit'); // (een pixelwipe als je van scherm wisselt: core/overgang.js)
   // Laatste actie van de wedstrijd nog niet in beeld gezien? Dan het veld boven het eindscherm
   if (S && !tmp.beweging && !tmp.vrijTrainen && !tmp.stats && S.fase === 'matchEnd' && S.M && openAnims(S.M).length && instel().anim !== 'uit') veld.insertAdjacentHTML('afterbegin', vPitch());
   const log = veld.querySelector('.log'); if (log) log.scrollTop = log.scrollHeight;

@@ -1,0 +1,48 @@
+/* ===================== Dashboard-strook (render/views/dashboard.js) ===================== */
+/* bovenaan het weekscherm: vier meters en twee getallen; scrolt mee met de pagina */
+.dash{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr);gap:10px 16px;align-items:center;
+  background:var(--paneel);border:1px solid var(--lijn);border-radius:12px;padding:10px 14px;margin:0 0 12px;
+  box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.dmeters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px}
+.dm{display:grid;grid-template-columns:78px minmax(0,1fr) 26px 42px;gap:6px;align-items:center;font-family:var(--f-mono);font-size:.72rem;color:var(--mist)}
+.dk{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mist)}
+.db{position:relative;height:9px;background:var(--diep);border-radius:2px;overflow:hidden;
+  /* pixelrandje: blokjes van 10% */
+  background-image:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(255,255,255,.06) calc(10% - 1px) 10%)}
+.db i{position:absolute;top:0;bottom:0;left:0;display:block}
+.dv{transition:width .25s steps(6)}
+.dp{width:0;transition:width .25s steps(6),left .25s steps(6)}
+.dm-laag .dv{background:var(--fout)}.dm-mid .dv{background:var(--lamp)}.dm-goed .dv{background:var(--goed)}
+.dm-laag .dn{color:var(--fout)}
+.dn{color:var(--krijt);font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.dd{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* de preview: wat erbij komt knippert groen, wat eraf gaat rood gestreept */
+.dm.plus .dp{background:var(--goed);opacity:.55;animation:dashKnipper .6s steps(2) infinite}
+.dm.min .dp{background:repeating-linear-gradient(135deg,var(--fout) 0 3px,rgba(251,113,133,.35) 3px 6px)}
+.dm.plus .dd{color:var(--goed)}.dm.min .dd{color:var(--fout)}
+.dash.preview .dm.stil{opacity:.55}
+.dash.preview{border-color:var(--lamp);box-shadow:0 3px 0 rgba(0,0,0,.35),0 0 0 1px var(--lamp-zacht)}
+@keyframes dashKnipper{50%{opacity:.25}}
+.dgetal{display:grid;gap:1px;min-width:0;border-left:1px dashed var(--lijn);padding-left:14px}
+.dgetal b{font-family:var(--f-display);font-size:1.25rem;letter-spacing:.02em;color:var(--krijt);line-height:1.1}
+.dgetal b.geeltxt{color:var(--geel)}
+.ds{font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:820px){
+  .dash{grid-template-columns:1fr 1fr}
+  .dmeters{grid-column:1 / -1}
+  .dgetal:first-of-type{border-left:0;padding-left:0}
+}
+@media (max-width:480px){.dmeters{grid-template-columns:1fr}}
+
+/* ===================== Overgangen tussen schermen (core/overgang.js) ===================== */
+/* een raster van pixelblokken dat het scherm dichtzet en weer openveegt (week → wedstrijd → gebeurtenis) */
+.overgang{position:fixed;inset:0;z-index:900;pointer-events:none;display:grid;
+  grid-template-columns:repeat(var(--k,16),1fr);grid-template-rows:repeat(var(--r,9),1fr)}
+.overgang i{background:var(--diep);animation:ovBlok 240ms steps(4) both;animation-delay:var(--d,0ms)}
+.overgang.wedstrijd i{background:#0f3a24}
+.overgang.event i{background:var(--paars)}
+.overgang.einde i{background:var(--lamp)}
+@keyframes ovBlok{0%{transform:scale(1.04)}100%{transform:scale(0)}}
+#veld.ov-in{animation:ovIn .32s steps(5) both}
+@keyframes ovIn{from{opacity:0;filter:contrast(1.4) saturate(.6)}to{opacity:1;filter:none}}
+@media (prefers-reduced-motion:reduce){.overgang{display:none}#veld.ov-in{animation:none}.dv,.dp{transition:none}.dm.plus .dp{animation:none}}

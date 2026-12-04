@@ -1,5 +1,5 @@
 import { S } from '../../core/state.js';
-import { AANTAL_RONDES } from '../../data/gegevens.js';
+import { AANTAL_RONDES, WINTER } from '../../data/gegevens.js';
 import { thuisLand } from '../../data/landen.js';
 
 /* ===================== Het weer bij een wedstrijd ===================== */
@@ -32,12 +32,18 @@ const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^=
 // Het weer voor een ronde (vast: dezelfde ronde in hetzelfde seizoen heeft altijd hetzelfde weer, ook als je hem opnieuw laadt)
 export function weerVoor(ronde = S.ronde, land = thuisLand(), extra = ''){
   const m = maandVan(ronde), [z0, b0, r0, s0, t0] = KLIMAAT[m], L = LAND[land] || {sneeuw:1, warm:0, zon:0};
-  let zon = Math.max(.05, z0 + (L.zon || 0)), sneeuw = s0 * L.sneeuw, regen = r0, bewolkt = b0;
+  // net na de winterstop (de eerste vier rondes): de kans op sneeuw is groter, en vaak ligt er nog een laagje
+  const naWinter = ronde >= WINTER && ronde < WINTER + 4 && L.sneeuw > 0;
+  let zon = Math.max(.05, z0 + (L.zon || 0)), sneeuw = s0 * L.sneeuw * (naWinter ? 2.2 : 1), regen = r0, bewolkt = b0;
   const tot = zon + bewolkt + regen + sneeuw, h = hash([S.jaar, ronde, land, extra].join('|')), r = (h % 10000) / 10000 * tot;
   const soort = r < zon ? 'zon' : r < zon + bewolkt ? 'bewolkt' : r < zon + bewolkt + regen ? 'regen' : 'sneeuw';
   let temp = Math.round(t0 + L.warm + ((h >>> 14) % 9) - 4 + (soort === 'zon' ? 2 : soort === 'regen' ? -1 : 0));
   if (soort === 'sneeuw') temp = Math.min(temp, 1); // (sneeuw blijft alleen liggen als het vriest)
-  return {soort, temp, maand:m};
+  // Avondwedstrijd onder de lichtmasten? In de winter (vroeg donker) vaker dan in de zomer
+  const avondKans = [9, 10, 11, 0, 1, 2].includes(m) ? .55 : .3, avond = ((h >>> 7) % 1000) / 1000 < avondKans;
+  // Na de winterstop ligt er bij vorst vaak nog sneeuw op en rond het veld, ook als het niet meer sneeuwt
+  const wit = soort === 'sneeuw' || (naWinter && soort !== 'zon' && temp <= 2 && ((h >>> 3) % 3) > 0);
+  return {soort, temp, maand:m, avond, wit};
 }
 // Het weer van de wedstrijd die nu gespeeld wordt (één keer bepaald en bewaard in S.M)
 export function wedstrijdWeer(){
@@ -45,7 +51,7 @@ export function wedstrijdWeer(){
   if (!M.weer) M.weer = weerVoor(S.ronde, thuisLand(), String(M.opp ?? ''));
   return M.weer;
 }
-export const weerTekst = w => w ? `${WEER[w.soort].i} ${WEER[w.soort].n} · ${w.temp}°C` : '';
+export const weerTekst = w => w ? `${WEER[w.soort].i} ${WEER[w.soort].n} · ${w.temp}°C${w.avond ? ' · 🌙 avond' : ''}` : '';
 
 // ---------- Wat het weer doet met de wedstrijd ----------
 // moeilijker: extra moeilijkheid per soort actie (zelfde schaal als opt.b in momenten.js kans(): 1 punt ≈ 2% kans), keeper: extra

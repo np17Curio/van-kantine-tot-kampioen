@@ -1,5 +1,5 @@
 import { tmp } from '../../core/state.js';
-import { act, effecten } from '../../core/ui.js';
+import { act, effecten, fxAttr } from '../../core/ui.js';
 import { esc } from '../../core/utils.js';
 
 /* ===================== Sjablonen: vaste bouwstenen voor de schermen ===================== */
@@ -28,7 +28,7 @@ export const chips = (lijst, max = 3) => { const l = lijst.filter(Boolean).slice
 
 // Een compacte actietegel: titel en één regel effecten; de uitleg als tooltip
 export function tegel(titel, effect, fn, {uitleg = '', extra = ''} = {}){
-  return `<button class="keuze tegel" data-i="${act(fn)}"${uitleg ? ` title="${esc(uitleg)}"` : ''} ${extra}><span class="t">${titel}</span>${effect ? `<span class="s">${effecten(effect)}</span>` : ''}</button>`;
+  return `<button class="keuze tegel" data-i="${act(fn)}"${uitleg ? ` title="${esc(uitleg)}"` : ''} ${extra}${fxAttr(effect)}><span class="t">${titel}</span>${effect ? `<span class="s">${effecten(effect)}</span>` : ''}</button>`;
 }
 
 // Een lijst die na `max` regels inklapt ("nog 3 ▾")
