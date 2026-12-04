@@ -54,7 +54,9 @@ import { vriendBijTegenstander } from '../../game/speler/journey.js';
 import { BAND, TOON, VRIEND_ACTIES, contactZoeken, kanContact, vriendBandKlasse, vriendBandLabel, bijJou, kanVragen, vriendRolTxt, vriendClubNaam, vriendHier, vriendLand, kanUitpraten, kanVriendActie, speeltTegenVriend, vriendKlasse, vriendStats, uitpraten, vriendActie, vriendDuelAntwoord, vriendDuelVraag, vriendNaRol, oudVoetballer } from '../../game/speler/journey.js';
 import { herkomstUitTmp, vHerkomstKeuze } from './start.js';
 import { balk, vSeizoenStrip } from './zijbalk.js';
+import { vSeizoensdoelen } from './doelen.js';
 import { blok, chips, meer, regels, tegel } from './sjablonen.js';
+import { vLopend } from './lopend.js';
 import { vBankVraag } from '../../game/team/bankverzoek.js';
 import { vSelectie } from './selectie.js';
 import { clubLogo } from '../../data/logos.js';
@@ -65,6 +67,7 @@ import { PERS } from '../../game/speler/persoonlijkheid.js';
 import { fmtPunt, goudenBalStand } from '../../game/seizoen/gouden-bal.js';
 import { BUITENLAND_ACTIES, TAAL, doeBuitenlandActie, inBuitenland, kanBuitenlandActie, lesPrijs, taalLabel, taalNiveau, taalStraf, vluchtPrijs } from '../../game/prive/buitenland-leven.js';
 import { ik, partnerVrouw, team, vr } from '../../core/geslacht.js';
+import { eventKaart } from '../pixel/eventbeeld.js'; // (het pixelplaatje bij een event)
 
 // Het weekscherm is een hub met tabbladen; elke nieuwe week begint op "Deze week"
 const WEEK_TABS = [['week', 'Deze week'], ['team', 'Team'], ['carriere', 'Carrière'], ['prive', 'Privé'], ['winkel', 'Winkel']];
@@ -232,7 +235,7 @@ function vDezeWeek(){
     ${S.ronde === 0 ? `<h2>${eersteKeer ? `Welkom bij ${esc(club().n)}` : 'Nieuw seizoen'}</h2>` : ''}`;
   if (eersteKeer) html += `<p>${esc(welkomTekst(sp))}</p>`;
   else if (S.ronde === 0) html += `<p>Een nieuw seizoen bij ${esc(club().n)} in de ${DIVS[club().t]}. Alles begint weer bij nul.</p>`;
-  html += `</div>` + vPlekGesprek() + (fx ? vVooruitblik(fx, opp, vo) : vSpeelvrij());
+  html += `</div>` + vPlekGesprek() + (fx ? vVooruitblik(fx, opp, vo) : vSpeelvrij()) + vLopend() + vSeizoensdoelen();
   // interviews en een weerzien: niet verplicht, dus ingeklapt (met één zin erboven)
   const iv = (kop, zin, inhoud, sl) => inhoud ? blok({label:kop, inhoud:`<p class="muted klein-tekst">${zin}</p>`, meer:inhoud, meerLabel:'Lees en reageer', sleutel:sl + '-' + S.jaar + '-' + S.ronde}) : '';
   const ivRiv = vRivaalInterview(fx);
@@ -616,7 +619,7 @@ export function vEvent(){
   const kop = soort === 'hoogtepunt' ? 'Een moment om te delen' : soort === 'verhaal' ? 'Een moment dat je niet vergeet' : soort === 'prive' ? 'Ondertussen, in je privéleven' : soort === 'transfer' ? 'Er ligt een bod op tafel' : soort === 'sponsor' ? 'Een merk wil jou' : 'Er gebeurt iets';
   return `<div class="verhaal"><span class="label">${label}</span><h2>${kop}</h2>
     ${S.week.tekst.map(t => `<p class="muted">${esc(t)}</p>`).join('')}
-    <p class="moment">${esc(S.ev.tekst)}</p>${S.ev.info ? `<div class="rij evinfo">${S.ev.info.map(x => `<span class="tag${x.cls ? ' ' + x.cls : ''}"${x.uitleg ? ` title="${esc(x.uitleg)}"` : ''}>${esc(x.t)}</span>`).join('')}</div>` : ''}</div>
+    ${eventKaart(S.ev, `<p class="moment">${esc(S.ev.tekst)}</p>${S.ev.info ? `<div class="rij evinfo">${S.ev.info.map(x => `<span class="tag${x.cls ? ' ' + x.cls : ''}"${x.uitleg ? ` title="${esc(x.uitleg)}"` : ''}>${esc(x.t)}</span>`).join('')}</div>` : ''}`)}</div>
     <div class="keuzes">${S.ev.opts.map((o, i) => `<button class="keuze" data-i="${act(() => kiesEvent(i))}"><span class="t">${o.toon ? TOON[o.toon].i + ' ' : ''}${esc(o.l)}</span>${o.toon ? `<span class="s">${TOON[o.toon].n}</span>` : ''}</button>`).join('')}</div>`;
 }
 

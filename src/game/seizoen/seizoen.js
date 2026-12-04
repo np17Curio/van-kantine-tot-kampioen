@@ -31,6 +31,7 @@ import { eersteClubBod } from '../transfers/transfers.js';
 import { clubInfo } from '../transfers/buitenland.js';
 import { ZWAAR } from '../speler/blessures.js';
 import { herstelRecords, recordsSeizoenEinde } from './records.js';
+import { doelenAfrekenen } from './doelen.js';
 
 /* ===================== Seizoen ===================== */
 export function ontwikkel(){
@@ -123,6 +124,7 @@ export function seizoenEinde(){
   (S.car.seizoenen = S.car.seizoenen || []).push({s:seizoenLabel(), club:los ? 'Zonder club' : club().n, div:DIVS[t], wed:nu.wed + (S.ss.bw || 0), g:nu.g + (S.ss.bg || 0), a:nu.a + (S.ss.ba || 0), nul:S.ss.cs || 0, gem: eerder.length ? nu.gem : gem === null ? null : Math.round(gem * 10) / 10, plek, beker:los ? null : bekerResultaat(sp.club)});
   const gbWon = S.gbWinst; S.gbWinst = false;
   S.eind = {clubloos:los, gb, plek, t, divisie:DIVS[t], clubNaam:los ? 'Zonder club' : club().n, prijzen, delen:eerder.length ? delen : null, wed:S.ss.wed, g:S.ss.g, a:S.ss.a, gem, statusTekst, topscorer:S.ss.topscorer, svs:{naam:svs.winnaar && svs.winnaar.naam, club:svs.winnaar && svs.winnaar.club, jij:!!(svs.winnaar && svs.winnaar.jij), plek:svs.plek, reden:svs.reden}, wissels, mijnWissel, po:los ? null : [...(S.ss.po || [])].reverse().find(p => p.hoog === sp.club || p.laag === sp.club) || null, poAlle:S.ss.po || [], toernooi:toernooiSelectie()};
+  S.eind.doelen = doelenAfrekenen(); // de seizoensdoelen: beloningen en een regel in je geschiedenis (doelen.js)
   if (gbWon) goudenBalWinst(); // het gala en de gevolgen
   // De krant: bij Speler van het Seizoen en topscorer een foto van jou met de prijs
   const bron = KRANTEN[t], krant = [], wanneer = `einde seizoen ${seizoenLabel()}`;

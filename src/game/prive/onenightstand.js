@@ -53,12 +53,12 @@ function stalkerEvent(g){
     : `Het wordt eng: ${n} weet waar je boodschappen doet en welke route je naar huis rijdt. Je slaapt er slecht van.`;
   onrust(4 + g.stap * 3, 'Een stalker'); mod('focus', -4);
   const verder = (t, weken) => { opnieuw(g, weken); mod('moraal', -4); return t; };
-  return {soort:'prive', tekst, opts:[
+  return {soort:'prive', beeld:'berichten', tekst, opts:[
     {l:'Rustig met ' + pa.hem + ' praten', f(){ if (rnd() < .55 - g.stap * .15){ klaar(); mod('moraal', 3); return `Je legt ${n} rustig uit dat het bij één nacht blijft. ${pa.Ze} moet even huilen, maar ${pa.ze} begrijpt het. Je hoort niks meer.`; }
       return verder(`Je praat met ${n}, maar ${pa.ze} hoort alleen wat ${pa.ze} wil horen. "Ik wist dat je om me gaf!"`, randInt(2, 4)); }},
     {l:'Overal blokkeren', f(){ if (rnd() < .45){ klaar(); return `Je blokkeert ${n} op je telefoon en al je accounts. Na een paar weken stilte lijkt het over.`; }
       return verder(`Je blokkeert ${n}, maar ${pa.ze} maakt meteen nieuwe accounts aan. De berichten worden bozer.`, randInt(2, 3)); }},
-    {l:'Naar de politie (en de club)', f(){ klaar(); mod('moraal', -2); if (isProf()) roddel(`${sp.naam} doet aangifte tegen stalker`, `De club bevestigt dat er een contactverbod is. "We staan achter ${sp.naam}."`);
+    {l:'Naar de politie (en de club)', f(){ klaar(); ons().contactverbod = {naam:n, tot:S.jaar + 1}; mod('moraal', -2); if (isProf()) roddel(`${sp.naam} doet aangifte tegen stalker`, `De club bevestigt dat er een contactverbod is. "We staan achter ${sp.naam}."`);
       return `Je doet aangifte. ${n} krijgt een contactverbod en de beveiliging van de club let extra op. Eindelijk rust.`; }},
     {l:'Negeren en hopen dat het overgaat', f(){ return verder('Je doet alsof er niks aan de hand is. Het gaat niet over.', randInt(2, 4)); }}]};
 }
@@ -68,11 +68,11 @@ function zwangerEvent(g){
   const sp = S.sp, n = g.naam, weken = Math.max(12, AANTAL_RONDES - g.over - 4);
   klaar();
   // een speelster: jij bent zelf zwanger
-  if (isVrouw()) return {soort:'prive', tekst:`Je bent al een paar dagen misselijk. Je doet een test: je bent zwanger, van ${n}, van die ene nacht.`, opts:[
+  if (isVrouw()) return {soort:'prive', beeld:'test', tekst:`Je bent al een paar dagen misselijk. Je doet een test: je bent zwanger, van ${n}, van die ene nacht.`, opts:[
     {l:'Het kindje houden, en ' + n + ' vertellen', f(){ sp.zwanger = weken; mod('moraal', 4); const r = rnd() < .5;
       return r ? `${n} schrikt, maar wil erbij zijn. Jullie gaan het samen opvoeden, ook al zijn jullie geen stel.` : `${n} wil er niks mee te maken hebben. Jij gaat het alleen doen, met je familie om je heen.`; }},
     {l:'Een relatie proberen met ' + n, f(){ sp.zwanger = weken; if (!sp.relatie){ sp.relatie = {naam:n, band:40, weken:0}; return `Jullie besluiten het een kans te geven. Een vreemd begin, maar ${n} doet zijn best.`; } return 'Je hebt al een relatie. Dat wordt een moeilijk gesprek...'; }}]};
-  return {soort:'prive', tekst:`${n} belt je, met trillende stem. "Ik moet je iets vertellen. Ik ben zwanger. En het is van jou."`, opts:[
+  return {soort:'prive', beeld:'test', tekst:`${n} belt je, met trillende stem. "Ik moet je iets vertellen. Ik ben zwanger. En het is van jou."`, opts:[
     {l:'Je verantwoordelijkheid nemen: je wordt vader', f(){ sp.exZw = {weken, naam:n}; ons().alimentatie = {naam:n, perWeek:alimentatiePerWeek()}; mod('moraal', 2); mod('focus', -5);
       if (isProf()) roddel(`${sp.naam} wordt vader`, `De moeder is ${n}. "Ze zijn geen stel," zegt een bron, "maar hij neemt zijn verantwoordelijkheid."`);
       return `Je schrikt, maar je gaat ervoor. Jij en ${n} voeden het kindje samen op, ook al zijn jullie geen stel. Je betaalt ${geldTxt(alimentatiePerWeek())} per week alimentatie.`; }},
@@ -87,7 +87,7 @@ function zwangerEvent(g){
 function chantageEvent(g){
   const sp = S.sp, n = g.naam, som = zwijggeld() * (g.stap + 1), adv = advocaat();
   const pers = () => { mod('rep', -6); mod('moraal', -8); onrust(8, 'Chantage'); roddel(`Pikante foto's van ${sp.naam} uitgelekt`, `${n} vertelt alles over een nacht met de voetballer. De club wil niet reageren.`); };
-  return {soort:'prive', tekst:`${n} stuurt je een bericht: ${pa.ze} heeft foto's en berichten van jullie nacht samen. "Voor ${geldTxt(som)} vergeet ik alles. Anders gaan ze naar de roddelbladen."`, opts:[
+  return {soort:'prive', beeld:'camera', tekst:`${n} stuurt je een bericht: ${pa.ze} heeft foto's en berichten van jullie nacht samen. "Voor ${geldTxt(som)} vergeet ik alles. Anders gaan ze naar de roddelbladen."`, opts:[
     {l:`Betalen (${geldTxt(som)})`, f(){ sp.geld = Math.max(0, sp.geld - som); mod('moraal', -4);
       if (rnd() < .35 && g.stap < 2){ opnieuw(g, randInt(4, 8)); return `Je betaalt. ${n} bedankt je en verdwijnt. Voor nu... want wie één keer betaalt, wordt vaak nog een keer gebeld.`; }
       klaar(); return `Je betaalt ${geldTxt(som)}. ${n} wist alles, zegt ${pa.ze}. Je hoort niks meer.`; }},

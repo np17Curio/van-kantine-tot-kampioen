@@ -203,3 +203,39 @@ select{background:var(--diep);border:1px solid var(--lijn);border-radius:6px;pad
 .agentkaart{border:1px solid var(--rand, rgba(255,255,255,.15));border-radius:8px;padding:10px 12px;display:grid;gap:4px;align-content:start}
 .agentkaart.mijn{border-color:var(--lamp)}
 .agentkaart p{margin:0}
+
+/* Lopende zaken in het weekoverzicht (views/lopend.js) */
+.lz-lijst{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:3px}
+.lz-rij{display:flex;align-items:center;gap:8px;font-size:.88rem}
+.lz-i{width:1.3em;text-align:center;flex:none}
+.lz-t{flex:1;min-width:0}
+.lz-letop .lz-d{border-color:var(--fout);color:var(--fout)}
+.lz-goed .lz-d{border-color:var(--goed);color:var(--goed)}
+.lz-letop .lz-t{color:var(--fout-zacht)}
+/* Seizoensdoelen (views/doelen.js) */
+.sd-keuzes .keuze[aria-pressed="true"]{border-color:var(--lamp);background:var(--hover)}
+.sd-knoppen{gap:8px;margin-top:8px;align-items:center}
+.sd-moeite{display:inline-block;margin-left:4px;padding:0 5px;border:1px solid var(--lijn);border-radius:3px;font-family:var(--f-mono);font-size:.62rem;vertical-align:middle;color:var(--mist)}
+.sd-moeite.sd-makkelijk{color:var(--lamp)}
+.sd-moeite.sd-moeilijk{color:var(--fout);border-color:var(--fout)}
+.sd-lijst{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px;font-size:.8rem}
+.sd-lijst li{display:grid;grid-template-columns:16px minmax(0,1fr) 70px auto;gap:6px;align-items:center}
+.sd-lijst.sd-eind li{grid-template-columns:16px minmax(0,1fr) auto}
+.sd-lijst .b{height:6px;background:var(--diep);border-radius:3px;overflow:hidden}
+.sd-lijst .b i{display:block;height:100%;background:var(--krijt);border-radius:3px}
+.sd-lijst li.klaar .b i{background:var(--lamp)}
+.sd-lijst li.klaar .vink{color:var(--lamp)}
+.sd-lijst li.mis{opacity:.6}
+.sd-lijst li.mis .vink{color:var(--fout)}
+.sd-lijst .vink{color:var(--mist);font-size:.75rem}
+.sd-lijst .muted{font-family:var(--f-mono);font-size:.72rem;text-align:right}
+/* Het pixelplaatje bij een event (pixel/eventbeeld.js): links van de tekst, op een smal scherm erboven. Twee beelden om de beurt */
+.eb-kaart{display:flex;gap:12px;align-items:flex-start}
+.eb-beeld{position:relative;flex:0 0 auto;width:192px;aspect-ratio:96/56;border-radius:8px;overflow:hidden;border:1px solid var(--lijn);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.eb-beeld img{position:absolute;inset:0;display:block;width:100%;height:100%;image-rendering:pixelated}
+.eb-beeld .eb-f2{animation:eb-wissel .9s steps(1) infinite}
+@keyframes eb-wissel{0%{opacity:0}50%{opacity:1}}
+.eb-tekst{flex:1;min-width:0;display:grid;gap:6px;align-content:start}
+.eb-tekst > p{margin:0}
+@media (max-width:620px){.eb-kaart{flex-direction:column}.eb-beeld{width:100%;max-width:288px}}
+@media (prefers-reduced-motion:reduce){.eb-beeld .eb-f2{animation:none;opacity:0}}

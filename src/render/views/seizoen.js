@@ -20,6 +20,7 @@ import { vNaSamenvatting } from './nacarriere.js';
 import { startAnalist } from '../../game/nacarriere/analist.js';
 import { goedkoopste, kanEigenaar, startEigenaar } from '../../game/nacarriere/eigenaar.js';
 import { vGbOpbouw } from './week.js';
+import { vDoelenEinde } from './doelen.js';
 
 // Wie werd Speler van het Seizoen, en hoe deed jij het in de verkiezing
 function vSpelerVanHetSeizoen(E){
@@ -50,6 +51,7 @@ export function vSeizoenEinde(){
     ${S.ss && S.ss.sterrenMax ? `<p class="seizoensterren">⭐ Sterren dit seizoen: <b>${S.ss.sterren || 0}</b> van ${S.ss.sterrenMax}${S.ss.perfect ? ` · ${S.ss.perfect} ${S.ss.perfect === 1 ? 'perfecte wedstrijd' : 'perfecte wedstrijden'}` : ''}</p>` : ''}
     ${E.topscorer ? `<p class="muted">Topscorer van de ${E.divisie}: ${esc(E.topscorer)}.</p>` : ''}
     ${vSpelerVanHetSeizoen(E)}</div>
+    ${vDoelenEinde(E)}
     ${E.gb && E.gb.onderdelen ? `<details class="paneel"><summary class="label" style="cursor:pointer">Gouden Bal: zo kwamen jouw punten tot stand</summary>${vGbOpbouw(E.gb.onderdelen, 'Jouw punten')}</details>` : ''}
     ${E.gb && (E.gb.plek <= 10 || E.t <= 2) ? `<div class="paneel"><span class="label">Gouden Bal ${seizoenLabel()} · beste speler van de wereld</span>${E.gb.plek === 1 && E.gb.telt ? (E.gala ? vGala() : `<div class="kampioen"><h2>🏆 Jij wint de Gouden Bal!</h2><p>Je bent de beste speler van de wereld.</p></div>`) : ''}
       <ol class="gb">${E.gb.lijst.slice(0, 5).map(x => `<li class="${x.jij ? 'mij' : ''}">${esc(x.naam)} <span class="muted">· ${esc(x.club)}${x.k ? ` · kl. ${x.k}` : ''}</span></li>`).join('')}</ol>

@@ -25,6 +25,7 @@ import { vSelectie, vSelectieKeuze } from '../render/views/selectiedagen.js';
 import { proefNaRender, vProef } from '../render/views/proef.js';
 import { vAfscheid } from '../render/views/afscheid.js';
 import { bijJou } from '../game/speler/journey.js';
+import { groeiNaRender } from '../render/groeipopup.js';
 
 /* ===================== Weergave ===================== */
 // Elke knop krijgt een index in ACTS; de klik-handler in main.js voert die functie uit en tekent opnieuw.
@@ -80,7 +81,9 @@ export function render(){
   if (S && tmp.presentatie){ const o = tmp.presentatie; tmp.presentatie = null; speelPresentatieNu(o); }
   if (S && tmp.ondertekening){ const o = tmp.ondertekening; tmp.ondertekening = null; if (instel().transferAnim !== 'uit') speelOndertekening(o); }
   // Net een activiteit gekozen in het weekoverzicht? Dan een korte animatie van die training (render/trainingscene.js)
-  if (S && tmp.trainAnim){ const o = tmp.trainAnim; tmp.trainAnim = null; if (!tmp.simBezig && instel().trainAnim !== 'uit') speelTrainingNu(o); }
+  let trainP = null; if (S && tmp.trainAnim){ const o = tmp.trainAnim; tmp.trainAnim = null; if (!tmp.simBezig && instel().trainAnim !== 'uit') trainP = speelTrainingNu(o); }
+  // Iets gegroeid (een eigenschap +1, een nieuw spierniveau)? Dan een korte pop-up, na de trainingsanimatie (render/groeipopup.js)
+  if (S) try { groeiNaRender(trainP); } catch (e){ console.error('groeipop-up', e); }
   // Een prijs gewonnen? Dan eerst de huldiging; een persconferentie die nog open staat komt daarna (als speler na de wedstrijd, als trainer ervoor)
   if (S && !tmp.beweging && !tmp.vrijTrainen && !tmp.stats && !tmp.simBezig){ if (SAMEN_BEZIG || samenCheck()) return; if (S.mijlpaalGoal || MIJL_BEZIG) mijlpaalCheck(); else if (S.huldiging || HULD_BEZIG) huldigingCheck(); else if (galaOpen()) galaCheck(); else persCheck(); }
 }

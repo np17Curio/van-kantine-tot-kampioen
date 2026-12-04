@@ -36,6 +36,8 @@ import { gbMoment } from './seizoen/gouden-bal.js';
 import { buitenlandWeek } from './prive/buitenland-leven.js';
 import { verleidingWeek, vriendWeek } from './speler/journey.js';
 import { kampTalentWeek } from './prive/voetbalschool.js';
+import { doelenWeek } from './seizoen/doelen.js';
+import { meldGroei } from './speler/groei-melding.js'; // (de pop-up bij groei: render/groeipopup.js)
 
 /* ===================== Week ===================== */
 export function nieuweWeek(eerste){
@@ -99,6 +101,7 @@ export function nieuweWeek(eerste){
   verleidingWeek(eerste); // de winterstop van je eerste seizoen: een zaakwaarnemer wil je vriend weghalen (deze week nog, niet een week later)
   kampTalentWeek(eerste); // een talent van je voetbalkamp tekent bij je club (voetbalschool.js)
   hoogtepuntWeek(eerste); // een hoogtepunt van vorige week: met wie deel je het? (hoogtepunten.js)
+  doelenWeek(); // seizoensdoelen: het aanbod in week 1, en een melding als een doel gehaald is (seizoen/doelen.js)
   if (S.wachtEv){ S.ev = S.wachtEv; S.wachtEv = null; S.fase = 'event'; }
 }
 // Herstel tussen twee wedstrijden: hoe vermoeider, hoe meer. Elke week trainen en spelen komt zo uit rond 70 fitheid
@@ -126,7 +129,7 @@ export const plafond = () => Math.min(99, S.sp.pot + PLAFOND_MARGE);
 export function verhoog(k, n){
   const sp = S.sp;
   // Groei stopt bij het plafond. Ligt een eigenschap er al boven (oude opslag), dan blijft die staan
-  if (n > 0) sp.a[k] = Math.max(sp.a[k], Math.min(sp.a[k] + n, plafond()));
+  if (n > 0){ const v0 = sp.a[k]; sp.a[k] = Math.max(sp.a[k], Math.min(sp.a[k] + n, plafond())); meldGroei({soort:'attr', k, van:v0, naar:sp.a[k]}); }
   else sp.a[k] = clamp(sp.a[k] + n, 1, 99);
 }
 
@@ -171,7 +174,7 @@ export function doeActiviteit(soort, attr){
   } else if (soort === 'gym'){
     // De sportschool: hoe vaker je gaat, hoe gespierder (S.sp.spier 0-100) en breder je speler (render/pixel/uiterlijk.js, rig.js spierVan)
     mod('fit', sp.items.fitness ? -5 : -8);
-    const voor = sp.spier || 0, na = sp.spier = Math.min(100, voor + Math.max(2, Math.round((100 - voor) * .1))); S.week.gym = true;
+    const voor = sp.spier || 0, na = sp.spier = Math.min(100, voor + Math.max(2, Math.round((100 - voor) * .1))); S.week.gym = true; meldGroei({soort:'spier', van:voor, naar:na});
     const groei = sp.a.cond < plafond() && rnd() < .2 * weekFactor(); if (groei) verhoog('cond', 1);
     const NIV = ['', 'Je ziet het in de spiegel: je wordt steviger.', 'Je armen worden breder en je buikspieren zijn te zien!', 'Een sixpack en een brede borst: je bent een beer geworden.'];
     const tier = w => w >= 70 ? 3 : w >= 40 ? 2 : w >= 15 ? 1 : 0;

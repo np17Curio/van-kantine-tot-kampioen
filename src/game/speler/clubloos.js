@@ -49,7 +49,7 @@ function bodEvent(i, inleiding){
     ...(plek ? [{t:`Stand: ${plek}`}] : []),
     {t:`Clubsterkte ${c.s} · jouw klasse ${o}`, cls:c.s >= o + 3 ? 'omhoog' : c.s <= o - 8 ? 'teveel' : '', uitleg:c.s >= o + 3 ? 'Een sterke ploeg voor jou: je moet knokken voor een basisplek, maar je wordt er beter.' : c.s <= o - 8 ? 'Een veel zwakkere ploeg: je speelt vast, maar je groeit er minder.' : 'Ongeveer jouw niveau: goede kans op een basisplek.'},
     ...(vorige ? [{t:`Je vorige club: ${vorige.n} (${DIVS[vorige.t]}, sterkte ${vorige.s})`}] : [])];
-  return {soort:'transfer', info, tekst:`${inleiding} ${c.n} (${DIVS[c.t]}) biedt je een contract voor 1 jaar: ${bod.salaris.toLocaleString('nl-NL')} euro per jaar. Teken je?`, opts:[
+  return {soort:'transfer', beeld:'telefoon', info, tekst:`${inleiding} ${c.n} (${DIVS[c.t]}) biedt je een contract voor 1 jaar: ${bod.salaris.toLocaleString('nl-NL')} euro per jaar. Teken je?`, opts:[
     {l:`Tekenen bij ${c.n}`, f(){ return wissel(bod, 'vrij'); }},
     {l:'Nee, ik wacht op iets beters', f(){ mod('moraal', -2); return `Je slaat het aanbod van ${c.n} af. Hopelijk belt er snel een andere club.`; }}]};
 }
