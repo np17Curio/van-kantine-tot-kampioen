@@ -6,7 +6,7 @@ import { POS_NAAM } from '../../game/competitie/spelers.js';
 import { metVoorletter } from '../../game/media/nieuws.js';
 import { mijnSel } from '../../game/trainer/ploeg.js';
 import { vensterOpen } from '../../game/trainer/transfers.js';
-import { ROL_NAAM, TOT_NAAM, accepteerHuur, haalTerug, huurBiedingen, huurCijfer, huurVergoeding, magTerughalen, terugVanHuur, verhuurLog, verhuurd, wijsHuurAf, wisselLeenlijst } from '../../game/trainer/verhuur.js';
+import { ROL_NAAM, accepteerHuur, duurTekst, haalTerug, huurBiedingen, huurCijfer, huurVergoeding, magTerughalen, terugVanHuur, verhuurLog, verhuurd, wijsHuurAf, wisselLeenlijst } from '../../game/trainer/verhuur.js';
 
 /* ===================== Trainer: het verhuurpaneel (tab Transfers) ===================== */
 // De leenlijst, de huurbiedingen en je uitgeleende spelers (met hun cijfers en groei bij de huurclub)
@@ -31,7 +31,7 @@ export function vVerhuurPaneel(zeg){
       <div class="vh-boven"><div class="vh-wie"><b>${esc(metVoorletter(x))}</b><span class="muted klein-tekst">${pos(x)} · ${x.lft || 25} jaar · klasse ${x.k}</span></div>${rolTag(b.rol)}</div>
       ${clubRegel(b.club)}
       <ul class="vh-feiten">
-        <li><span class="label">Duur</span><span>${TOT_NAAM[b.tot]}</span></li>
+        <li><span class="label">Duur</span><span>${duurTekst(b)}</span></li>
         <li><span class="label">Salaris</span><span>${b.loonPct ? `${b.loonPct}% betaald (${geldTxt(verg)})` : 'Betalen niets'}</span></li>
         <li><span class="label">Koopoptie</span><span>${b.koopoptie ? geldTxt(b.koopoptie) : 'Geen'}</span></li>
       </ul>
@@ -49,7 +49,7 @@ export function vVerhuurPaneel(zeg){
     if (L.vergoeding) tags.push(`<span class="tag">Huurvergoeding ${geldTxt(L.vergoeding)}</span>`);
     return `<div class="vh-kaart vh-leen">
       <div class="vh-boven"><div class="vh-wie"><b>${esc(metVoorletter(x))}</b><span class="muted klein-tekst">${pos(x)} · ${x.lft || 25} jaar</span></div>${rolTag(L.rol)}</div>
-      ${clubRegel(L.club, TOT_NAAM[L.tot])}
+      ${clubRegel(L.club, duurTekst(L))}
       <div class="vh-stats">
         <div><b>${st.wed}</b><span class="label">Wed</span></div>
         <div><b>${st.min}</b><span class="label">Min</span></div>

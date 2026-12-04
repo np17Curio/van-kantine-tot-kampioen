@@ -13,7 +13,7 @@ import { MIN_KEEPERS, herbereken, prijs, vensterOpen } from './transfers.js';
 // Zet je een speler op de leenlijst, dan kloppen andere clubs aan zodra het transfervenster open is: vooral clubs van je
 // eigen niveau of lager, en clubs uit een lagere league. Jonge talenten en spelers die bij jou weinig spelen zijn het
 // meest gewild. Een huurbod: de club, de rol die ze hem beloven (basisspeler of rotatie), welk deel van zijn salaris ze
-// betalen, hoe lang (tot de winterstop of het einde van het seizoen) en soms een koopoptie.
+// betalen, hoe lang (een half jaar, een jaar of twee jaar) en soms een koopoptie.
 // Neem je het aan, dan verdwijnt hij uit je selectie (S.trainer.verhuurd). Elke week speelt hij daar (of niet): minuten,
 // goals, assists en een cijfer. Een jonge speler die veel speelt groeit, wie op de bank zit niet. Aan het einde van de
 // huurperiode komt hij terug, of de club licht de koopoptie. In de winterstop kun je hem terughalen.
@@ -30,6 +30,23 @@ const cijferTxt = c => (Math.round(c * 10) / 10).toFixed(1).replace('.', ',');
 export const huurCijfer = L => L.stats.wed ? cijferTxt(L.stats.cijferSom / L.stats.wed) : '-';
 export const ROL_NAAM = {basis:'Basisspeler', rotatie:'Rotatiespeler'};
 export const TOT_NAAM = {winter:'tot de winterstop', einde:'tot het einde van het seizoen'};
+// Hoe lang: een half jaar (tot het volgende venster), een jaar of twee jaar. In helften van een seizoen
+export const DUUR = {half:1, jaar:2, twee:4};
+export const DUUR_NAAM = {half:'een half jaar', jaar:'een jaar', twee:'twee jaar'};
+const helften = L => L.duur ? DUUR[L.duur] : L.tot === 'winter' || (L.sinds && L.sinds.venster === 'winter') ? 1 : 2; // (oude opslag: alleen 'tot')
+// Wanneer komt hij terug? {jaar, moment:'winter'|'einde'} (jaar = het seizoen waarin dat moment valt)
+function terugMoment(jaar, venster, duur){
+  const n = DUUR[duur] || 2, start = venster === 'winter' ? 1 : 0, eind = start + n; // in helften: 0 = zomer, 1 = winter van het startseizoen
+  return {jaar:jaar + Math.floor((eind - 1) / 2), moment:eind % 2 ? 'winter' : 'einde'};
+}
+const terugVan = L => L.terug || {jaar:L.sinds.jaar, moment:L.tot === 'winter' ? 'winter' : 'einde'};
+// De duur voor op het scherm: "een jaar (tot het einde van 2029/30)"
+export function duurTekst(o){
+  const t = o.terug || (o.duur ? terugMoment(S.jaar, T().venster || 'zomer', o.duur) : null);
+  if (!o.duur || !t) return TOT_NAAM[o.tot] || '';
+  const sz = `${t.jaar}/${String((t.jaar + 1) % 100).padStart(2, '0')}`;
+  return `${DUUR_NAAM[o.duur]} (${t.moment === 'winter' ? `tot de winterstop van ${sz}` : `tot het einde van ${sz}`})`;
+}
 
 // Oude opslag: de lijsten bestaan nog niet
 export const verhuurd = () => { const T0 = T(); if (!T0) return []; if (!T0.verhuurd) T0.verhuurd = []; return T0.verhuurd; };
@@ -96,10 +113,13 @@ function maakHuurBod(x, c){
   const T0 = T(), ct = CLUBS[c.i], zomer = T0.venster !== 'winter', lager = ct.t > CLUBS[T0.club].t;
   const pcts = c.rol === 'basis' ? [50, 75, 75, 100] : [0, 25, 25, 50, 50];
   let loonPct = pick(pcts); if (lager && loonPct > 0 && rnd() < .5) loonPct -= 25;
-  const tot = zomer && rnd() < .3 ? 'winter' : 'einde';
+  // een jong talent willen ze vaker langer hebben; een ervaren speler vaker maar een half jaar
+  const jong = (x.lft || 25) <= 21, r = rnd();
+  const duur = r < (jong ? .15 : .3) ? 'half' : r < (jong ? .6 : .8) ? 'jaar' : 'twee';
+  const tot = duur === 'half' && zomer ? 'winter' : 'einde';
   const koop = (x.lft || 25) >= 20 && x.k >= ct.s - 3 && rnd() < .3 ? Math.round(prijs(x) * (1 + rnd() * .35) / 1000) * 1000 : 0;
   T0.huurId = (T0.huurId || 0) + 1;
-  return {id:T0.huurId, n:x.n, v:x.v, club:c.i, rol:c.rol, loonPct, tot, koopoptie:koop};
+  return {id:T0.huurId, n:x.n, v:x.v, club:c.i, rol:c.rol, loonPct, tot, duur, koopoptie:koop};
 }
 // Biedingen voor één speler (f: extra kans, bv. vlak nadat je hem op de lijst zet)
 function biedingenVoor(x, f = 1){
@@ -116,7 +136,8 @@ function biedingenVoor(x, f = 1){
 }
 // Haalbaar? (de speler is er nog, het venster is open, genoeg keepers en spelers)
 const bodSpeler = b => mijnSel().find(y => y.n === b.n && y.leenlijst) || null;
-export const huurVergoeding = (b, x) => Math.round(loon(x) * b.loonPct / 100 * (b.tot === 'winter' || T().venster === 'winter' ? .5 : 1) / 1000) * 1000;
+// (het deel van zijn salaris dat zij betalen, voor de hele huurperiode, in één keer)
+export const huurVergoeding = (b, x) => Math.round(loon(x) * b.loonPct / 100 * (b.duur ? DUUR[b.duur] / 2 : b.tot === 'winter' || T().venster === 'winter' ? .5 : 1) / 1000) * 1000;
 
 export function accepteerHuur(id){
   const T0 = T(), B = huurBiedingen(), b = B.find(y => y.id === id); if (!b) return null;
@@ -134,15 +155,15 @@ export function accepteerHuur(id){
   // een speler die wilde spelen (of weg wilde om te spelen) is blij met zijn kans
   const wilde = x.eis === 'speeltijd' || x.ontevreden > 0 || x.wilWeg;
   x.ontevreden = 0; x.boos = b.rol === 'basis' ? 0 : Math.max(0, (x.boos || 0) - 3); x.wilWeg = false; x.wegMag = false; x.wegWeken = 0;
-  verhuurd().push({speler:x, club:b.club, sinds:{jaar:S.jaar, ronde:S.ronde, venster:T0.venster}, tot:b.tot, rol:b.rol, loonPct:b.loonPct, vergoeding:verg,
+  verhuurd().push({speler:x, club:b.club, sinds:{jaar:S.jaar, ronde:S.ronde, venster:T0.venster}, tot:b.tot, duur:b.duur || null, terug:b.duur ? terugMoment(S.jaar, T0.venster, b.duur) : null, helftenGeweest:0, rol:b.rol, loonPct:b.loonPct, vergoeding:verg,
     koopoptie:b.koopoptie || 0, kStart:x.k, weken:0, bles:x.bles || 0, stats:{wed:0, min:0, g:0, a:0, cijferSom:0, motm:0}, maand:{min:0, g:0, a:0, cs:0, wed:0}});
   T0.budget += verg; if (T0.sz) T0.sz.saldo = (T0.sz.saldo || 0) + verg;
   T0.huurBod = B.filter(y => y.n !== b.n);
   herbereken(voor); vulAan(); pasToe();
   const club = CLUBS[b.club].n;
-  krantMelding(`${club} huurt ${nm(x)} van ${CLUBS[T0.club].n}`, `De ${POS_NAAM[x.pos].toLowerCase()} (${x.lft}, klasse ${x.k}) speelt ${TOT_NAAM[b.tot]} bij ${club}. "Hier krijg ik de minuten die ik nodig heb."`);
+  krantMelding(`${club} huurt ${nm(x)} van ${CLUBS[T0.club].n}`, `De ${POS_NAAM[x.pos].toLowerCase()} (${x.lft}, klasse ${x.k}) speelt ${duurTekst(b)} bij ${club}. "Hier krijg ik de minuten die ik nodig heb."`);
   log(`${nm(x)} vertrekt op huurbasis naar ${club} (${ROL_NAAM[b.rol].toLowerCase()}).`, false);
-  return `${nm(x)} gaat ${TOT_NAAM[b.tot]} naar ${club}.${verg ? ` Ze betalen ${b.loonPct}% van zijn salaris: ${geldTxt(verg)} erbij in je budget.` : ''}${wilde ? ' Hij is blij dat hij kan spelen.' : ''}`;
+  return `${nm(x)} gaat ${duurTekst(b)} naar ${club}.${verg ? ` Ze betalen ${b.loonPct}% van zijn salaris: ${geldTxt(verg)} erbij in je budget.` : ''}${wilde ? ' Hij is blij dat hij kan spelen.' : ''}`;
 }
 export function wijsHuurAf(id){
   const T0 = T(), B = huurBiedingen(), b = B.find(y => y.id === id); if (!b) return null;
@@ -159,7 +180,9 @@ export function magTerughalen(L){
 export function haalTerug(i){
   const T0 = T(), V = verhuurd(), L = V[i]; if (!L) return null;
   if (!magTerughalen(L)) return 'Terughalen kan alleen in een volgend transfervenster.';
-  const terugbetalen = L.tot === 'einde' && L.sinds.venster === 'zomer' ? Math.round(L.vergoeding / 2 / 1000) * 1000 : 0;
+  // je betaalt het deel van de vergoeding terug voor de tijd dat hij er niet meer is
+  const n = helften(L), rest = Math.max(0, n - (L.helftenGeweest || 1));
+  const terugbetalen = rest ? Math.round(L.vergoeding * rest / n / 1000) * 1000 : 0;
   if (terugbetalen){ T0.budget -= terugbetalen; if (T0.sz) T0.sz.saldo = (T0.sz.saldo || 0) - terugbetalen; }
   const x = L.speler;
   if (L.rol === 'basis' && L.stats.wed >= 5) x.boos = clamp((x.boos || 0) + 1, 0, 10); // hij speelde daar en moet nu weer knokken voor zijn plek
@@ -197,13 +220,23 @@ export function verhuurVensterOpen(){
   const T0 = T(); if (!T0 || T0.o23) return;
   const sleutel = `${S.jaar}|${T0.venster}`; if (T0.huurVenster === sleutel) return;
   T0.huurVenster = sleutel; T0.huurBod = [];
-  if (T0.venster === 'winter') for (const L of verhuurd().filter(L => L.tot === 'winter')) keerTerug(L, 'einde');
+  for (const L of verhuurd().slice()){ // wie zijn huurperiode erop heeft zitten, komt terug; de rest blijft nog
+    const t = terugVan(L);
+    if (T0.venster === 'winter' && t.moment === 'winter' && t.jaar <= S.jaar) keerTerug(L, 'einde');
+    else L.helftenGeweest = (L.helftenGeweest || 0) + 1;
+  }
   for (const x of leenlijst()) biedingenVoor(x);
 }
 // Het seizoen is om (vóór het nieuwe seizoen begint, zodat hij met de rest van je selectie een jaar ouder wordt)
 export function verhuurSeizoenEinde(){
   const T0 = T(); if (!T0 || T0.o23) return;
-  for (const L of verhuurd().slice()) keerTerug(L, 'einde');
+  // (S.jaar is hier al het nieuwe seizoen) wie tot nu gehuurd was komt terug; wie langer gehuurd is, wordt een jaar ouder en blijft
+  for (const L of verhuurd().slice()){
+    const t = terugVan(L);
+    if (t.jaar < S.jaar) keerTerug(L, 'einde');
+    else { const x = L.speler; x.lft = (x.lft || 25) + 1; L.seizoenen = (L.seizoenen || 0) + 1;
+      log(`${nm(x)} blijft nog ${t.moment === 'winter' ? 'tot de winterstop' : 'een seizoen'} bij ${CLUBS[L.club] ? CLUBS[L.club].n : 'zijn huurclub'}.`); }
+  }
   T0.huurBod = [];
 }
 // Je gaat naar een andere club: wie verhuurd is, gaat terug naar je oude club
