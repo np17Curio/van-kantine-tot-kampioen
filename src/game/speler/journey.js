@@ -365,9 +365,29 @@ export const NA_ROLLEN = {
   analist:{n:'tv-analist', i:'📺'},
   jeugd:{n:'jeugdtrainer', i:'🧢'},
   cafe:{n:'eigenaar van café Het Pleintje', i:'🍺'},
+  trainer:{n:'trainer', i:'📋'},
+  eigenaar:{n:'clubeigenaar', i:'🏟️'},
 };
 export const oudVoetballer = () => vriendVrouw() ? 'oud-voetbalster' : 'oud-voetballer';
-export const vriendNaRol = () => { const G = S.sp && S.sp.vriend && S.sp.vriend.gestopt; return G ? NA_ROLLEN[G.rol] || NA_ROLLEN.cafe : null; };
+export const vriendNaRol = () => { const G = S.sp && S.sp.vriend && S.sp.vriend.gestopt; if (!G) return null; const R = NA_ROLLEN[G.rol] || NA_ROLLEN.cafe;
+  return G.waar && (G.rol === 'trainer' || G.rol === 'eigenaar') ? {...R, n:`${R.n} van ${G.waar}`} : R; };
+// Een club voor als hij trainer of eigenaar wordt: een kleinere club in zijn eigen land (niet die van jou)
+function naClub(rol, k){
+  const t = rol === 'eigenaar' ? LAAGSTE : clamp(LAAGSTE - (k >= 74 ? 2 : 1), 1, LAAGSTE), mijn = S.trainer ? S.trainer.club : S.sp.club;
+  const l = divClubs(t).filter(i => i !== mijn && CLUBS[i]); return l.length ? CLUBS[pick(l)].n : null;
+}
+// Ben jij geen speler meer (trainer, clubeigenaar, analist), dan gaat zijn leven gewoon door: hij wordt net zo oud als jij
+// (jullie zijn even oud) en stopt een keer met voetballen. Op zijn 38e altijd. Elke week aanroepen mag: de kans komt eens per jaar
+export function vriendNaCarriere(){
+  const sp = S.sp, v = sp && sp.vriend; if (!v) return null;
+  v.lft = Math.max(v.lft || 0, sp.leeftijd || 0);
+  if (v.gestopt){ if (v.afscheid && !v.weg && S.trainer && !S.wachtEv){ v.afscheid = false; S.wachtEv = vriendAfscheidEvent(); } return null; }
+  if (v.weg && sp.rivaal && sp.rivaal.exVriend) return null; // (als je rivaal speelt hij in rivaal.js)
+  if (v.naJaar === S.jaar && v.lft < 38) return null; v.naJaar = S.jaar;
+  if (v.lft < 38 && rnd() >= vriendStopKans(v.lft - 1)) return null;
+  const t = vriendStopt(!!v.weg); if (!S.trainer) v.afscheid = false; // (alleen als trainer belt hij je, met een gebeurtenis)
+  return t;
+}
 // In de zomer (vriendOuder): stopt hij? Geeft de regel voor je seizoensoverzicht, of null
 function vriendStopMoment(){
   const sp = S.sp, v = sp.vriend, a = v.lft - 1; if (!v || v.weg || v.gestopt || v.club == null) return null;
@@ -383,19 +403,22 @@ function vriendStopMoment(){
 // Hij stopt: weg uit elke selectie, geen club meer, en hij woont weer thuis (het land waar jullie opgroeiden).
 // stil: jullie hebben geen contact meer, dan alleen een krantenbericht
 export function vriendStopt(stil = false){
-  const sp = S.sp, v = sp.vriend, vn = v.voornaam, a = v.lft - 1, oud = vriendClubNaam(), C = v.carriere || {g:0, a:0, seizoenen:0};
+  const sp = S.sp, v = sp.vriend, vn = v.voornaam, a = Math.min(v.lft - 1, 39), oud = vriendClubNaam(), C = v.carriere || {g:0, a:0, seizoenen:0};
   for (const lijst of Object.values(S.sel || {})) if (Array.isArray(lijst)){ const z = lijst.find(y => y.vriend); if (z){ lijst.splice(lijst.indexOf(z), 1); try { herschik(lijst); } catch (e){} } }
   const c0 = S.car && S.car.clubs && S.car.clubs[0];
-  const rol = v.k >= 74 || (v.int && v.int.caps > 0) ? (rnd() < .65 ? 'analist' : pick(['jeugd', 'cafe'])) : pick(['jeugd', 'cafe']);
-  v.gestopt = {jaar:S.jaar, lft:a, club:oud, rol};
+  // wat hij gaat doen: een topspeler vaak tv-analist; anders trainer, jeugdtrainer, een café, of (met wat geld) een eigen club
+  const top = v.k >= 74 || (v.int && v.int.caps > 0);
+  const rol = top ? pick(['analist', 'analist', 'trainer', 'eigenaar', 'jeugd']) : pick(['trainer', 'trainer', 'jeugd', 'cafe', 'eigenaar']);
+  const waar = rol === 'trainer' || rol === 'eigenaar' ? naClub(rol, v.k) : null;
+  v.gestopt = {jaar:S.jaar, lft:a, club:oud, rol, ...(waar ? {waar} : {})};
   if (oud && (v.vorigeClubs || []).at(-1) !== oud) (v.vorigeClubs = v.vorigeClubs || []).push(oud);
   v.club = null; v.o23 = false; v.komt = null; v.blessure = 0; v.blesSoort = null; v.land = (c0 && c0.land) || 'Nederland';
   if (sp.vriendBod) sp.vriendBod = null;
-  const R = NA_ROLLEN[rol], wat = C.seizoenen >= 3 ? `: ${C.seizoenen} seizoenen als prof, ${C.g} goals` : '';
+  const R = vriendNaRol(), wat = C.seizoenen >= 3 ? `: ${C.seizoenen} seizoenen als prof, ${C.g} goals` : '';
   try { krantMelding(`${vn} ${v.n} stopt met voetballen`, `${stil ? `${vn} ${v.n}` : `De ${vr.jeugdvriend} van ${sp.naam}`} hangt op ${vr.zijn} ${a}e de schoenen aan de wilgen${oud ? ` (laatste club: ${oud})` : ''}${wat}. ${vr.Hij} wordt ${R.n}.`); } catch (e){}
   if (stil) return null;
   v.afscheid = true; // (het afscheidsgesprek komt in de eerste week van het nieuwe seizoen)
-  S.car.hist.push(`${seizoenLabel()}: jeugd${vr.vriend} ${vn} ${v.n} stopt met voetballen (${a} jaar)`);
+  if (S.car && S.car.hist) S.car.hist.push(`${seizoenLabel()}: jeugd${vr.vriend} ${vn} ${v.n} stopt met voetballen (${a} jaar)`);
   return `${vn} stopt met voetballen, op ${vr.zijn} ${a}e${oud ? `, na ${vr.zijn} laatste seizoen bij ${oud}` : ''}. ${vr.Hij} wordt ${R.n}.`;
 }
 // Het afscheid: hij belt je (een bericht met een toon)
@@ -403,6 +426,8 @@ function vriendAfscheidEvent(){
   const sp = S.sp, v = sp.vriend, vn = v.voornaam, G = v.gestopt, R = vriendNaRol();
   const plan = G.rol === 'analist' ? `Ik ga als analist bij de tv aan de slag. Vanaf nu bespreek ik jouw wedstrijden. Pas maar op!`
     : G.rol === 'jeugd' ? `Ik word jeugdtrainer. Kinderen leren wat wij vroeger op het pleintje leerden.`
+    : G.rol === 'trainer' ? `Ik word trainer${G.waar ? ` van ${G.waar}` : ''}. Wie weet staan we ooit tegenover elkaar langs de lijn.`
+    : G.rol === 'eigenaar' ? `Ik koop een club${G.waar ? `: ${G.waar}` : ''}. Al mijn geld erin. Gek? Misschien. Maar het voelt goed.`
     : `Ik begin een café: Het Pleintje. Jij krijgt een vaste kruk aan de bar.`;
   return {soort:'prive', titel:`${vn} stopt`, tekst:`${vn} belt je. "Het is klaar, ${ik.knul}. Mijn lijf wil niet meer. ${plan} Maar zonder jou was ik nooit prof geworden. Dank je, voor alles."`, opts:[
     {l:'"Jij bedankt. Het pleintje, de jeugd, alles."', toon:'kalm', f(){ zetBand(8); mod('moraal', 3); return `Het blijft even stil. "Vrienden voor het leven," zegt ${vn}. "Dat was het altijd al." (band +8, moraal +3)`; }},

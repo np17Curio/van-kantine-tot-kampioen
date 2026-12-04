@@ -1,4 +1,5 @@
 import { S, seizoenLabel } from '../../core/state.js';
+import { vriendNaCarriere } from '../speler/journey.js';
 import { clamp } from '../../core/utils.js';
 import { CLUBS, DIVS, LAAGSTE, divClubs, AANTAL_RONDES } from '../../data/gegevens.js';
 import { fixture, simGoals } from '../competitie/competitie.js';
@@ -110,6 +111,7 @@ export function eigenaarVolgend(){
   const E = S.eigenaar;
   if (E.laatste && E.laatste.failliet) return stopEigenaar(`${CLUBS[E.club].n} gaat failliet. Je moet de club verkopen en houdt niets over.`);
   S.jaar++; S.sp.leeftijd++; S.ronde = 0; S.tab = nieuweTabellen(); S.ss = {wed:0, g:0, a:0, c:[], bods:0};
+  vriendNaCarriere(); // (je jeugdvriend wordt ook ouder en stopt een keer)
   E.beleid = {...E.beleid, stadion:false, jeugd:false};
   nieuweZomer();
   if (S.sp.leeftijd >= 80) return stopEigenaar('Op je 80e draag je de club over aan de volgende generatie.');

@@ -1,4 +1,5 @@
 import { S } from '../../core/state.js';
+import { vriendNaCarriere } from '../speler/journey.js';
 import { clamp, rnd } from '../../core/utils.js';
 import { AANTAL_RONDES, CLUBS } from '../../data/gegevens.js';
 import { buitenWeek } from '../prive/buiten-week.js';
@@ -33,6 +34,7 @@ export function trainerPriveWeek(){
   if (sp.relatie) sp.relatie.weken++;
   relatieWeek(false); buitenWeek(false); familieWeek(false);
   if (sp.relatie && sp.relatie.band < 25 && rnd() < .3) S.week.tekst.push(`${sp.relatie.naam} vindt dat je alleen nog maar met voetbal bezig bent.`);
+  { const t = vriendNaCarriere(); if (t) S.week.tekst.push(t); } // (journey.js: je jeugdvriend wordt ouder en stopt een keer)
   kindWeek(); // (kind.js: je kind in je selectie)
   kindVoetbalWeek(); // (kindvoetbal.js: je kinderen in de jeugd)
   scoutWeek(); // (scouting.js: rapporten van je scouts)

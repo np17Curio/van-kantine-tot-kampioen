@@ -31,7 +31,7 @@ export function kindProf(k){
     return {x, key, id, land, naam:c ? c.n : '?', bijJou:key === mijnKey, buiten:!thuis, huur:false};
   }
   const L = T0 && (T0.verhuurd || []).find(L => L.speler && L.speler.kind && L.speler.kindNaam === k.naam);
-  if (L) return {x:L.speler, key:null, id:L.club, land:thuisLand(), naam:CLUBS[L.club] ? CLUBS[L.club].n : '?', bijJou:false, buiten:false, huur:true};
+  if (L) return {x:L.speler, key:null, id:L.club, land:thuisLand(), naam:CLUBS[L.club] ? CLUBS[L.club].n : '?', bijJou:false, buiten:false, huur:true, L};
   return null;
 }
 // Het voetbal van één kind: talent (vast, met wat van jouw talent), positie en het huidige seizoen

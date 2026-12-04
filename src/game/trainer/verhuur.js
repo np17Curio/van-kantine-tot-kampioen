@@ -1,4 +1,5 @@
 import { S } from '../../core/state.js';
+import { team } from '../../core/geslacht.js';
 import { clamp, geldTxt, pick, poisson, randInt, rnd } from '../../core/utils.js';
 import { CLUBS, LAAGSTE, divClubs } from '../../data/gegevens.js';
 import { POS_NAAM, selectie } from '../competitie/spelers.js';
@@ -65,7 +66,6 @@ function log(tekst, opWeek = true){
 // Mag hij op de leenlijst? (null = mag, anders de reden)
 export function magOpLeenlijst(x, sel = mijnSel()){
   const T0 = T(); if (!T0 || T0.o23) return 'Bij de O23 kun je geen spelers verhuren.';
-  if (x.kind) return 'Je eigen kind verhuur je niet.';
   const op = sel.filter(y => y.leenlijst && y !== x);
   if (x.pos === 'K' && sel.filter(y => y.pos === 'K' && !y.leenlijst && y !== x).length < MIN_KEEPERS) return `Je hebt minimaal ${MIN_KEEPERS} keepers nodig.`;
   if (x.pos !== 'K' && sel.filter(y => y.pos === x.pos && !y.leenlijst && y !== x).length < MIN_LINIE[x.pos]) return `Dan heb je te weinig ${LINIE_MV[x.pos]} over. Je houdt er minstens ${MIN_LINIE[x.pos]}.`;
@@ -117,7 +117,7 @@ function maakHuurBod(x, c){
   const jong = (x.lft || 25) <= 21, r = rnd();
   const duur = r < (jong ? .15 : .3) ? 'half' : r < (jong ? .6 : .8) ? 'jaar' : 'twee';
   const tot = duur === 'half' && zomer ? 'winter' : 'einde';
-  const koop = (x.lft || 25) >= 20 && x.k >= ct.s - 3 && rnd() < .3 ? Math.round(prijs(x) * (1 + rnd() * .35) / 1000) * 1000 : 0;
+  const koop = !x.kind && (x.lft || 25) >= 20 && x.k >= ct.s - 3 && rnd() < .3 ? Math.round(prijs(x) * (1 + rnd() * .35) / 1000) * 1000 : 0;
   T0.huurId = (T0.huurId || 0) + 1;
   return {id:T0.huurId, n:x.n, v:x.v, club:c.i, rol:c.rol, loonPct, tot, duur, koopoptie:koop};
 }
@@ -163,7 +163,8 @@ export function accepteerHuur(id){
   const club = CLUBS[b.club].n;
   krantMelding(`${club} huurt ${nm(x)} van ${CLUBS[T0.club].n}`, `De ${POS_NAAM[x.pos].toLowerCase()} (${x.lft}, klasse ${x.k}) speelt ${duurTekst(b)} bij ${club}. "Hier krijg ik de minuten die ik nodig heb."`);
   log(`${nm(x)} vertrekt op huurbasis naar ${club} (${ROL_NAAM[b.rol].toLowerCase()}).`, false);
-  return `${nm(x)} gaat ${duurTekst(b)} naar ${club}.${verg ? ` Ze betalen ${b.loonPct}% van zijn salaris: ${geldTxt(verg)} erbij in je budget.` : ''}${wilde ? ' Hij is blij dat hij kan spelen.' : ''}`;
+  const kind = x.kind ? ` Je ${team.zoon} knuffelt je bij het afscheid: "${S.sp.vrouw ? 'Mam' : 'Pap'}, ik ga laten zien dat ik het kan. Als ik terugkom, ben ik beter."` : '';
+  return `${nm(x)} gaat ${duurTekst(b)} naar ${club}.${verg ? ` Ze betalen ${b.loonPct}% van zijn salaris: ${geldTxt(verg)} erbij in je budget.` : ''}${x.kind ? kind : wilde ? ' Hij is blij dat hij kan spelen.' : ''}`;
 }
 export function wijsHuurAf(id){
   const T0 = T(), B = huurBiedingen(), b = B.find(y => y.id === id); if (!b) return null;

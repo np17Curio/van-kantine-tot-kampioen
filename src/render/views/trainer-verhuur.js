@@ -64,7 +64,7 @@ export function vVerhuurPaneel(zeg){
   };
 
   // ---- de leenlijst: wie staat erop, en suggesties ----
-  const rest = sel.filter(x => !x.leenlijst && !x.kind).sort((a, b) => suggestie(b) - suggestie(a) || (a.lft || 25) - (b.lft || 25));
+  const rest = sel.filter(x => !x.leenlijst).sort((a, b) => suggestie(b) - suggestie(a) || (a.lft || 25) - (b.lft || 25));
   const alle = tmp.vhAlle, toon = op.concat(alle ? rest : rest.filter(x => suggestie(x) >= 3).slice(0, 6));
   const rij = x => {
     const lbl = [];

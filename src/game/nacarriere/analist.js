@@ -1,4 +1,5 @@
 import { S, seizoenLabel } from '../../core/state.js';
+import { vriendNaCarriere } from '../speler/journey.js';
 import { clamp, pick, randInt, rnd, shuffle } from '../../core/utils.js';
 import { CLUBS, DIVS, divClubs } from '../../data/gegevens.js';
 import { simGoals } from '../competitie/competitie.js';
@@ -76,7 +77,7 @@ export function analistSeizoenEinde(){
   S.fase = 'analistSeizoen';
 }
 export function analistNieuwSeizoen(){
-  const A = S.analist; S.jaar++; S.sp.leeftijd++;
+  const A = S.analist; S.jaar++; S.sp.leeftijd++; vriendNaCarriere(); // (je jeugdvriend wordt ook ouder)
   A.seizoen++; A.week = 0; A.kijkers = []; A.goed = 0; A.rels = 0; A.salaris = Math.round((20000 + A.rep * 1500) / 1000) * 1000;
   nieuweWeek(); S.fase = 'analist';
 }

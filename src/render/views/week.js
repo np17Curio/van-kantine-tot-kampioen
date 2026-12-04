@@ -1,4 +1,5 @@
 import { KIND_MAX, KIND_MIN, POS_KIND, kijkBijKind, kindInfo, kindProf, kindVoetbal, rangVan } from '../../game/prive/kindvoetbal.js';
+import { duurTekst, huurCijfer } from '../../game/trainer/verhuur.js';
 import { clubGroei, faciliteitTekst } from '../../game/speler/faciliteiten.js';
 import { clubPlekken, mijnFormatie, mijnPlek, plekGesprekNodig, plekOpnieuwMag, plekPastTekst, plekTekst, plekkenVoor, vraagPlek } from '../../data/plekken.js';
 import { BROEK_KAST, DAS_KAST, KLEUR_KAST, PERS_STIJLEN, UIT_STIJLEN, kies as kiesKleding, kledingWaarde } from '../../game/prive/kleding.js';
@@ -642,11 +643,11 @@ function vKledingkast(){
 // Je kinderen in de jeugd: per kind het team, de club, de positie, dit seizoen (goals, assists, de stand) en de vorige seizoenen
 // Je kind in een eerste elftal: bij jou, bij een club waar je eerder trainde (misschien in een ander land), of verhuurd
 function vKindProf(k, P){
-  const x = P.x, info = kindInfo(k), rol = x.basis ? 'basisspeler' : 'reserve';
+  const x = P.x, info = kindInfo(k), L = P.huur && P.L, rol = L ? (L.rol === 'basis' ? 'basisspeler' : 'rotatiespeler') : x.basis ? 'basisspeler' : 'reserve';
   const waar = P.bijJou ? 'in jouw selectie' : P.huur ? `verhuurd aan <b>${esc(P.naam)}</b>` : `in het eerste elftal van <b>${esc(P.naam)}</b>`;
   return `<div class="kindvb"><p><b>${esc(k.naam)}</b> (${kindLeeftijd(k)}) · ${waar}${P.buiten ? ` · 🌍 ${esc(P.land)}` : ''} <span class="tag">profvoetballer</span> · ${POS_KIND[x.pos] || ''}</p>
     <div class="feiten"><div><span class="label">Klasse</span><b>${x.k}</b></div><div><span class="label">Rol</span><b>${rol}</b></div>${x.nr ? `<div><span class="label">Rugnummer</span><b>${x.nr}</b></div>` : ''}</div>
-    ${P.bijJou ? '' : `<p class="klein-tekst muted">${P.buiten ? `Je ${info.zoon} bleef bij je oude club in ${esc(P.land)} toen jij vertrok.` : `Je ${info.zoon} bleef bij ${esc(P.naam)} toen jij vertrok.`}</p>`}</div>`;
+    ${L ? `<p class="klein-tekst muted">Je ${info.zoon} is door jou verhuurd, ${esc(duurTekst(L))}. ${L.stats.wed ? `Bij ${esc(P.naam)}: ${L.stats.wed} wedstrijden, ${L.stats.g} goals, ${L.stats.a} assists, gemiddeld een ${huurCijfer(L)}${x.k > L.kStart ? `. Klasse ${L.kStart} → ${x.k}` : ''}.` : `${info.Hij} heeft daar nog niet gespeeld.`}</p>` : P.bijJou ? '' : `<p class="klein-tekst muted">${P.buiten ? `Je ${info.zoon} bleef bij je oude club in ${esc(P.land)} toen jij vertrok.` : `Je ${info.zoon} bleef bij ${esc(P.naam)} toen jij vertrok.`}</p>`}</div>`;
 }
 export function vKindVoetbal(kinds, w){
   const prof = kinds.map(k => [k, kindProf(k)]).filter(([, P]) => P);
