@@ -39,7 +39,8 @@ export function vAnalistSeizoen(){
     ${E.blijft ? knop('Nog een seizoen', analistNieuwSeizoen) : ''}${knop(E.blijft ? 'Stoppen als analist' : 'Afsluiten', () => stopAnalist(E.blijft ? null : 'De zender zoekt een ander gezicht. Je loopbaan als analist zit erop.'), E.blijft ? 'hoofd tweede' : 'hoofd')}`;
 }
 /* ---------- Clubeigenaar: zie eigenaar.js ---------- */
-export { vEigenaar, vEigenaarAanbod, vEigenaarSeizoen } from './eigenaar.js';
+export { vEigenaar, vEigenaarAanbod, vEigenaarSeizoen, vEigenaarVerkocht } from './eigenaar.js';
+export { vEigenaarLoop } from './eigenaar-seizoen.js';
 /* ---------- Zijbalk en samenvatting ---------- */
 export function vZijNa(){
   if (S.analist && /^analist/.test(S.fase)){ const A = S.analist; return `<div class="kaart"><span class="label">Analist</span><div class="naam">${esc(S.sp.naam)}</div><p class="muted">${S.sp.leeftijd} jaar · ${esc(A.zender)}</p><div class="feiten"><div><span class="label">Reputatie</span><b>${A.rep}</b></div><div><span class="label">Dit seizoen goed</span><b>${A.goed} van ${A.week}</b></div><div><span class="label">Geld</span><b>${geldTxt(S.sp.geld)}</b></div></div></div>`; }

@@ -330,51 +330,82 @@ Object.assign(RUG, {
 // (de zijkanten bij de slapen eerst als huid, dan het verloop erop: hetzelfde begin als de fade)
 const SLAPEN = c => { KAAL(c); c.rect(8, 7, 3, 5, 's'); c.rect(31, 7, 3, 5, 's'); FADE_NET(c, 8, 6, 10, 12); FADE_NET(c, 31, 6, 33, 12); };
 const ZIJ_SLAAP = c => { ZIJ_DAK(c, 's', 2, 4); ACHTERHOOFD(c, 's', 8, 15); };
-// twists: korte gedraaide plukjes kroeshaar die rechtop staan, elk met een licht puntje bovenaan en een donkere draai halverwege
-const TWISTS = (c, x0, x1, top, y1) => { for (let x = x0; x <= x1; x += 2){ const t = top(x); c.vline(x, t, y1 - t + 1, 'h'); c.px(x, t, 'j'); for (let y = t + 2; y <= y1; y += 3) c.px(x, y, 'H'); if (x + 1 <= x1 && c.is(x + 1, t + 2, 'sS')) c.px(x + 1, t + 2, 'H'); } };
-const BOLLEN = (c, lijst, r = 3) => { for (const [x, y] of lijst){ c.circ(x, y, r, 'h'); c.px(x - 1, y - 1, 'j'); c.px(x + 1, y + 1, 'H'); } };
+// Opgeschoren (de zijkanten van een undercut): een egaal, kort laagje (de huid wat donkerder, met een fijne korrel),
+// bovenaan een donkere rand: de harde overgang naar het lange haar, het kenmerk van een undercut
+const OPGESCHOREN = (c, x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++){ const dicht = .55 - (y - y0) / (y1 - y0 + 1) * .35; // (een vast patroon, bovenaan het dichtst)
+  for (let x = x0; x <= x1; x++) if (c.is(x, y, 'sS')) c.px(x, y, y === y0 || VERLOOP[y & 3][x & 3] / 16 < dicht ? 'H' : 'S'); } };
+// twists: gedraaide strengen kroeshaar van 2 breed (licht links, donker rechts, om de 3 pixels een draai), met een rond
+// puntje; tussen de strengen een donkere naad. top(x) en bodem(x) zeggen waar elke streng begint en eindigt
+const TWIST = (c, x, y0, y1) => { for (let y = y0; y <= y1; y++){ const d = y - y0;
+  if (d === 0 || (y === y1 && d > 2)){ c.px(x, y, d === 0 ? 'j' : 'h'); c.px(x + 1, y, 'h'); if (d === 0) c.img.set(x + 1, y, 0); continue; } // (rond: bovenaan één pixel)
+  c.px(x, y, d % 3 === 1 ? 'j' : 'h'); c.px(x + 1, y, d % 3 === 0 ? 'H' : 'h'); } };
+const TWISTS = (c, x0, x1, top, bodem) => { for (let x = x0; x <= x1; x += 3){ const t = top(x), b = bodem(x);
+  if (x + 2 <= x1){ const t2 = Math.max(t, top(x + 3)) + 2; if (b > t2) c.vline(x + 2, t2, Math.min(b, bodem(x + 3)) - t2, 'H'); } // (de naad: alleen waar beide buren zitten)
+  TWIST(c, x, t, b); } };
+// Krulletjes: een dichte massa kleine krullen (r = 2), elk met een lichtpuntje en schuin eronder een schaduwpuntje;
+// tussen de bolletjes bovenop een inkeping, zo wordt de omtrek hobbelig (net als bij de krullen)
+const BOLLEN = (c, lijst, r = 2) => { for (const [x, y] of lijst) c.circ(x, y, r, 'h'); for (const [x, y] of lijst){ c.px(x - 1, y - 1, 'j'); c.px(x, y + 1, 'H'); c.px(x + 1, y + 1, 'H'); } };
+const KRULLETJES = (c, lijst) => { for (const [x, y] of lijst){ c.px(x, y, 'j'); c.px(x + 1, y + 1, 'H'); } };
+const INKEPING = (c, xs, tot = 10) => { for (const x of xs){ let y = 0; while (y < tot && !c.is(x, y, 'hHj')) y++; if (y < tot) c.img.set(x, y, 0); } };
 Object.assign(ACHTER, {
   // undercut: lang haar bovenop dat opzij (naar rechts) is gekamd, de zijkanten kort opgeschoren
-  undercut: c => { SLAPEN(c); c.rect(10, 1, 22, 8, 'h'); c.rect(12, 0, 18, 1, 'h'); c.rect(31, 2, 3, 6, 'h'); c.px(34, 4, 'h');
-    for (const x of [12, 17, 22, 27]) c.line(x, 1, x + 5, 7, 'H'); c.line(13, 1, 22, 0, 'j'); c.hline(11, 9, 20, 'H'); },
+  undercut: c => { KAAL(c); c.rect(8, 6, 3, 7, 's'); c.rect(31, 6, 3, 7, 's');
+    // het lange haar: een scheiding links, de rest in een volle golf naar rechts gekamd, die over de rechterslaap valt
+    c.poly([11, 8, 11, 3, 13, 1, 17, 0, 29, 0, 33, 2, 35, 5, 35, 8, 33, 10, 31, 9], 'h'); c.rect(9, 5, 3, 3, 'h'); c.px(10, 4, 'h');
+    c.line(14, 0, 12, 6, 'H'); c.line(11, 5, 10, 7, 'H');                                                  // de scheiding, links kort omlaag
+    c.line(15, 3, 33, 5, 'H'); c.line(15, 6, 34, 8, 'H'); c.line(26, 1, 33, 3, 'H');                       // kamstrepen in de golf
+    c.line(16, 1, 25, 1, 'j'); c.line(16, 2, 21, 2, 'j'); c.line(17, 4, 26, 5, 'j');                       // glans
+    c.line(12, 8, 30, 9, 'H');                                                                             // de schaduw onder de golf
+    OPGESCHOREN(c, 8, 7, 10, 12); OPGESCHOREN(c, 31, 9, 33, 12); },
   // achterover: strak naar achteren gekamd, met kamstrepen en een glans bovenop; het voorhoofd blijft vrij
   achterover: c => { c.rect(9, 3, 24, 6, 'h'); c.rect(11, 1, 20, 2, 'h'); c.rect(14, 0, 14, 1, 'h'); c.rect(8, 6, 2, 5, 'h'); c.rect(32, 6, 2, 5, 'h'); // (de haargrens hoog: een stuk voorhoofd vrij)
     for (const x of [13, 17, 21, 25, 29]) c.vline(x, 1, 7, 'H'); c.rect(14, 2, 3, 1, 'j'); c.rect(22, 2, 3, 1, 'j'); },
   // matje: kort bovenop, lang in de nek (van voren zie je het lange haar net achter de oren)
   matje: c => { KORT(c); c.rect(6, 10, 4, 12, 'h'); c.rect(32, 10, 4, 12, 'h'); c.vline(7, 12, 10, 'H'); c.vline(34, 12, 10, 'H'); c.px(6, 22, 'h'); c.px(35, 22, 'h'); },
   // flattop: een plat, hoog blok bovenop met een rechte bovenkant, de zijkanten in een verloop
-  flattop: c => { SLAPEN(c); c.rect(10, 0, 22, 9, 'h'); c.hline(10, 0, 22, 'j'); for (const x of [14, 19, 24, 29]) c.vline(x, 1, 7, 'H'); c.hline(11, 9, 20, 'H'); },
-  twists: c => { KAAL(c); c.rect(8, 8, 2, 4, 's'); c.rect(32, 8, 2, 4, 's'); TWISTS(c, 9, 32, x => Math.round(((x - 20.5) / 12) ** 2 * 5), 10); },
+  flattop: c => { SLAPEN(c); c.rect(9, 1, 24, 8, 'h'); c.rect(10, 0, 22, 1, 'j'); c.hline(9, 1, 24, 'j'); c.hline(11, 2, 20, 'j'); // (een plat, verlicht bovenvlak)
+    for (let x = 11; x <= 30; x += 2) c.vline(x, 3 + (x % 4 === 1 ? 1 : 0), 3, 'H');                         // de rechtopstaande haren
+    c.vline(32, 2, 7, 'H'); c.hline(9, 8, 24, 'H'); c.hline(11, 9, 20, 'H'); },                            // schaduw rechts en onder het blok
+  twists: c => { KAAL(c); c.rect(7, 7, 3, 6, 's'); c.rect(32, 7, 3, 6, 's');
+    TWISTS(c, 7, 35, x => Math.round(((x + 1 - 21) / 13) ** 2 * 6), x => x < 10 || x > 31 ? 13 : 9); },
   // krullen bovenop, een fade aan de zijkanten
-  krulfade: c => { SLAPEN(c); c.rect(10, 4, 22, 5, 'h'); BOLLEN(c, [[12, 5], [17, 3], [22, 2], [27, 3], [31, 6]]); c.hline(11, 9, 20, 'H'); },
+  krulfade: c => { SLAPEN(c); c.rect(10, 4, 22, 5, 'h');
+    BOLLEN(c, [[11, 6], [13, 3], [17, 2], [21, 1], [25, 2], [29, 3], [31, 6], [15, 6], [20, 5], [26, 6], [12, 8], [17, 8], [22, 8], [27, 8], [30, 8]]);
+    INKEPING(c, [15, 19, 23, 27]); },
 });
 Object.assign(VOOR, {
-  undercut: c => { c.line(13, 9, 31, 11, 'h', 2); c.line(14, 9, 31, 10, 'H'); },
+  undercut: c => { c.line(22, 10, 31, 11, 'h'); c.line(26, 10, 31, 12, 'h'); c.px(31, 13, 'H'); c.line(23, 11, 30, 12, 'H'); }, // (een lok die rechts over het voorhoofd valt)
   achterover: () => {},
   matje: RECHTE_PONY, flattop: RECHTE_PONY,
-  twists: c => { c.hline(10, 10, 22, 'h'); for (let x = 10; x < 32; x += 2) c.px(x, 11, 'H'); },
-  krulfade: c => { for (let x = 11; x < 31; x += 2) c.px(x, 10 + (x % 4 === 1 ? 1 : 0), 'h'); c.hline(11, 10, 20, 'h'); },
+  twists: c => { for (let x = 10; x <= 31; x += 3){ c.px(x, 10, 'h'); c.px(x + 1, 10, 'H'); if (x % 2) c.px(x, 11, 'h'); } }, // (de puntjes van de twists over het voorhoofd)
+  krulfade: c => { for (const x of [12, 17, 22, 27]){ c.px(x, 10, 'h'); c.px(x + 1, 10, 'h'); c.px(x + 1, 11, 'H'); } },
 });
 Object.assign(ZIJ_ACHTER, {
-  undercut: c => { ZIJ_SLAAP(c); ZIJ_DAK(c, 'h', 0, 3); for (let x = 9; x <= 17; x++) for (let y = 7; y <= 14; y++) if (c.is(x, y, 'h')) c.px(x, y, 's'); FADE_NET(c, 9, 7, 17, 14);
-    c.rect(28, 1, 5, 6, 'h'); for (const x of [16, 21, 26]) c.line(x - 4, 2, x + 2, 5, 'H'); c.line(14, 1, 26, 0, 'j'); },
+  undercut: c => { ZIJ_SLAAP(c); // (van opzij: de golf loopt van de kruin naar voren en steekt boven het voorhoofd uit)
+    c.poly([11, 7, 11, 4, 14, 1, 20, 0, 29, 0, 33, 2, 35, 5, 33, 9, 29, 8], 'h');
+    c.line(14, 3, 33, 4, 'H'); c.line(13, 6, 33, 7, 'H'); c.line(16, 1, 27, 1, 'j'); c.line(16, 2, 22, 2, 'j'); c.line(16, 4, 26, 5, 'j');
+    c.line(12, 7, 30, 9, 'H'); OPGESCHOREN(c, 8, 7, 30, 15); },
   achterover: c => { ZIJ_KORT(c); c.rect(12, 1, 18, 3, 'h'); for (const y of [3, 5, 7]) c.line(31, y - 1, 11, y + 3, 'H'); c.line(16, 1, 28, 1, 'j'); },
   matje: c => { ZIJ_KORT(c); c.rect(7, 12, 10, 11, 'h'); PUNTEN(c, 7, 16, 23, -1); c.vline(9, 13, 10, 'H'); c.vline(13, 14, 9, 'H'); },
-  flattop: c => { ZIJ_SLAAP(c); c.rect(12, 0, 20, 8, 'h'); c.hline(12, 0, 20, 'j'); FADE_NET(c, 9, 7, 16, 14); for (const x of [17, 23, 28]) c.vline(x, 1, 6, 'H'); },
-  twists: c => { ZIJ_DAK(c, 's', 2, 4); ACHTERHOOFD(c, 's', 8, 16); TWISTS(c, 9, 31, x => Math.round(1 + ((x - 20.5) / 11) ** 2 * 4), 10); ACHTERHOOFD(c, 'h', 9, 14); for (let y = 9; y <= 14; y += 2) c.px(11, y, 'H'); },
-  krulfade: c => { ZIJ_SLAAP(c); ZIJ_DAK(c, 'h', 2, 4); for (let x = 9; x <= 16; x++) for (let y = 7; y <= 10; y++) if (c.is(x, y, 'h')) c.px(x, y, 's'); FADE_NET(c, 9, 7, 16, 14);
-    BOLLEN(c, [[14, 3], [19, 1], [24, 1], [29, 3]], 2); },
+  flattop: c => { ZIJ_SLAAP(c); c.rect(11, 1, 21, 7, 'h'); c.rect(12, 0, 19, 1, 'j'); c.hline(11, 1, 21, 'j'); c.hline(13, 2, 16, 'j');
+    for (let x = 13; x <= 30; x += 2) c.vline(x, 3 + (x % 4 === 1 ? 1 : 0), 3, 'H'); c.vline(31, 2, 6, 'H'); c.hline(11, 8, 21, 'H'); FADE_NET(c, 9, 8, 30, 15); },
+  twists: c => { ZIJ_DAK(c, 's', 2, 4); ACHTERHOOFD(c, 's', 8, 16);
+    TWISTS(c, 8, 33, x => Math.round(1 + ((x + 1 - 20.5) / 11) ** 2 * 4), x => x < 16 ? 15 - (x === 14 ? 2 : 0) : 9); },
+  krulfade: c => { ZIJ_SLAAP(c); c.rect(11, 4, 21, 5, 'h');
+    BOLLEN(c, [[12, 5], [15, 3], [19, 2], [23, 1], [27, 2], [31, 4], [32, 7], [17, 6], [22, 5], [27, 6], [14, 8], [19, 8], [24, 8], [29, 8]]);
+    INKEPING(c, [17, 21, 25, 29]); FADE_NET(c, 9, 7, 16, 15); },
 });
 Object.assign(ZIJ_VOOR, {
-  undercut: c => { ZIJ_RECHT(c); c.line(20, 9, 32, 10, 'h', 2); }, achterover: ZIJ_RECHT, matje: ZIJ_RECHT, flattop: ZIJ_RECHT,
-  twists: c => { c.hline(17, 10, 15, 'h'); for (let x = 18; x < 32; x += 2) c.px(x, 11, 'H'); }, krulfade: ZIJ_VOOR.krul,
+  undercut: c => { ZIJ_RECHT(c); c.line(28, 10, 33, 10, 'h'); c.line(30, 11, 33, 11, 'H'); }, achterover: ZIJ_RECHT, matje: ZIJ_RECHT, flattop: ZIJ_RECHT,
+  twists: c => { for (let x = 17; x <= 30; x += 3){ c.px(x, 10, 'h'); c.px(x + 1, 10, 'H'); } }, krulfade: c => { for (const x of [18, 23, 28]){ c.px(x, 10, 'h'); c.px(x + 1, 10, 'h'); c.px(x + 1, 11, 'H'); } },
 });
 Object.assign(RUG, {
-  undercut: c => { RUG.kaal(c); GESCHOREN(c, 9, 10, 32, 21); c.rect(9, 1, 24, 9, 'h'); c.rect(12, 0, 18, 1, 'h'); c.hline(9, 10, 24, 'H'); for (const x of [14, 20, 26]) c.line(x - 2, 1, x + 2, 8, 'H'); c.rect(14, 1, 4, 1, 'j'); },
+  undercut: c => { RUG.kaal(c); c.poly([9, 10, 9, 4, 12, 1, 17, 0, 26, 0, 30, 1, 33, 4, 33, 10], 'h'); // (van achteren: het lange haar bovenop, de nek kort opgeschoren)
+    c.line(13, 2, 31, 5, 'H'); c.line(10, 5, 32, 8, 'H'); c.line(14, 1, 22, 1, 'j'); c.line(13, 3, 20, 3, 'j'); c.hline(9, 9, 24, 'H'); OPGESCHOREN(c, 10, 10, 31, 21); },
   achterover: c => { RUG_KORT(c); for (const x of [12, 16, 21, 26, 30]) c.vline(x, 3, 14, 'H'); c.rect(15, 3, 3, 1, 'j'); },
   matje: c => { RUG_KORT(c); c.rect(9, 16, 24, 8, 'h'); for (let x = 9; x <= 32; x++) c.rect(x, 24, 1, [1, 2, 1, 0, 2][x % 5], 'h'); for (const x of [13, 18, 23, 28]) c.vline(x, 16, 8, 'H'); },
-  flattop: c => { RUG.kaal(c); c.rect(10, 0, 22, 6, 'h'); c.hline(10, 0, 22, 'j'); FADE_NET(c, 9, 6, 32, 15); },
-  twists: c => { RUG.kaal(c); TWISTS(c, 9, 32, x => Math.round(((x - 20.5) / 12) ** 2 * 5), 15); },
-  krulfade: c => { RUG.fade(c); BOLLEN(c, [[13, 3], [19, 2], [25, 2], [30, 4]]); },
+  flattop: c => { RUG.kaal(c); c.rect(9, 1, 24, 6, 'h'); c.rect(10, 0, 22, 1, 'j'); c.hline(9, 1, 24, 'j'); for (let x = 11; x <= 30; x += 2) c.vline(x, 3, 2, 'H'); c.hline(9, 6, 24, 'H'); FADE_NET(c, 9, 7, 32, 15); },
+  twists: c => { RUG.kaal(c); TWISTS(c, 8, 33, x => Math.round(((x + 1 - 21) / 13) ** 2 * 6), x => ((x / 3) | 0) % 2 ? 16 : 14); },
+  krulfade: c => { RUG.fade(c); BOLLEN(c, [[11, 5], [14, 3], [18, 2], [23, 2], [27, 3], [30, 5], [13, 7], [18, 6], [23, 6], [28, 7]]); INKEPING(c, [16, 21, 25]); },
 });
 export const haarRug = (c, k) => (RUG[B(k)] || RUG_VOL)(c);

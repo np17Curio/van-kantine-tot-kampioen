@@ -1,12 +1,13 @@
 import { S, seizoenLabel } from '../../core/state.js';
 import { vriendNaCarriere } from '../speler/journey.js';
-import { clamp } from '../../core/utils.js';
+import { clamp, geldTxt } from '../../core/utils.js';
 import { CLUBS, DIVS, LAAGSTE, divClubs, AANTAL_RONDES } from '../../data/gegevens.js';
 import { fixture, simGoals } from '../competitie/competitie.js';
 import { speelRonde, stand } from '../competitie/spelers.js';
 import { krantMelding } from '../media/roddel.js';
 import { bepaalPromotie, voerPromotieUit } from '../seizoen/kampioen.js';
 import { nieuweTabellen } from '../speler/status.js';
+import { DOELEN, doelUitslag, huidigMoment, nieuwLoop, speelBlok } from './eigenaar-seizoen.js';
 import { EIS, assistentKandidaten, heeftAss, maakBod, maakMarkt, sponsorAanbod, sponsorInkomsten, trainerKandidaten, trainerKoopt, trainerModus, transferBudget } from './eigenaar-staf.js';
 import { geldF } from '../../data/gegevens.js';
 
@@ -24,23 +25,27 @@ export const minSeizoen = t => r1k(BUDGET_REF[t] * geldF() * (.5 + .11));
 // Welke clubs kun je kopen (je eerste club met 20% korting)? Alleen als je daarna nog een seizoen kunt betalen
 export function koopbaar(){
   const eerste = S.car.clubs && S.car.clubs[0] ? S.car.clubs[0].club : null;
-  return [LAAGSTE, 1].flatMap(t => divClubs(t)).map(id => ({id, prijs:r1k(clubWaarde(id) * (id === eerste ? .8 : 1)), eerste:id === eerste}))
+  const weg = S.eigenaar && S.eigenaar.verkocht ? S.eigenaar.verkocht.club : null;
+  return [LAAGSTE, 1].flatMap(t => divClubs(t)).filter(id => id !== weg).map(id => ({id, prijs:r1k(clubWaarde(id) * (id === eerste ? .8 : 1)), eerste:id === eerste}))
     .filter(x => x.prijs + minSeizoen(CLUBS[x.id].t) <= S.sp.geld).sort((a, b) => CLUBS[a.id].t - CLUBS[b.id].t || b.prijs - a.prijs).slice(0, 8);
 }
 export const kanEigenaar = () => koopbaar().length > 0;
 // Alle clubs van je land, op prijs: welke kun je kopen, en hoeveel kom je tekort voor de rest
 export function alleClubs(){
   const eerste = S.car.clubs && S.car.clubs[0] ? S.car.clubs[0].club : null;
-  return [1, LAAGSTE].flatMap(t => divClubs(t)).map(id => { const prijs = r1k(clubWaarde(id) * (id === eerste ? .8 : 1)), nodig = prijs + minSeizoen(CLUBS[id].t);
+  const weg = S.eigenaar && S.eigenaar.verkocht ? S.eigenaar.verkocht.club : null; // (de club die je net verkocht, koop je niet meteen terug)
+  return [1, LAAGSTE].flatMap(t => divClubs(t)).filter(id => id !== weg).map(id => { const prijs = r1k(clubWaarde(id) * (id === eerste ? .8 : 1)), nodig = prijs + minSeizoen(CLUBS[id].t);
     return {id, prijs, eerste:id === eerste, kan:nodig <= S.sp.geld, tekort:Math.max(0, nodig - S.sp.geld)}; }).sort((a, b) => b.prijs - a.prijs);
 }
 export const goedkoopste = () => Math.min(...divClubs(LAAGSTE).map(clubWaarde)) + minSeizoen(LAAGSTE);
 export function koopClub(id, prijs){
   const sp = S.sp; if (prijs > sp.geld) return;
   sp.geld -= prijs;
-  S.eigenaar = {club:id, betaald:prijs, stadion:0, jeugd:0, fans:55, seizoenen:0, hist:[`${seizoenLabel()}: eigenaar van ${CLUBS[id].n}`], beleid:{budget:1, ticket:'normaal', stadion:false, jeugd:false}, laatste:null, prijzen:[]};
+  // Je verkocht net een andere club: je geschiedenis en prijzen neem je mee, en het seizoen is al begonnen (geen jaar erbij)
+  const oud = S.eigenaar && S.eigenaar.verkocht ? S.eigenaar : null;
+  S.eigenaar = {club:id, betaald:prijs, stadion:0, jeugd:0, fans:55, seizoenen:oud ? oud.seizoenen : 0, hist:[...(oud ? oud.hist : []), `${seizoenLabel()}: eigenaar van ${CLUBS[id].n}`], beleid:{budget:1, ticket:'normaal', stadion:false, jeugd:false}, laatste:null, prijzen:oud ? oud.prijzen : [], clubs:[...(oud ? oud.clubs || [oud.club] : []), id]};
   zorgEigenaar(); nieuweZomer();
-  S.sp.club = id; S.jaar++; S.ronde = 0; S.tab = nieuweTabellen(); S.ss = {wed:0, g:0, a:0, c:[], bods:0};
+  S.sp.club = id; if (!oud){ S.jaar++; S.ronde = 0; S.tab = nieuweTabellen(); S.ss = {wed:0, g:0, a:0, c:[], bods:0}; }
   krantMelding(`${sp.naam} koopt ${CLUBS[id].n}`, `De oud-voetballer neemt de club over. "Ik wil van deze club iets moois maken."`);
   S.fase = 'eigenaar';
 }
@@ -72,24 +77,36 @@ export const kanSpelen = () => !!(S.eigenaar.trainer && !S.eigenaar.trainer.verl
 // Kun je zelfs het goedkoopste beleid niet meer betalen? Dan moet je verkopen of failliet gaan
 export const vastgelopen = () => minSeizoen(CLUBS[S.eigenaar.club].t) > S.sp.geld;
 export function failliet(){ stopEigenaar(`${CLUBS[S.eigenaar.club].n} gaat failliet. Je hebt geen geld meer om de club draaiende te houden.`); }
-// Het hele seizoen in één keer
-export function speelSeizoen(){
-  const E = S.eigenaar, c = CLUBS[E.club], t = c.t, b = E.beleid, k = kosten(), tr = E.trainer;
-  if (!kanSpelen()) return;
-  // een trainer die zelf de transfers doet, geeft eerst het transferbudget uit
-  const zelf = trainerModus() === 'trainer' ? trainerKoopt() : 0;
+// Het seizoen: je kiest een doel, de trainer doet (misschien) zijn transfers, en dan wordt er in vier blokken gespeeld
+// (eigenaar-seizoen.js). Na elk blok beslis jij iets; na het laatste blok volgt de afrekening (rondSeizoenAf)
+export function speelSeizoen(doel = 'midden'){
+  const E = S.eigenaar, c = CLUBS[E.club], b = E.beleid;
+  if (!kanSpelen() || E.loop) return;
+  const k = kosten();
   S.sp.geld -= totaalKosten();
-  // het budget maakt de selectie sterker (of zwakker als je bezuinigt), de trainer helpt tijdens het seizoen
+  const zelf = trainerModus() === 'trainer' ? trainerKoopt() : 0; // (een trainer die zelf de transfers doet: hij geeft alleen uit wat er na de kosten over is)
+  // het budget maakt de selectie sterker (of zwakker als je bezuinigt)
   const sVoor = c.s; c.s = clamp(Math.round(c.s + (b.budget - 1) * 3 + (b.jeugd ? .5 : 0)), 30, 95);
   if (b.stadion) E.stadion = Math.min(5, E.stadion + 1); if (b.jeugd) E.jeugd = Math.min(5, E.jeugd + 1);
-  const T = c.s + tr.k * .8 + E.jeugd * .3;
-  for (let r = 0; r < AANTAL_RONDES; r++){ S.ronde = r; const fx = fixture(r); if (!fx){ speelRonde(r, 0, 0); continue; } const O = CLUBS[fx.opp].s; const [a, bb] = simGoals(T, O, fx.thuis); speelRonde(r, a, bb); }
+  nieuwLoop(doel, k, zelf, sVoor);
+  krantMelding(`${c.n} mikt op: ${DOELEN[doel].n.toLowerCase()}`, `Eigenaar ${S.sp.naam} spreekt de ambitie uit voor het nieuwe seizoen.`);
+  verderSpelen();
+}
+// Het volgende blok (na een beslissing)
+export function verderSpelen(){
+  const E = S.eigenaar, L = E && E.loop; if (!L || huidigMoment()) return;
+  if (speelBlok()) return rondSeizoenAf();
+  S.fase = 'eigenaarLoop';
+}
+function rondSeizoenAf(){
+  const E = S.eigenaar, L = E.loop, c = CLUBS[E.club], t = c.t, b = E.beleid, k = L.k, tr = E.trainer, zelf = L.zelf, sVoor = L.sVoor;
   S.ronde = 14;
   const st = stand(t), plek = st.indexOf(E.club) + 1, tab = S.tab[E.club];
   // inkomsten: tickets (fans, stadion, prijs), tv, prijzengeld
-  const ticket = r1k(BUDGET_REF[t] * geldF() * .5 * (E.fans / 55) * (1 + E.stadion * .15) * TICKET[b.ticket].inkomst), tv = TV[t] * geldF(), prijs = r1k(BUDGET_REF[t] * geldF() * Math.max(0, (9 - plek) / 8) * .4);
+  const ticket = r1k(BUDGET_REF[t] * geldF() * .5 * (E.fans / 55) * (1 + E.stadion * .15) * TICKET[b.ticket].inkomst * L.ticketF), tv = TV[t] * geldF(), prijs = r1k(BUDGET_REF[t] * geldF() * Math.max(0, (9 - plek) / 8) * .4);
   const wissels = bepaalPromotie(), mijn = wissels.find(w => w.id === E.club), sp0 = sponsorInkomsten(plek, !!(mijn && mijn.naar > mijn.van), b.ticket);
   const inkomsten = ticket + tv + prijs + sp0.tot; S.sp.geld += inkomsten;
+  const doel = doelUitslag(plek); // (het doel van het seizoen en een weddenschap met een sponsor: bonus of niet)
   E.fans = clamp(E.fans + TICKET[b.ticket].fans + (plek <= 2 ? 8 : plek >= 7 ? -8 : 0) + (b.budget >= 1.5 ? 3 : b.budget < 1 ? -4 : 0), 5, 100);
   // de trainer: zijn contract loopt af, en is hij ontevreden over het budget, dan vertrekt hij na twee seizoenen
   const trNa = {};
@@ -103,7 +120,10 @@ export function speelSeizoen(){
   if (plek === 1){ E.prijzen.push(`Kampioen als eigenaar: ${DIVS[t]} ${seizoenLabel()}`); S.car.prijzen.push(`Kampioen als clubeigenaar: ${DIVS[t]} ${seizoenLabel()}`); }
   E.hist.push(`${seizoenLabel()}: ${plek}e in de ${DIVS[t]}${mijn ? (mijn.naar < mijn.van ? ' · gepromoveerd!' : ' · gedegradeerd') : ''}`);
   const failliet = S.sp.geld < 0;
-  E.laatste = {plek, t, pt:tab.pt, w:tab.w, g:tab.gl, v:tab.v, mijn, sVoor, sNa:c.s, kosten:{...k, transfers:E.uitgegeven || 0}, ticket, tv, prijs, sponsors:sp0.tot, sponsorRegels:sp0.regels, verkocht:E.verkocht || 0, gekocht:(E.gekocht || []).slice(), zelf, inkomsten:inkomsten + (E.verkocht || 0), saldo:inkomsten + (E.verkocht || 0) - Object.values(k).reduce((a, x) => a + x, 0) - (E.uitgegeven || 0), failliet, trainer:tr.n, trNa};
+  if (L.trainers.length > 1) E.hist.push(`${seizoenLabel()}: trainers ${L.trainers.join(' → ')}`);
+  E.laatste = {plek, t, pt:tab.pt, w:tab.w, g:tab.gl, v:tab.v, mijn, sVoor, sNa:c.s, kosten:{...k, transfers:E.uitgegeven || 0, extra:L.extra}, ticket, tv, prijs, sponsors:sp0.tot, sponsorRegels:sp0.regels, verkocht:E.verkocht || 0, gekocht:(E.gekocht || []).slice(), zelf, inkomsten:inkomsten + (E.verkocht || 0) + L.extraIn + doel.geld, saldo:inkomsten + (E.verkocht || 0) + L.extraIn + doel.geld - Object.values(k).reduce((a, x) => a + x, 0) - (E.uitgegeven || 0) - L.extra, failliet, trainer:L.trainers.join(' → '), trNa,
+    doel, extraIn:L.extraIn, blokken:L.blokken, momenten:L.momenten};
+  E.loop = null;
   krantMelding(plek === 1 ? `${c.n} kampioen onder eigenaar ${S.sp.naam}!` : `${c.n} eindigt als ${plek}e`, `Eigenaar ${S.sp.naam}: "${plek <= 3 ? 'Hier hebben we voor gewerkt.' : plek >= 7 ? 'Dit is niet goed genoeg. We gaan alles evalueren.' : 'We bouwen verder.'}"`);
   S.fase = 'eigenaarSeizoen';
 }
@@ -117,5 +137,16 @@ export function eigenaarVolgend(){
   if (S.sp.leeftijd >= 80) return stopEigenaar('Op je 80e draag je de club over aan de volgende generatie.');
   S.fase = 'eigenaar';
 }
-export function verkoopClub(){ const E = S.eigenaar, w = clubWaarde(E.club); S.sp.geld += w; E.hist.push(`${seizoenLabel()}: ${CLUBS[E.club].n} verkocht voor €${Math.round(w / 1000)}k`); stopEigenaar(`Je verkoopt ${CLUBS[E.club].n}. Tijd om te genieten van je pensioen.`); }
+// (heb je een deel van de club verkocht aan een investeerder, dan krijg je alleen jouw deel)
+export const mijnDeel = () => r1k(clubWaarde(S.eigenaar.club) * (1 - (S.eigenaar.aandeel || 0)));
+// Verkopen: het geld is voor jou (jouw deel), en daarna kies je: een andere club kopen, of stoppen
+export function verkoopClub(){
+  const E = S.eigenaar, w = mijnDeel(), c = CLUBS[E.club];
+  S.sp.geld += w; E.hist.push(`${seizoenLabel()}: ${c.n} verkocht voor €${Math.round(w / 1000)}k`);
+  E.verkocht = {club:E.club, som:w, jaar:S.jaar}; E.loop = null;
+  krantMelding(`${S.sp.naam} verkoopt ${c.n}`, `De eigenaar neemt na ${E.seizoenen === 1 ? 'één seizoen' : `${E.seizoenen} seizoenen`} afscheid. Hij krijgt ${geldTxt(w)} voor de club.`);
+  S.fase = 'eigenaarVerkocht';
+}
+// Na de verkoop: toch stoppen
+export const stopNaVerkoop = () => stopEigenaar(`Je verkocht ${CLUBS[S.eigenaar.verkocht.club].n}. Tijd om te genieten van je pensioen.`);
 export function stopEigenaar(reden){ S.eigenaar.gestopt = true; S.einde = {reden}; S.fase = 'einde'; }

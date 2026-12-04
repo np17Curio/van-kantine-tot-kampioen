@@ -7,7 +7,7 @@ import { belevenissen } from './prive/belevenissen.js';
 import { dieren } from './prive/dieren.js';
 import { ouders } from './prive/familie.js';
 import { kindLeeftijd, scheidingKosten } from './prive/gezin.js';
-import { VAKKEN, schoolCijfer } from './prive/school.js';
+import { schoolVakken, schoolCijfer } from './prive/school.js';
 import { checkStatus, statusPunten } from './speler/status.js';
 import { openVenster } from './transfers/transfers.js';
 import { verhaalEvents } from './speler/verhaal.js';
@@ -196,7 +196,7 @@ export function maakEvent(){
       {l:'Mee, de hele avond', f(){ mod('moraal', 7); mod('fit', -4); sp.geld = Math.max(0, sp.geld - 20); return 'Je wint een enorme knuffel bij het schieten. Je vrienden lachen je uit, jij bent trots.'; }},
       {l:'Eventjes, dan naar huis', f(){ mod('moraal', 3); return 'Een suikerspin en dan naar bed.'; }}]},
     {soort:'prive', als: jong, tekst:'Je vrienden willen het laatste uur spijbelen om naar het strand te gaan. Dat uur is er een toets.', opts:[
-      {l:'Meegaan', f(){ mod('moraal', 6); const x = schoolCijfer(pick(VAKKEN.slice(1)), 2); let tekst = 'Heerlijke middag op het strand. Maar je mist de toets en krijgt een 2,0.';
+      {l:'Meegaan', f(){ mod('moraal', 6); const x = schoolCijfer(pick(schoolVakken().slice(1)), 2); let tekst = 'Heerlijke middag op het strand. Maar je mist de toets en krijgt een 2,0.';
         if (!sp.ouders.boos && rnd() < .5){ sp.ouders.boos = true; mod('focus', -8); tekst += ' School belt je ouders. Thuis krijg je flinke ruzie: voorlopig mag je niet meer uit.'; }
         else if (x) tekst += ' ' + x;
         return tekst; }},

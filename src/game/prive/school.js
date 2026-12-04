@@ -1,11 +1,22 @@
 import { S, mod } from '../../core/state.js';
 import { clamp, pick, randInt, rnd, shuffle } from '../../core/utils.js';
-import { NL_VRAAG, nietNL } from '../../data/landen.js';
+import { thuisLand } from '../../data/landen.js';
+import { ALLEEN_NL, LANDLES, MOEDERTAAL, TAALLES, VREEMDE_LES, VREEMDE_TAAL } from '../../data/schoolvragen-landen.js';
 import { fmt1, gemiddelde } from '../speler/o23.js';
 import { taal } from '../../core/taal.js';
 
 /* ===================== School (tot je 18e) ===================== */
-export const VAKKEN = ['Wiskunde', 'Nederlands', 'Engels', 'Aardrijkskunde', 'Geschiedenis', 'Biologie'];
+// Je zit op school in het land waar je woont: de les in je moedertaal is de taal van dat land, de vreemde taal meestal Engels
+export const moedertaal = (land = thuisLand()) => MOEDERTAAL[land] || 'Nederlands';
+export const vreemdeTaal = (land = thuisLand()) => VREEMDE_TAAL[land] || 'Engels';
+export const schoolVakken = (land = thuisLand()) => ['Wiskunde', moedertaal(land), vreemdeTaal(land), 'Aardrijkskunde', 'Geschiedenis', 'Biologie'];
+// De vragen voor een vak in een land: de taal van het land, de vreemde taal, of de algemene vragen plus die over je eigen land
+export function vakVragen(vak, land = thuisLand()){
+  if (vak === moedertaal(land)) return vak === 'Nederlands' ? SCHOOLVRAGEN.Nederlands : TAALLES[vak] || [];
+  if (vak === vreemdeTaal(land)) return vak === 'Engels' ? SCHOOLVRAGEN.Engels : VREEMDE_LES[vak] || [];
+  const alg = (SCHOOLVRAGEN[vak] || []).filter(r => land === 'Nederland' || !ALLEEN_NL.test(r.join(' ')));
+  return [...alg, ...((LANDLES[land] || {})[vak] || [])];
+}
 // [vraag, goed antwoord, fout, fout]. Wiskunde wordt berekend (zie wiskundeVraag)
 export const SCHOOLVRAGEN = {
   Nederlands: [
@@ -76,7 +87,7 @@ export const SCHOOLVRAGEN = {
 };
 export const nl = x => String(x).replace('.', ',');
 // Talen schrijf je met een hoofdletter, de andere vakken niet
-export const vakKlein = v => v === 'Nederlands' || v === 'Engels' ? v : v.toLowerCase();
+export const vakKlein = v => Object.values(MOEDERTAAL).includes(v) || VREEMDE_LES[v] ? v : v.toLowerCase();
 export const SUP = {2:'²', 3:'³', 4:'⁴', 5:'⁵'};
 // Twee foute antwoorden die anders zijn dan het goede antwoord (en positief)
 export function vulAan(goed, kand, n = 2){
@@ -123,14 +134,14 @@ export function wiskundeVraag(){
 export function maakSchoolvraag(sp){
   const sch = sp.school = sp.school || {cijfers:[]};
   const gehad = sch.gehad = sch.gehad || [];
-  const vak = pick(VAKKEN.filter(v => !((v === 'Nederlands' || v === 'Engels') && taal() === 'en'))); // (in het Engels: geen taalvragen over Nederlandse spelling of Engelse woordjes)
+  // (in het Engels: geen les Nederlands en geen Engelse woordjes; Engels als moedertaal, in Engeland of Amerika, blijft wel)
+  const vak = pick(schoolVakken().filter(v => !(taal() === 'en' && (v === 'Nederlands' || (v === 'Engels' && vreemdeTaal() === 'Engels')))));
   let rij;
   if (vak === 'Wiskunde') rij = wiskundeVraag();
   else {
-    const lijst = SCHOOLVRAGEN[vak], mag = i => !(nietNL() && NL_VRAAG.test(lijst[i].join(' '))), alle = lijst.map((_, i) => i).filter(mag), vrij = alle.filter(i => !gehad.includes(vak + i));
-    const i = pick(vrij.length ? vrij : alle.length ? alle : lijst.map((_, i) => i));
-    gehad.push(vak + i); if (gehad.length > 30) gehad.shift();
-    rij = lijst[i];
+    const lijst = vakVragen(vak), vrij = lijst.filter(r => !gehad.includes(r[0]));
+    rij = pick(vrij.length ? vrij : lijst);
+    gehad.push(rij[0]); if (gehad.length > 30) gehad.shift();
   }
   const opts = shuffle(rij.slice(1));
   return {vak, q:rij[0], opts, goed:opts.indexOf(rij[1]), klaar:false};

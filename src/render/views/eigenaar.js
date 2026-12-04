@@ -5,10 +5,12 @@ import { CLUBS, DIVS } from '../../data/gegevens.js';
 import { clubLogo } from '../../data/logos.js';
 import { POS_NAAM } from '../../game/competitie/spelers.js';
 import { metVoorletter, vKrant } from '../../game/media/nieuws.js';
-import { TICKET, alleClubs, clubWaarde, eigenaarVolgend, eisOk, failliet, goedkoopste, kanSpelen, koopClub, kosten, speelSeizoen, stopEigenaar, totaalKosten, vastgelopen, verkoopClub, zorgEigenaar } from '../../game/nacarriere/eigenaar.js';
-import { ASSISTENTEN, BUDGET_NAAM, EIS, PLEKKEN, TB, TR_TXT, VOORWAARDEN, accepteerBod, adviesIndex, budgetVoor, advies, afkoop, budgetOver, koopSpeler, maxSterren, neemAssistent, neemTrainer, ontslaAssistent, ontslaTrainer, tekenSponsor, trainerModus, transferBudget, verlengTrainer, weigerBod, winst } from '../../game/nacarriere/eigenaar-staf.js';
+import { TICKET, alleClubs, clubWaarde, mijnDeel, stopNaVerkoop, eigenaarVolgend, eisOk, failliet, goedkoopste, kanSpelen, koopClub, kosten, speelSeizoen, stopEigenaar, totaalKosten, vastgelopen, verkoopClub, zorgEigenaar } from '../../game/nacarriere/eigenaar.js';
+import { vDoelKeuze, gekozenDoel, vSeizoenTerug } from './eigenaar-seizoen.js';
+import { ASSISTENTEN, BUDGET_NAAM, EIS, contractOpties, verlengOpties, PLEKKEN, TB, TR_TXT, VOORWAARDEN, accepteerBod, adviesIndex, budgetVoor, advies, afkoop, budgetOver, koopSpeler, maxSterren, neemAssistent, neemTrainer, ontslaAssistent, ontslaTrainer, tekenSponsor, trainerModus, transferBudget, verlengTrainer, weigerBod, winst } from '../../game/nacarriere/eigenaar-staf.js';
 
 /* ===================== Clubeigenaar: de schermen ===================== */
+const KOST_NAAM = {spelers:'spelers', trainer:'trainer', assistent:'assistent', stadion:'stadion', jeugd:'jeugd', transfers:'transfers', extra:'beslissingen'};
 const sterren = k => '★'.repeat(k) + '☆'.repeat(5 - k);
 // Welke club koop je? Alle clubs van je land: wat je kunt betalen, en wat je nog tekort komt voor de rest
 export function vEigenaarAanbod(){
@@ -17,7 +19,18 @@ export function vEigenaarAanbod(){
     ${kan.length ? '' : `<p class="melding">Je hebt niet genoeg geld voor een club. De goedkoopste kost (met een seizoen erbij) ${geldTxt(goedkoopste())}.</p>`}</div>
     <div class="aanbod">${l.map(x => `<div class="bod" style="${x.kan ? '' : 'opacity:.55'}"><div class="club">${clubLogo(x.id, 40)}<span>${esc(CLUBS[x.id].n)}</span></div><span class="niv">${DIVS[CLUBS[x.id].t]} · sterkte ${CLUBS[x.id].s} · ${geldTxt(x.prijs)}${x.eerste ? ' · je eerste club (korting!)' : ''}</span>
       ${x.kan ? keuzeKnop('Kopen', '', () => koopClub(x.id, x.prijs)) : `<p class="muted klein-tekst">Nog ${geldTxt(x.tekort)} tekort</p>`}</div>`).join('')}</div>
-    ${knop('Toch niet', () => { S.fase = 'einde'; }, 'klein')}`;
+    ${knop('Toch niet', () => { if (S.eigenaar && S.eigenaar.verkocht) stopNaVerkoop(); else S.fase = 'einde'; }, 'klein')}`;
+}
+// Net je club verkocht: een andere kopen, of stoppen?
+export function vEigenaarVerkocht(){
+  const E = S.eigenaar, V = E.verkocht, c = CLUBS[V.club], kan = alleClubs().filter(x => x.kan).length;
+  return `<div class="verhaal"><span class="label">Clubeigenaar · ${seizoenLabel()}</span><h2>${clubLogo(V.club, 32)} ${esc(c.n)} is verkocht</h2>
+    <p>Je krijgt <b>${geldTxt(V.som)}</b> voor de club. Je spaargeld is nu <b>${geldTxt(S.sp.geld)}</b>.</p>
+    ${E.prijzen.length ? `<p class="muted">Je prijzen als eigenaar: ${E.prijzen.map(esc).join(' · ')}</p>` : ''}
+    <p>En nu? Met dit geld kun je een andere club kopen en opnieuw beginnen. Of je geniet van je pensioen.</p></div>
+    <div class="keuzes">${kan ? keuzeKnop('🏟️ Een andere club kopen', `Je kunt ${kan === 1 ? 'één club' : `${kan} clubs`} betalen. Je geschiedenis en prijzen neem je mee.`, () => { S.fase = 'eigenaarAanbod'; })
+      : `<button class="keuze" disabled><span class="t">🏟️ Een andere club kopen</span><span class="s">Je hebt niet genoeg geld voor een andere club (minstens ${geldTxt(goedkoopste())}).</span></button>`}
+      ${keuzeKnop('🌅 Stoppen als eigenaar', 'Je geniet van je pensioen.', stopNaVerkoop)}</div>`;
 }
 
 const knopRij = (lijst, huidig, zet) => `<div class="keuzes" style="margin-top:6px">${lijst.map(([id, t, s]) => `<button class="keuze ${huidig === id ? 'aan' : ''}" data-i="${act(() => zet(id))}" data-blijf aria-pressed="${huidig === id}"><span class="t">${t}</span><span class="s">${s}</span></button>`).join('')}</div>`;
@@ -31,11 +44,14 @@ function tabClub(){
 function tabTrainer(){
   const E = S.eigenaar, T = E.trainer;
   const huidig = T ? `<div class="paneel"><span class="label">Je trainer</span><p><b>${esc(T.n)}</b> ${sterren(T.k)} · ${esc(T.stijl)}</p>
-      <p class="klein-tekst">${TR_TXT[EIS[T.k].tr]} · salaris ${geldTxt(T.salaris)} · ${T.verlopen ? '<b class="fouttxt">contract afgelopen</b>' : `nog ${T.jaren} ${T.jaren === 1 ? 'seizoen' : 'seizoenen'} contract`}${EIS[T.k].min ? ` · eist spelersbudget "${BUDGET_NAAM[EIS[T.k].min]}"` : ''}</p>
-      <div class="rij">${T.verlopen ? knop(`Verlengen (salaris +15%)`, verlengTrainer, 'klein', 'data-blijf') : ''}${knop(T.verlopen ? 'Laten gaan' : `Ontslaan (afkoop ${geldTxt(afkoop())})`, () => ontslaTrainer(), 'klein', `data-blijf data-bevestig="${T.verlopen ? `${esc(T.n)} laten gaan?` : `${esc(T.n)} ontslaan? Je betaalt ${geldTxt(afkoop())} afkoop.`}" data-ja="Ja"`)}</div></div>` : '';
+      <p class="klein-tekst">${TR_TXT[EIS[T.k].tr]} · salaris ${geldTxt(T.salaris)} per jaar · ${T.verlopen ? '<b class="fouttxt">contract afgelopen</b>' : `nog ${T.jaren} ${T.jaren === 1 ? 'seizoen' : 'seizoenen'} contract`}${EIS[T.k].min ? ` · eist spelersbudget "${BUDGET_NAAM[EIS[T.k].min]}"` : ''}</p>
+      ${T.verlopen ? `<p class="klein-tekst">Verlengen (hij wil 15% meer). Hoe lang?</p><div class="rij">${verlengOpties().map(o => knop(`${o.jaren} jaar · ${geldTxt(o.salaris)}/jr`, () => verlengTrainer(o.jaren), 'klein', 'data-blijf')).join('')}</div>` : ''}
+      <div class="rij">${knop(T.verlopen ? 'Laten gaan' : `Ontslaan (afkoop ${geldTxt(afkoop())})`, () => ontslaTrainer(), 'klein', `data-blijf data-bevestig="${T.verlopen ? `${esc(T.n)} laten gaan?` : `${esc(T.n)} ontslaan? Je betaalt ${geldTxt(afkoop())} afkoop.`}" data-ja="Ja"`)}</div></div>` : '';
   const kand = E.kandidaten && E.kandidaten.length ? `<span class="label">Trainers die naar ${esc(CLUBS[E.club].n)} willen komen</span>
     <p class="muted klein-tekst">Hoe aantrekkelijker je club (sterkte, league, fans, stadion), hoe beter de trainers. Nu kun je trainers tot ${maxSterren()} ${maxSterren() === 1 ? 'ster' : 'sterren'} krijgen. Een goede trainer bepaalt zelf de transfers.</p>
-    <div class="keuzes">${E.kandidaten.map((t, i) => keuzeKnop(`${sterren(t.k)} ${esc(t.n)}`, `${esc(t.stijl)} · ${TR_TXT[EIS[t.k].tr].toLowerCase()} · salaris ${geldTxt(t.salaris)} · ${t.jaren} jaar${EIS[t.k].min ? ` · eist spelersbudget "${BUDGET_NAAM[EIS[t.k].min]}"` : ''}`, () => neemTrainer(i), 'data-blijf')).join('')}</div>` : '';
+    <p class="muted klein-tekst">Jij kiest de lengte van zijn contract. Een langer contract geeft hem zekerheid: een lager salaris per jaar. Maar ontslaan kost dan meer, want je betaalt de rest van zijn contract uit.</p>
+    ${E.kandidaten.map((t, i) => `<div class="paneel e-trainer"><p><b>${sterren(t.k)} ${esc(t.n)}</b> · ${esc(t.stijl)}</p><p class="klein-tekst muted">${TR_TXT[EIS[t.k].tr]}${EIS[t.k].min ? ` · eist spelersbudget "${BUDGET_NAAM[EIS[t.k].min]}"` : ''}${t.k >= 4 ? ' · tekent niet voor maar één jaar' : ''}</p>
+      <div class="rij">${contractOpties(t).map(o => knop(`${o.jaren} jaar · ${geldTxt(o.salaris)}/jr`, () => neemTrainer(i, o.jaren), `klein${o.jaren === 3 ? ' aan' : ''}`, 'data-blijf')).join('')}</div></div>`).join('')}` : '';
   return huidig + kand + (!T && !kand ? '<p class="muted">Geen trainers beschikbaar.</p>' : '');
 }
 function tabSponsors(){
@@ -65,16 +81,17 @@ export function vEigenaar(){
   const tabs = {club:['Club', tabClub], trainer:['Trainer', tabTrainer, !T || T.verlopen ? '!' : ''], sponsors:['Sponsors', tabSponsors, Object.keys(E.sponsorAanbod || {}).length || ''], transfers:['Transfers', tabTransfers, E.bod ? '!' : ''], assistent:['Assistent', tabAssistent]};
   const tab = tabs[tmp.eTab] ? tmp.eTab : (!T || T.verlopen ? 'trainer' : 'club');
   return `<div class="verhaal"><span class="label">Eigenaar van ${esc(c.n)} · ${DIVS[c.t]} · seizoen ${E.seizoenen + 1}</span><h2>Voorbereiding op het seizoen</h2>
-    <p>${clubLogo(E.club, 28)} Sterkte <b>${c.s}</b> · fans ${Math.round(E.fans)} · stadion niveau ${E.stadion} · jeugd niveau ${E.jeugd} · clubwaarde ${geldTxt(clubWaarde(E.club))}</p>
+    <p>${clubLogo(E.club, 28)} Sterkte <b>${c.s}</b> · fans ${Math.round(E.fans)} · stadion niveau ${E.stadion} · jeugd niveau ${E.jeugd} · clubwaarde ${geldTxt(clubWaarde(E.club))}${E.aandeel ? ` (jouw deel ${Math.round((1 - E.aandeel) * 100)}%)` : ''}</p>
     <p class="muted">Je geld: <b>${geldTxt(S.sp.geld)}</b>${T ? ` · trainer ${esc(T.n)} ${sterren(T.k)}` : ' · <b class="fouttxt">nog geen trainer</b>'}${E.assistent ? ` · assistent ${esc(E.assistent.n)}` : ''}</p>
     ${adv ? `<p class="melding">${ASSISTENTEN[E.assistent.id].i} ${esc(E.assistent.n)}: "${esc(adv)}"</p>` : ''}</div>
     ${tabBalk(Object.entries(tabs).map(([k, [l, , badge]]) => [k, l, badge]), tab, k => { tmp.eTab = k; tmp.eMelding = null; })}
     <div class="trinhoud">${tabs[tab][1]()}</div>
     <p class="opst"><span class="label">Kosten dit seizoen</span><b>${geldTxt(tot)}</b><span class="muted">spelers ${geldTxt(kk.spelers)} · trainer ${geldTxt(kk.trainer)}${kk.assistent ? ` · assistent ${geldTxt(kk.assistent)}` : ''}${kk.stadion ? ` · stadion ${geldTxt(kk.stadion)}` : ''}${kk.jeugd ? ` · jeugd ${geldTxt(kk.jeugd)}` : ''}${E.uitgegeven ? ` · al uitgegeven aan transfers ${geldTxt(E.uitgegeven)}` : ''}</span></p>
-    ${vastgelopen() ? `<div class="melding fouttxt">Je hebt niet genoeg geld meer voor zelfs het goedkoopste seizoen. Verkoop de club, of laat hem failliet gaan.<div class="rij" style="margin-top:6px">${knop(`Club verkopen (${geldTxt(clubWaarde(E.club))})`, verkoopClub, 'klein')}${knop('Failliet laten gaan', failliet, 'klein')}</div></div>` : ''}
+    ${vastgelopen() ? `<div class="melding fouttxt">Je hebt niet genoeg geld meer voor zelfs het goedkoopste seizoen. Verkoop de club, of laat hem failliet gaan.<div class="rij" style="margin-top:6px">${knop(`Club verkopen (${geldTxt(mijnDeel())})`, verkoopClub, 'klein')}${knop('Failliet laten gaan', failliet, 'klein')}</div></div>` : ''}
     ${!T || T.verlopen ? '<p class="melding">Kies eerst een trainer (tabblad Trainer).</p>' : tot > S.sp.geld ? '<p class="melding">Dit beleid kun je niet betalen. Bezuinig of investeer minder.</p>' : ''}
-    ${knop('Speel het seizoen', () => { if (kanSpelen()){ tmp.eTab = null; tmp.eMelding = null; speelSeizoen(); } }, kanSpelen() ? 'hoofd' : 'hoofd tweede', kanSpelen() ? '' : 'data-blijf')}
-    <div class="rij">${knop(`Club verkopen (${geldTxt(clubWaarde(E.club))})`, verkoopClub, 'klein')}</div>`;
+    ${T && !T.verlopen ? vDoelKeuze() : ''}
+    ${knop('Begin aan het seizoen', () => { if (kanSpelen()){ const d = gekozenDoel(); tmp.eTab = null; tmp.eMelding = null; tmp.eDoel = null; speelSeizoen(d); } }, kanSpelen() ? 'hoofd' : 'hoofd tweede', kanSpelen() ? '' : 'data-blijf')}
+    <div class="rij">${knop(`Club verkopen (${geldTxt(mijnDeel())})`, verkoopClub, 'klein')}</div>${E.aandeel ? `<p class="muted klein-tekst">Je bezit ${Math.round((1 - E.aandeel) * 100)}% van de club (de rest is van investeerders).</p>` : ''}`;
 }
 export function vEigenaarSeizoen(){
   const E = S.eigenaar, L = E.laatste, c = CLUBS[E.club], N = L.trNa || {};
@@ -83,11 +100,12 @@ export function vEigenaarSeizoen(){
     <p>${esc(c.n)} eindigt als ${L.plek}e in de ${DIVS[L.t]} (${L.w}W ${L.g}G ${L.v}V, ${L.pt} punten) onder trainer ${esc(L.trainer)}. Sterkte ${L.sVoor} → ${L.sNa}.</p>
     ${L.mijn ? (L.mijn.naar < L.mijn.van ? `<p class="melding">Promotie naar de ${DIVS[L.mijn.naar]}!</p>` : `<p class="melding fouttxt">Degradatie naar de ${DIVS[L.mijn.naar]}.</p>`) : ''}
     ${N.weg ? `<p class="melding fouttxt">${esc(N.weg)}</p>` : N.verlopen ? `<p class="melding">${esc(N.verlopen)}</p>` : N.boosTxt ? `<p class="melding fouttxt">${esc(N.boosTxt)}</p>` : ''}</div>
+    ${vSeizoenTerug(L)}
     ${L.gekocht && L.gekocht.length ? `<div class="paneel"><span class="label">Transfers${L.zelf ? ` (door trainer ${esc(L.trainer)})` : ''}</span>${L.gekocht.map(g => `<p class="muted klein-tekst">${esc(g)}</p>`).join('')}</div>` : ''}
     <div class="paneel"><span class="label">Financiën</span>
-      <p>Inkomsten: tickets ${geldTxt(L.ticket)} · tv ${geldTxt(L.tv)} · prijzengeld ${geldTxt(L.prijs)}${L.sponsors != null ? ` · sponsors ${geldTxt(L.sponsors)}` : ''}${L.verkocht ? ` · verkochte spelers ${geldTxt(L.verkocht)}` : ''} = <b>${geldTxt(L.inkomsten)}</b></p>
+      <p>Inkomsten: tickets ${geldTxt(L.ticket)} · tv ${geldTxt(L.tv)} · prijzengeld ${geldTxt(L.prijs)}${L.sponsors != null ? ` · sponsors ${geldTxt(L.sponsors)}` : ''}${L.verkocht ? ` · verkochte spelers ${geldTxt(L.verkocht)}` : ''}${L.extraIn ? ` · beslissingen ${geldTxt(L.extraIn)}` : ''}${L.doel && L.doel.geld ? ` · doel en bonussen ${geldTxt(L.doel.geld)}` : ''} = <b>${geldTxt(L.inkomsten)}</b></p>
       ${(L.sponsorRegels || []).length ? `<p class="muted klein-tekst">${L.sponsorRegels.map(esc).join(' · ')}</p>` : ''}
-      <p>Kosten: <b>${geldTxt(kostTot)}</b> <span class="muted klein-tekst">(${Object.entries(L.kosten).filter(([, v]) => v).map(([k, v]) => `${k} ${geldTxt(v)}`).join(' · ')})</span> · saldo <b class="${L.saldo >= 0 ? 'goedtxt' : 'fouttxt'}">${geldTxt(L.saldo)}</b> · je geld nu: <b>${geldTxt(S.sp.geld)}</b></p>
+      <p>Kosten: <b>${geldTxt(kostTot)}</b> <span class="muted klein-tekst">(${Object.entries(L.kosten).filter(([, v]) => v).map(([k, v]) => `${KOST_NAAM[k] || k} ${geldTxt(v)}`).join(' · ')})</span> · saldo <b class="${L.saldo >= 0 ? 'goedtxt' : 'fouttxt'}">${geldTxt(L.saldo)}</b> · je geld nu: <b>${geldTxt(S.sp.geld)}</b></p>
       ${L.failliet ? '<p class="fouttxt">Je geld is op. De club gaat failliet.</p>' : ''}</div>
     ${vKrant(S.krantWacht)}
     ${knop(L.failliet ? 'Afsluiten' : 'Volgend seizoen', () => { S.krantWacht = []; eigenaarVolgend(); })}${L.failliet ? '' : knop('Stoppen als eigenaar', () => stopEigenaar(`Je draagt ${c.n} over en geniet van je pensioen.`), 'hoofd tweede')}`;

@@ -10,7 +10,7 @@ import { interStatus, kanStoppenInter, kanTerugInter, landenVoor, magInterland, 
 import { vCompetitieKaart, vNieuwsKaart } from '../../game/media/nieuws.js';
 import { dieren } from '../../game/prive/dieren.js';
 import { ouders } from '../../game/prive/familie.js';
-import { VAKKEN } from '../../game/prive/school.js';
+import { schoolVakken } from '../../game/prive/school.js';
 import { isProf } from '../../game/prive/sponsors.js';
 import { autoInfo, woning } from '../../game/prive/wonen-auto.js';
 import { vKalmte } from '../../game/speler/kalmte.js';
@@ -131,7 +131,7 @@ export function vSchoolKaart(){
     return `<div class="landrij"><div><b>${vak}</b> <span class="muted klein-tekst">· ${l.length} ${l.length === 1 ? 'cijfer' : 'cijfers'}</span></div><span class="niv ${g !== null && g < 5.5 ? 'onv' : ''}">${g === null ? '–' : fmt1(g)}</span></div>`; };
   const tot = c.length ? gemiddelde(c.map(x => x.c)) : null;
   const ouders = sp.ouders.boos ? '<span class="risico r-riskant">Boos</span>' : sp.ouders.trots ? '<span class="risico r-veilig">Trots</span>' : '<span class="tag">Tevreden</span>';
-  return `<div class="kaart"><h3>Rapport</h3>${VAKKEN.map(rij).join('')}
+  return `<div class="kaart"><h3>Rapport</h3>${[...new Set([...schoolVakken(), ...c.map(x => x.vak)])].map(rij).join('')}
     <div class="landrij"><div><b>Gemiddeld</b></div><span class="niv ${tot !== null && tot < 5.5 ? 'onv' : ''}">${tot === null ? '–' : fmt1(tot)}</span></div>
     <div class="rol"><span class="label">Je ouders</span>${ouders}</div>
     <p class="muted klein-tekst">Tot je 18e ga je naar school. Gemiddeld een 5,5 of hoger is genoeg voor je diploma.</p></div>`;

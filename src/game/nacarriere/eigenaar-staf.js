@@ -27,24 +27,33 @@ export const maxSterren = () => clamp(Math.round((aantrek() - 48) / 7), 1, 5);
 export function trainerKandidaten(){
   const m = maxSterren(), namen = TR_NAMEN.slice().sort(() => rnd() - .5);
   const sterren = [m, Math.max(1, m - 1), Math.max(1, m - 2), ...(rnd() < .5 ? [Math.max(1, m - randInt(0, 2))] : [])];
-  return sterren.map((k, i) => ({n:namen[i], k, stijl:pick(TR_STIJL), salaris:r1k(ref() * (.04 + k * .05) * (k >= 4 ? 1.3 : 1) * (.9 + rnd() * .2)), jaren:k >= 4 ? randInt(2, 3) : randInt(1, 2)}));
+  return sterren.map((k, i) => ({n:namen[i], k, stijl:pick(TR_STIJL), salaris:r1k(ref() * (.04 + k * .05) * (k >= 4 ? 1.3 : 1) * (.9 + rnd() * .2))}));
 }
-export function neemTrainer(i){
+// Het contract: jij kiest 1, 2 of 3 jaar. Een lang contract geeft hem zekerheid (lager salaris per jaar), maar ontslaan kost
+// dan meer (je betaalt de rest van zijn contract uit). Een topper (4-5 sterren) tekent niet voor maar één jaar.
+export const CONTRACT = {1:1.12, 2:1, 3:.92};
+export const contractOpties = t => [1, 2, 3].filter(j => !(t.k >= 4 && j === 1)).map(j => ({jaren:j, salaris:r1k(t.salaris * CONTRACT[j])}));
+export function neemTrainer(i, jaren = 3){
   const E = E0(), t = E.kandidaten[i]; if (!t) return;
+  const o = contractOpties(t).find(x => x.jaren === jaren) || contractOpties(t).at(-1);
   if (E.trainer && !E.trainer.verlopen) ontslaTrainer(true);
-  E.trainer = {...t, boos:0}; E.kandidaten = [];
-  E.hist.push(`${seizoenLabel()}: trainer ${t.n} (${'★'.repeat(t.k)}) aangesteld`);
-  krantMelding(`${mijnClub().n} stelt ${t.n} aan als trainer`, `De nieuwe trainer (${t.k} ${t.k === 1 ? 'ster' : 'sterren'}) tekent voor ${t.jaren} jaar. "${t.k >= 4 ? 'Ik ben hier om prijzen te winnen.' : 'Ik ga hard werken voor deze club.'}"`);
+  E.trainer = {...t, salaris:o.salaris, jaren:o.jaren, contract:o.jaren, boos:0}; E.kandidaten = [];
+  E.hist.push(`${seizoenLabel()}: trainer ${t.n} (${'★'.repeat(t.k)}) aangesteld, contract ${o.jaren} jaar`);
+  krantMelding(`${mijnClub().n} stelt ${t.n} aan als trainer`, `De nieuwe trainer (${t.k} ${t.k === 1 ? 'ster' : 'sterren'}) tekent voor ${o.jaren} jaar. "${t.k >= 4 ? 'Ik ben hier om prijzen te winnen.' : 'Ik ga hard werken voor deze club.'}"`);
 }
-// Ontslaan: de rest van zijn contract betaal je uit
-export const afkoop = () => { const T = E0().trainer; return T && !T.verlopen ? T.salaris * Math.max(0, T.jaren) : 0; };
+// Ontslaan: de rest van zijn contract betaal je uit (midden in het seizoen is dit seizoen al betaald)
+export const afkoop = () => { const T = E0().trainer; if (!T || T.verlopen) return 0; return T.salaris * Math.max(0, T.jaren - (E0().loop ? 1 : 0)); };
 export function ontslaTrainer(stil){
   const E = E0(), T = E.trainer; if (!T) return;
   S.sp.geld -= afkoop();
   if (!stil) krantMelding(`${mijnClub().n} ontslaat trainer ${T.n}`, `Eigenaar ${S.sp.naam} betaalt zijn contract af (${geldTxt(afkoop())}).`);
   E.trainer = null; if (!E.kandidaten.length) E.kandidaten = trainerKandidaten();
 }
-export function verlengTrainer(){ const T = E0().trainer; if (!T || !T.verlopen) return; T.verlopen = false; T.jaren = T.k >= 4 ? 2 : 1; T.salaris = r1k(T.salaris * 1.15); T.boos = 0; }
+// Verlengen: hij wil 15% meer, en jij kiest weer hoe lang
+export const verlengOpties = () => { const T = E0().trainer; return T ? contractOpties({k:T.k, salaris:r1k(T.salaris / (CONTRACT[T.contract] || 1) * 1.15)}) : []; };
+export function verlengTrainer(jaren = 2){ const T = E0().trainer; if (!T || !T.verlopen) return; const o = verlengOpties().find(x => x.jaren === jaren) || verlengOpties()[0];
+  T.verlopen = false; T.jaren = o.jaren; T.contract = o.jaren; T.salaris = o.salaris; T.boos = 0;
+  krantMelding(`${T.n} verlengt bij ${mijnClub().n}`, `De trainer tekent bij voor ${o.jaren} jaar.`); }
 export const trainerModus = () => { const T = E0().trainer; return T ? EIS[T.k].tr : 'jij'; };
 
 // ---------- Assistent ----------

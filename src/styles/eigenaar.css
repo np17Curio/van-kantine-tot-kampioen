@@ -1,0 +1,13 @@
+/* Clubeigenaar: het seizoen in vier blokken, het doel en de momenten */
+.e-blokken{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.e-blok{border:1px solid var(--lijn, #334);border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;opacity:.6}
+.e-blok.klaar{opacity:1}
+.e-blok.nu{opacity:1;border-color:var(--lamp);box-shadow:0 0 0 2px rgba(250,204,21,.15)}
+.e-moment{border-color:var(--lamp)}
+.e-moment h3{margin:4px 0 6px}
+.e-stand td:first-child{width:2em}
+.e-stand tr.e-doellijn td{border-bottom:2px dashed var(--lamp)}
+.e-vorm{font-weight:600}
+.e-trainer{margin:6px 0}
+.e-doel .tag{margin-left:4px}
+@media (max-width:600px){.e-blokken{grid-template-columns:repeat(2,1fr)}}
