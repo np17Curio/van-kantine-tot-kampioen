@@ -39,17 +39,32 @@ export const geschiktLabel = s => GESCHIKT.find(g => s >= g.min);
 export function aanvoerders(){
   const T0 = S.trainer, sel = mijnSel(), sleutel = T0.o23 ? 'o23' : T0.club;
   if (!T0.aanv || T0.aanv.club !== sleutel) T0.aanv = {club:sleutel, ids:[]};
-  const A = T0.aanv; A.ids = A.ids.filter(n => sel.some(x => x.n === n));
-  if (A.ids.length < 3){
+  const A = T0.aanv, vast = aanvVast();
+  // vertrokken (verkocht, verhuurd)? Dan blijft zijn plek open; de assistent vult hem tijdelijk in, en die plek mag je wel zelf kiezen
+  A.ids = A.ids.map(n => sel.some(x => x.n === n) ? n : null);
+  if (A.ids.some(n => n == null) || A.ids.length < 3){
     const rest = sel.filter(x => !A.ids.includes(x.n)).map(x => ({x, s:geschiktheid(x, sel).s})).sort((a, b) => b.s - a.s);
-    while (A.ids.length < 3 && rest.length) A.ids.push(rest.shift().x.n);
+    for (let i = 0; i < 3 && rest.length; i++) if (A.ids[i] == null){ A.ids[i] = rest.shift().x.n; if (vast) A.open = [...new Set([...(A.open || []), i])]; }
+    A.ids = A.ids.filter(n => n != null);
   }
   return A.ids;
 }
-// Een speler als 1e, 2e of 3e aanvoerder (stond hij al op een andere plek, dan ruilen ze)
-export function zetAanvoerder(plek, naam){
+// Aanvoerders kies je voor een heel seizoen: na de eerste wedstrijd (bij deze club) liggen ze vast tot volgend seizoen
+export const aanvVast = () => { const A = S.trainer && S.trainer.aanv; return !!(A && A.vast === S.jaar); };
+// Mag deze plek nog gekozen worden? (niet vast, of de plek van een aanvoerder die vertrok)
+export const aanvMagKiezen = plek => !aanvVast() || (S.trainer.aanv.open || []).includes(plek);
+// Voor de aftrap (game/trainer.js): vanaf nu liggen ze vast
+export function legAanvoerdersVast(){
+  const T0 = S.trainer; if (!T0) return; aanvoerders();
+  if (T0.aanv.vast !== S.jaar){ T0.aanv.vast = S.jaar; T0.aanv.open = []; }
+}
+// Een speler als 1e, 2e of 3e aanvoerder (stond hij al op een andere plek, dan ruilen ze).
+// dwing: een gesprek met een speler die de band eist (eisen-spelers.js) mag het ook midden in het seizoen
+export function zetAanvoerder(plek, naam, dwing = false){
   const T0 = S.trainer, ids = aanvoerders(), sel = mijnSel(), x = sel.find(y => y.n === naam); if (!x) return;
   const oud = ids.indexOf(naam), was = ids[plek]; if (oud === plek) return;
+  if (!dwing && (!aanvMagKiezen(plek) || (aanvVast() && oud >= 0 && !aanvMagKiezen(oud)))){ T0.aanvMelding = 'De aanvoerders liggen vast tot volgend seizoen.'; return; }
+  if (aanvVast()) T0.aanv.open = (T0.aanv.open || []).filter(i => i !== plek && i !== oud);
   if (oud >= 0) ids[oud] = was; ids[plek] = naam;
   // De band van de 1e aanvoerder doet iets met de groep
   if (plek === 0 || oud === 0){

@@ -130,9 +130,9 @@ const VRAAG = {
   },
   band:x => { const n = x.n, wie = nm(x), nu = vind(aanvoerders()[0]);
     return ev('club', `${wie} wil je even spreken. "Trainer, ik ben een leider in deze groep. Iedereen luistert naar mij. Ik wil de aanvoerdersband."${nu ? ` Nu draagt ${nm(nu)} de band.` : ''}`, [
-      {l:`${wie} wordt je 1e aanvoerder`, f(){ const x = vind(n); if (!x) return weg(wie); x.bandVraag = true; x.eis = 'band'; zetAanvoerder(0, n); blij(x); if (nu && nu.n !== n){ boos(nu, 2); ontevreden(nu, 2); }
+      {l:`${wie} wordt je 1e aanvoerder`, f(){ const x = vind(n); if (!x) return weg(wie); x.bandVraag = true; x.eis = 'band'; zetAanvoerder(0, n, true); blij(x); if (nu && nu.n !== n){ boos(nu, 2); ontevreden(nu, 2); }
         return `${wie} krijgt de band. ${S.trainer.aanvMelding || ''}${nu && nu.n !== n ? ` ${nm(nu)} is er niet blij mee.` : ''}`; }},
-      {l:`${wie} wordt 2e aanvoerder`, f(){ const x = vind(n); if (!x) return weg(wie); x.bandVraag = true; x.eis = 'band'; zetAanvoerder(1, n);
+      {l:`${wie} wordt 2e aanvoerder`, f(){ const x = vind(n); if (!x) return weg(wie); x.bandVraag = true; x.eis = 'band'; zetAanvoerder(1, n, true);
         if (rnd() < .6){ x.ontevreden = 0; return `${wie} kan ermee leven. "Dan laat ik op het veld zien dat ik meer verdien."`; } boos(x, 2); ontevreden(x, 2); return `${wie} is teleurgesteld. Hij wilde de echte band.`; }},
       {l:'"De band blijft waar hij is."', f(){ const x = vind(n); if (!x) return weg(wie); x.bandVraag = true; x.eis = 'band'; boos(x, 2 + ego(x) / 40); ontevreden(x, 3); moraal(1);
         return `${wie} is gekwetst. De rest van de groep waardeert dat je niet zomaar toegeeft (moraal +1).`; }}]);

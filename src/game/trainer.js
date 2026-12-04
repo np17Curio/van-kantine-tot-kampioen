@@ -1,4 +1,5 @@
 import { S, seizoenLabel } from '../core/state.js';
+import { legAanvoerdersVast } from './trainer/aanvoerder.js';
 import { clamp, pick, randInt, rnd, shuffle } from '../core/utils.js';
 import { AANTAL_RONDES, CLUBS, DIVS, LAAGSTE, divClubs, WINTER } from '../data/gegevens.js';
 import { fixture, simGoals } from './competitie/competitie.js';
@@ -225,6 +226,7 @@ function bereid(){
   const T0 = S.trainer, c = CLUBS[T0.club], W = volgendeWedstrijd(), opp = CLUBS[W.opp], tk = T0.tactiek, tr = T0.training, bs = T0.bespreking, E = T0.persEffect;
   T0.bod = null; // (een bod waar je niet op reageerde, vervalt; het transfervenster blijft een paar weken open)
   const advies = T0.assistent && T0.assistent.auto ? pasAdviesToe() : null; // de assistent zet de opstelling klaar
+  legAanvoerdersVast(); // (de aanvoerders van dit seizoen liggen vanaf nu vast)
   const trainingTekst = doeTraining(T0), vervangen = vulAan(), finale = W.beker && W.beker.ronde === 'Finale';
   // de O23: de beste fitte elf (met groei en doorstromers) als basis, net als bij het eerste elftal telt vermoeidheid als verschil
   const basisT = T0.o23 ? refKracht() + 1.5 + (elfKracht() - refKracht()) * .9 : c.s + (elfKracht() - refKracht()) * .9 + vormBonus(T0.club);

@@ -21,7 +21,7 @@ import { vPitch } from '../pitch.js';
 import { team } from '../../core/geslacht.js';
 import { vScoutPaneel } from './trainer-scout.js';
 import { vVerhuurPaneel } from './trainer-verhuur.js';
-import { aanvoerders, bandDrager, geschiktLabel, geschiktheid, zetAanvoerder } from '../../game/trainer/aanvoerder.js';
+import { aanvMagKiezen, aanvVast, aanvoerders, bandDrager, geschiktLabel, geschiktheid, zetAanvoerder } from '../../game/trainer/aanvoerder.js';
 import { metIntro, vDuelMelding, vSimKnoppen, vSimOverzicht } from './trainer-sim.js';
 
 export function vTrainerAanbod(){
@@ -76,19 +76,22 @@ function vAdvies(){
 }
 // De aanvoerders: drie plekken, en per speler hoe geschikt hij is (met de redenen)
 export function vAanvoerders(){
-  const T0 = S.trainer, sel = mijnSel(), ids = aanvoerders(), drager = bandDrager(), kies = tmp.aanvKies;
+  const T0 = S.trainer, sel = mijnSel(), ids = aanvoerders(), drager = bandDrager(), vast = aanvVast();
+  if (tmp.aanvKies != null && !aanvMagKiezen(tmp.aanvKies)) tmp.aanvKies = null;
+  const kies = tmp.aanvKies;
   const lijst = sel.map(x => ({x, g:geschiktheid(x, sel)})).sort((a, b) => b.g.s - a.g.s);
   const tag = s => { const l = geschiktLabel(s); return `<span class="risico ${l.kl}">${l.t} · ${s}</span>`; };
   const plek = (n, i) => { const x = sel.find(y => y.n === n), g = x ? geschiktheid(x, sel).s : 0;
-    return `<div class="aanvplek${kies === i ? ' actief' : ''}"><span class="label">${i + 1}e aanvoerder</span><b>${x ? esc(metVoorletter(x)) : '–'}</b>${x ? tag(g) : ''}${knop(kies === i ? 'Annuleren' : 'Wijzigen', () => { tmp.aanvKies = kies === i ? null : i; }, 'klein', 'data-blijf')}</div>`; };
+    return `<div class="aanvplek${kies === i ? ' actief' : ''}"><span class="label">${i + 1}e aanvoerder</span><b>${x ? esc(metVoorletter(x)) : '–'}</b>${x ? tag(g) : ''}${aanvMagKiezen(i) ? knop(kies === i ? 'Annuleren' : vast ? 'Opnieuw kiezen' : 'Wijzigen', () => { tmp.aanvKies = kies === i ? null : i; }, 'klein', 'data-blijf') : '<span class="muted klein-tekst">🔒 vast</span>'}</div>`; };
   const rij = ({x, g}) => { const c = ids.indexOf(x.n);
     return `<tr><td>${esc(metVoorletter(x))}${c >= 0 ? ` <span class="tag">${c === 0 ? 'C' : 'C' + (c + 1)}</span>` : ''} <span class="muted klein-tekst">${POS_NAAM[x.pos].toLowerCase()}, ${x.lft ?? '?'} jr</span></td><td>${tag(g.s)}</td>
       <td class="klein-tekst">${g.voor.map(r => `<span class="goedtxt">+ ${esc(r)}</span>`).concat(g.tegen.map(r => `<span class="fouttxt">− ${esc(r)}</span>`)).join(' · ')}</td>
-      <td>${kies != null && c !== kies ? knop(`Maak ${kies + 1}e`, () => { zetAanvoerder(kies, x.n); tmp.aanvKies = null; }, g.s >= 58 ? 'klein aan' : 'klein', 'data-blijf') : ''}</td></tr>`; };
+      <td>${kies != null && c !== kies && (c < 0 || aanvMagKiezen(c)) ? knop(`Maak ${kies + 1}e`, () => { zetAanvoerder(kies, x.n); tmp.aanvKies = null; }, g.s >= 58 ? 'klein aan' : 'klein', 'data-blijf') : ''}</td></tr>`; };
   return `<div class="paneel"><span class="label">Aanvoerders</span>
     <div class="aanvrij">${ids.map(plek).join('')}</div>
     ${drager ? `<p class="klein-tekst">De band in je huidige elf: <b>${esc(metVoorletter(drager))}</b>${ids[0] !== drager.n ? ' (je 1e aanvoerder staat niet in de basis)' : ''}.</p>` : ''}
     ${T0.aanvMelding ? `<p class="klein-tekst">${esc(T0.aanvMelding)}</p>` : ''}
+    <p class="klein-tekst">${vast ? `🔒 Je aanvoerders liggen vast voor dit seizoen (${seizoenLabel()}). Volgend seizoen kun je ze opnieuw kiezen.${(T0.aanv.open || []).length ? ' Een aanvoerder is vertrokken: die plek mag je wel opnieuw invullen.' : ''}` : '⚠️ Kies ze goed: na de eerste wedstrijd liggen je aanvoerders vast tot het einde van het seizoen.'}</p>
     <p class="muted klein-tekst">${kies != null ? `Kies hieronder je ${kies + 1}e aanvoerder.` : 'Een goede aanvoerder is een leider-type, ervaren, een vaste basisspeler en een van de besten. Een echte leider met de band maakt je ploeg sterker, een verkeerde keuze kost moraal.'}</p>
     ${kies != null ? `<table class="tabel trsel"><thead><tr><th>Speler</th><th>Geschiktheid</th><th>Waarom</th><th></th></tr></thead><tbody>${lijst.map(rij).join('')}</tbody></table>` : ''}</div>`;
 }

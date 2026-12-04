@@ -2250,4 +2250,11 @@ export const EN_EXTRA = {
   "Ik koop een club: *. Al mijn geld erin. Gek? Misschien. Maar het voelt goed.":"I'm buying a club: *. All my money into it. Crazy? Maybe. But it feels right.",
   "* belt je. \"Het is klaar, *. Mijn lijf wil niet meer. Ik koop een club. Al mijn geld erin. Gek? Misschien. Maar het voelt goed. Maar zonder jou was ik nooit prof geworden. Dank je, voor alles.\"":"* calls you. \"It's over, *. My body can't take it anymore. I'm buying a club. All my money into it. Crazy? Maybe. But it feels right. But without you I'd never have turned pro. Thank you, for everything.\"",
   "Ik koop een club. Al mijn geld erin. Gek? Misschien. Maar het voelt goed.":"I'm buying a club. All my money into it. Crazy? Maybe. But it feels right.",
+  // ---- aanvvast ----
+  "De aanvoerders liggen vast tot volgend seizoen.":"The captains are fixed until next season.",
+  "🔒 vast":"🔒 fixed",
+  "Opnieuw kiezen":"Choose again",
+  "🔒 Je aanvoerders liggen vast voor dit seizoen (*). Volgend seizoen kun je ze opnieuw kiezen.":"🔒 Your captains are fixed for this season (*). Next season you can choose them again.",
+  "🔒 Je aanvoerders liggen vast voor dit seizoen (*). Volgend seizoen kun je ze opnieuw kiezen. Een aanvoerder is vertrokken: die plek mag je wel opnieuw invullen.":"🔒 Your captains are fixed for this season (*). Next season you can choose them again. A captain has left: you may fill that spot again.",
+  "⚠️ Kies ze goed: na de eerste wedstrijd liggen je aanvoerders vast tot het einde van het seizoen.":"⚠️ Choose carefully: after the first match your captains are fixed until the end of the season.",
 };
