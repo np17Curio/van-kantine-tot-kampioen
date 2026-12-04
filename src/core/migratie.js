@@ -1,6 +1,6 @@
 import { CLUBS, ELITE_NAAM, GAST_START, herschaalLand, landBasis, zetClubs, zetWereld } from '../data/gegevens.js';
 import { zetLand } from '../data/landen.js';
-import { maakSchoolvraag } from '../game/prive/school.js';
+import { maakSchoolvraag, vakkenRecht } from '../game/prive/school.js';
 
 // Na herladen bestaan functies in opgeslagen gebeurtenissen niet meer: zet het spel terug naar een veilige stap
 export function herstel(st){
@@ -26,7 +26,8 @@ export function herstel(st){
     if (st.sp.focus === undefined) st.sp.focus = 65;
     if (!st.sp.school) st.sp.school = {cijfers:[], gehad:[]};
     if (!st.sp.ouders) st.sp.ouders = {boos:false, trots:false};
-    if (st.fase === 'week' && st.week && st.sp.leeftijd < 18 && !st.week.school) st.week.school = maakSchoolvraag(st.sp);
+    if (st.fase === 'week' && st.week && st.sp.leeftijd < 18 && !st.week.school) st.week.school = maakSchoolvraag(st.sp, st.land || 'Nederland');
+    vakkenRecht(st.sp, st.week, st.land || 'Nederland'); // (de vakken van het land waar je woont: geen Nederlands in Portugal)
   }
   // Versie 19: wonen, auto en rijlessen
   if (st && st.sp && st.sp.hond && !st.sp.huisdier && !st.sp.dieren){ st.sp.dieren = [{soort:'hond', naam:'Penalty', trucs:0, weken:0}]; st.sp.hond = false; }

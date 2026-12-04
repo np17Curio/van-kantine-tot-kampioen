@@ -11,7 +11,7 @@ import { dieren } from './prive/dieren.js';
 import { familieWeek } from './prive/familie.js';
 import { relatieWeek } from './prive/gezin.js';
 import { partnerSponsorFactor, partnerWeek } from './prive/partner.js';
-import { haalFoutWeg, maakSchoolvraag } from './prive/school.js';
+import { haalFoutWeg, maakSchoolvraag, vakkenRecht } from './prive/school.js';
 import { baardWeek } from './prive/schoenen.js';
 import { agentAanbod, mijnAgent } from './transfers/zaakwaarnemer.js';
 import { isProf, maakSponsorEvent } from './prive/sponsors.js';
@@ -56,6 +56,7 @@ export function nieuweWeek(eerste){
     sp.focus = clamp(sp.focus + (65 - sp.focus) * (sp.focus < 50 || sp.focus > 80 ? .2 : .1) + (sp.focus < 75 ? (sp.items.meditatie ? 1 : 0) + (sp.items.matras ? 1 : 0) : 0) - (sp.leeftijd < 18 && sp.ouders.boos ? 2 : 0), 0, 100); // laag? dan herstel je sneller
   }
   S.week = {gedaan:false, tekst:[], school: sp.leeftijd < 18 ? maakSchoolvraag(sp) : null};
+  if (sp.leeftijd < 18) vakkenRecht(sp, S.week); // (verhuisd naar een ander land: je oude cijfers horen bij de vakken van je nieuwe school)
   const huur = woning().huur;
   if (!eerste && huur){
     if (sp.geld >= huur) sp.geld -= huur;

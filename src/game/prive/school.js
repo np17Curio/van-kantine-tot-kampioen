@@ -10,6 +10,15 @@ import { taal } from '../../core/taal.js';
 export const moedertaal = (land = thuisLand()) => MOEDERTAAL[land] || 'Nederlands';
 export const vreemdeTaal = (land = thuisLand()) => VREEMDE_TAAL[land] || 'Engels';
 export const schoolVakken = (land = thuisLand()) => ['Wiskunde', moedertaal(land), vreemdeTaal(land), 'Aardrijkskunde', 'Geschiedenis', 'Biologie'];
+// Oude cijfers en een openstaande vraag uit een ander land (of van vóór de vakken per land): Nederlands in Portugal wordt
+// Portugees, Engels als vreemde taal in Engeland wordt Frans. Zo staat er op je rapport geen vak dat je school niet geeft
+export function vakkenRecht(sp, week, land = thuisLand()){
+  if (!sp || !sp.school) return;
+  const vakken = schoolVakken(land), talen = new Set([...Object.values(MOEDERTAAL), ...Object.keys(VREEMDE_LES)]);
+  const nieuw = v => vakken.includes(v) || !talen.has(v) ? v : v === 'Nederlands' || Object.values(MOEDERTAAL).includes(v) && v !== 'Engels' ? moedertaal(land) : vreemdeTaal(land);
+  for (const c of sp.school.cijfers || []) c.vak = nieuw(c.vak);
+  const v = week && week.school; if (v && !v.klaar && !vakken.includes(v.vak)) week.school = maakSchoolvraag(sp, land);
+}
 // De vragen voor een vak in een land: de taal van het land, de vreemde taal, of de algemene vragen plus die over je eigen land
 export function vakVragen(vak, land = thuisLand()){
   if (vak === moedertaal(land)) return vak === 'Nederlands' ? SCHOOLVRAGEN.Nederlands : TAALLES[vak] || [];
@@ -131,15 +140,15 @@ export function wiskundeVraag(){
   const pct = pick([10, 15, 20, 25, 50]), n = pick([40, 60, 80, 120, 200]), goed = n * pct / 100;
   return [`Hoeveel is ${pct}% van ${n}?`, ...[goed, ...vulAan(goed, [goed * 10, goed + 5, n - pct])].map(nl)];
 }
-export function maakSchoolvraag(sp){
+export function maakSchoolvraag(sp, land = thuisLand()){
   const sch = sp.school = sp.school || {cijfers:[]};
   const gehad = sch.gehad = sch.gehad || [];
   // (in het Engels: geen les Nederlands en geen Engelse woordjes; Engels als moedertaal, in Engeland of Amerika, blijft wel)
-  const vak = pick(schoolVakken().filter(v => !(taal() === 'en' && (v === 'Nederlands' || (v === 'Engels' && vreemdeTaal() === 'Engels')))));
+  const vak = pick(schoolVakken(land).filter(v => !(taal() === 'en' && (v === 'Nederlands' || (v === 'Engels' && vreemdeTaal(land) === 'Engels')))));
   let rij;
   if (vak === 'Wiskunde') rij = wiskundeVraag();
   else {
-    const lijst = vakVragen(vak), vrij = lijst.filter(r => !gehad.includes(r[0]));
+    const lijst = vakVragen(vak, land), vrij = lijst.filter(r => !gehad.includes(r[0]));
     rij = pick(vrij.length ? vrij : lijst);
     gehad.push(rij[0]); if (gehad.length > 30) gehad.shift();
   }
