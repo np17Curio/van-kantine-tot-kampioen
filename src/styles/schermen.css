@@ -90,6 +90,9 @@ select{background:var(--diep);border:1px solid var(--lijn);border-radius:6px;pad
 .clubrij.mijn b{color:var(--lamp)}
 .tag{font-family:var(--f-mono);font-size:.68rem;border:1px solid var(--lijn);border-radius:999px;padding:1px 7px;color:var(--mist);white-space:nowrap}
 .tag.omhoog{border-color:var(--goed);color:var(--goed)}
+.tag.teveel{border-color:var(--geel);color:var(--geel)}
+.evinfo{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.evinfo .tag{white-space:normal}
 .tag.twee{border-color:var(--info);color:var(--info)}
 .tag.teveel{border-color:var(--fout);color:var(--fout)}
 .bod.huur{border-color:var(--mist)}

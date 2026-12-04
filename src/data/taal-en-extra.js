@@ -2811,4 +2811,14 @@ export const EN_EXTRA = {
   "* doet wat hij zei. De foto's staan in de roddelbladen en je teamgenoten lachen je uit in de kleedkamer.":"* does what he said. The photos are in the tabloids and your teammates laugh at you in the dressing room.",
   "* blufte. Er verschijnt niks. Je hebt het goed ingeschat.":"* was bluffing. Nothing appears. You read it right.",
   "Alimentatie voor *: * per week":"Child support for *: * a week",
+  // ---- clubloos aanbod: klasse en stand ----
+  "hoogste divisie":"top division",
+  "tweede divisie":"second division",
+  "Stand: *":"Table: *",
+  "Clubsterkte #":"Club strength #",
+  "jouw klasse #":"your rating #",
+  "Je vorige club: * (*, sterkte #)":"Your previous club: * (*, strength #)",
+  "Een sterke ploeg voor jou: je moet knokken voor een basisplek, maar je wordt er beter.":"A strong team for you: you'll have to fight for a starting spot, but you'll improve there.",
+  "Een veel zwakkere ploeg: je speelt vast, maar je groeit er minder.":"A much weaker team: you'll be a regular, but you'll grow less there.",
+  "Ongeveer jouw niveau: goede kans op een basisplek.":"About your level: a good chance of a starting spot.",
 };

@@ -616,7 +616,7 @@ export function vEvent(){
   const kop = soort === 'hoogtepunt' ? 'Een moment om te delen' : soort === 'verhaal' ? 'Een moment dat je niet vergeet' : soort === 'prive' ? 'Ondertussen, in je privéleven' : soort === 'transfer' ? 'Er ligt een bod op tafel' : soort === 'sponsor' ? 'Een merk wil jou' : 'Er gebeurt iets';
   return `<div class="verhaal"><span class="label">${label}</span><h2>${kop}</h2>
     ${S.week.tekst.map(t => `<p class="muted">${esc(t)}</p>`).join('')}
-    <p class="moment">${esc(S.ev.tekst)}</p></div>
+    <p class="moment">${esc(S.ev.tekst)}</p>${S.ev.info ? `<div class="rij evinfo">${S.ev.info.map(x => `<span class="tag${x.cls ? ' ' + x.cls : ''}"${x.uitleg ? ` title="${esc(x.uitleg)}"` : ''}>${esc(x.t)}</span>`).join('')}</div>` : ''}</div>
     <div class="keuzes">${S.ev.opts.map((o, i) => `<button class="keuze" data-i="${act(() => kiesEvent(i))}"><span class="t">${o.toon ? TOON[o.toon].i + ' ' : ''}${esc(o.l)}</span>${o.toon ? `<span class="s">${TOON[o.toon].n}</span>` : ''}</button>`).join('')}</div>`;
 }
 
