@@ -9,7 +9,7 @@ import { SPEEL_LANDEN, thuisLand } from '../../data/landen.js';
 import { isBuitenland, vreemdeClub, winterInhalen, wisselLand } from '../transfers/buitenland.js';
 import { startBuitenland, thuis as thuisStart } from '../prive/buitenland-leven.js';
 import { fixture, simGoals } from '../competitie/competitie.js';
-import { speelRonde } from '../competitie/spelers.js';
+import { selectie, speelRonde } from '../competitie/spelers.js';
 import { KRANTEN, reeks } from '../media/nieuws.js';
 import { krantMelding } from '../media/roddel.js';
 import { topBonus } from '../prive/sponsors.js';
@@ -118,7 +118,13 @@ export function eindeO23(){
 export function huurNodig(){
   const sp = S.sp;
   if (sp.huur || nieuwBijClub()) return false; // (je eerste jaar bij een nieuwe club verhuurt die je niet)
-  return !!sp.o23 || (S.ss.c.length >= 5 && gemiddelde(S.ss.c) < 6.2);
+  if (sp.o23) return true;
+  if (!(S.ss.c.length >= 5 && gemiddelde(S.ss.c) < 6.2)) return false;
+  // Een slechte periode, maar je bent een van de dragende spelers: dan verhuurt je club je niet. Een aanvoerder, fanfavoriet of
+  // clublegende (net als bij de O23: die zakken eerst in status), of een van de drie beste spelers van de selectie
+  if (statusNiveau() > 2) return false;
+  const beter = (selectie(sp.club) || []).filter(x => (x.k || 0) > ovr(sp)).length;
+  return beter >= 3;
 }
 // Huuropties: {club, land?}. Twee clubs uit je eigen land, en vanaf je 18e meestal ook een club uit het buitenland
 export function huurClubs(){
