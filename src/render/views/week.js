@@ -515,6 +515,7 @@ function vBuitenBasis(){
   }
   const kids = sp.kinderen || [];
   if (kids.length) liefde += `<p>${kids.length === 1 ? 'Je kind' : 'Je kinderen'}: ${kids.map(k => `<b>${esc(k.naam)}</b> (${kindLeeftijd(k)})`).join(', ')}</p>`;
+  if (sp.ons && sp.ons.alimentatie) liefde += `<p class="muted klein-tekst">Alimentatie voor ${esc(sp.ons.alimentatie.naam)}: ${geldTxt(sp.ons.alimentatie.perWeek)} per week</p>`;
   // Social media
   const so = social(), inf = influencerPerWeek();
   const socialHtml = `<p><b>${volgersTxt(so.volgers)}</b> volgers. <span class="muted">${inf ? `Betaalde posts leveren ${geldTxt(inf)} per week op.` : 'Vanaf 10k volgers krijg je betaalde posts.'} Goed spelen en scoren levert ook volgers op.</span></p>

@@ -10,6 +10,7 @@ import { buitenWeek } from './prive/buiten-week.js';
 import { dieren } from './prive/dieren.js';
 import { familieWeek } from './prive/familie.js';
 import { relatieWeek } from './prive/gezin.js';
+import { onsWeek } from './prive/onenightstand.js';
 import { partnerSponsorFactor, partnerWeek } from './prive/partner.js';
 import { haalFoutWeg, maakSchoolvraag, vakkenRecht } from './prive/school.js';
 import { baardWeek } from './prive/schoenen.js';
@@ -70,7 +71,7 @@ export function nieuweWeek(eerste){
   if (!eerste) agentAanbod(); // goed genoeg geworden voor een betere zaakwaarnemer?
   kalmWeek(eerste);
   if (!sp.clubloos) tuchtWeek(eerste);
-  relatieWeek(eerste); partnerWeek(eerste);
+  relatieWeek(eerste); partnerWeek(eerste); onsWeek(eerste); // (one night stand: een stalker, een zwangerschap of chantage)
   raceWeek(eerste); // je rivaal: de race en zijn blessure
   buitenlandWeek(eerste); // in het buitenland: taal en heimwee
   if (!eerste) gbMoment(); // Gouden Bal: wat veranderde er sinds vorige week

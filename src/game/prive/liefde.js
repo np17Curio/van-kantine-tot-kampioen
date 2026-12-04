@@ -8,6 +8,7 @@ import { isProf } from './sponsors.js';
 import { ergernis } from '../team/tucht.js';
 import { focusBoost } from '../wedstrijd/momenten.js';
 import { pa, partnerVrouw } from '../../core/geslacht.js';
+import { meeNaarHuis } from './onenightstand.js';
 
 /* ===================== Liefde (vanaf 18) ===================== */
 export const STAPPEN_PRIJS = 40, DATE_PRIJS = 50;
@@ -26,7 +27,7 @@ export function vraagEvent(naam){
 export function dateEvent(naam, extra){
   const sp = S.sp, prof = isProf();
   const uitkomst = (p, goed, slecht) => { if (rnd() < liefdeKans(p + (extra || 0))){ mod('moraal', 4); S.volgEv = vraagEvent(naam); return goed; } mod('moraal', -3); return slecht; };
-  return {soort:'prive', tekst:`${naam} wil wel met je afspreken! Waar neem je ${pa.haar} mee naartoe?`, opts:[
+  return {soort:'prive', tekst:`${naam} wil wel met je afspreken! Waar neem je ${pa.hem} mee naartoe?`, opts:[
     {l:'Naar de bioscoop', f(){ sp.geld = Math.max(0, sp.geld - 25); return uitkomst(.55, 'Jullie lachen allebei op de verkeerde momenten. Het klikt!', 'De film is saai en jullie zeggen bijna niks tegen elkaar. Het klikt niet.'); }},
     {l:'Uit eten', f(){ sp.geld = Math.max(0, sp.geld - 60); return uitkomst(.62, 'Jullie praten uren door. Het restaurant gaat al dicht als jullie opstaan.', 'Je morst saus op je shirt en het gesprek komt niet echt op gang.'); }},
     {l:'Wandelen en een ijsje halen', f(){ sp.geld = Math.max(0, sp.geld - 5); return uitkomst(.55, 'Een simpele middag, maar het voelt goed. Jullie lopen veel te ver door.', 'Het begint te regenen en jullie schuilen zwijgend onder een afdakje.'); }},
@@ -42,10 +43,11 @@ export function gaStappen(){
   if (rnd() < .2){ w.tekst.push('Je gaat stappen in de stad, maar het is rustig. Je danst met je vrienden en gaat om 1 uur naar huis.'); return; }
   S.ev = {soort:'prive', tekst:`In een café in de stad zie je ${naam} aan de bar staan. ${pa.Ze} kijkt even jouw kant op.${bekend ? ' ' + pa.Ze + ' lijkt je te herkennen.' : ''}`, opts:[
     {l:'Gewoon vragen hoe ' + pa.ze + ' heet', f(){ if (rnd() < liefdeKans(.55)){ S.volgEv = dateEvent(naam); return `${pa.Ze} heet ${naam}. Jullie kletsen de hele avond en wisselen nummers uit.`; } return `${naam} is vriendelijk, maar ${pa.ze} is met ${pa.vriendinnen} en gaat weer verder.`; }},
-    {l:'Een grap maken', f(){ if (rnd() < liefdeKans(.45)){ S.volgEv = dateEvent(naam, .05); return `${naam} moet hard lachen. Aan het eind van de avond heb je ${pa.haar} nummer.`; } mod('moraal', -2); return 'Je grap valt helemaal stil. Ongemakkelijk. Je vrienden lachen je uit.'; }},
-    {l:'Een drankje aanbieden', f(){ sp.geld = Math.max(0, sp.geld - 10); if (rnd() < liefdeKans(.5)){ S.volgEv = dateEvent(naam); return `${naam} neemt het drankje aan en jullie raken aan de praat. Jullie wisselen nummers uit.`; } return `${naam} zegt "dankjewel" en loopt terug naar ${pa.haar} ${pa.vriendinnen}.`; }},
-    {l:'Opscheppen over je voetbal', f(){ if (rnd() < liefdeKans(bekend ? .5 : .15)){ S.volgEv = dateEvent(naam); return bekend ? `${naam} weet wie je bent en vindt het stoer. Je krijgt ${pa.haar} nummer.` : `Tegen alle verwachtingen in werkt het. ${naam} geeft je ${pa.haar} nummer.`; } mod('rep', -1); return `${naam} vindt je een opschepper en draait zich om.`; }},
-    {l:'Te verlegen, toch maar niet', f(){ return 'Je kijkt nog een paar keer ' + pa.haar + ' kant op, maar je durft niet. Volgende keer beter.'; }}]};
+    {l:'Een grap maken', f(){ if (rnd() < liefdeKans(.45)){ S.volgEv = dateEvent(naam, .05); return `${naam} moet hard lachen. Aan het eind van de avond heb je ${pa.zijn} nummer.`; } mod('moraal', -2); return 'Je grap valt helemaal stil. Ongemakkelijk. Je vrienden lachen je uit.'; }},
+    {l:'Een drankje aanbieden', f(){ sp.geld = Math.max(0, sp.geld - 10); if (rnd() < liefdeKans(.5)){ S.volgEv = dateEvent(naam); return `${naam} neemt het drankje aan en jullie raken aan de praat. Jullie wisselen nummers uit.`; } return `${naam} zegt "dankjewel" en loopt terug naar ${pa.zijn} ${pa.vriendinnen}.`; }},
+    {l:'Opscheppen over je voetbal', f(){ if (rnd() < liefdeKans(bekend ? .5 : .15)){ S.volgEv = dateEvent(naam); return bekend ? `${naam} weet wie je bent en vindt het stoer. Je krijgt ${pa.zijn} nummer.` : `Tegen alle verwachtingen in werkt het. ${naam} geeft je ${pa.zijn} nummer.`; } mod('rep', -1); return `${naam} vindt je een opschepper en draait zich om.`; }},
+    {l:'Alleen voor vannacht: mee naar huis nemen', f(){ return meeNaarHuis(naam); }}, // (one night stand: onenightstand.js, soms met een vervolg)
+    {l:'Te verlegen, toch maar niet', f(){ return 'Je kijkt nog een paar keer ' + pa.zijn + ' kant op, maar je durft niet. Volgende keer beter.'; }}]};
   S.fase = 'event';
   ergernis(2); if (rnd() < .6) uitgaanKrant('uit');
 }
@@ -69,7 +71,7 @@ export function relatieActie(id){
   if (id === 'weekend'){ if (sp.geld < 300) return; sp.geld -= 300; r.band = clamp(r.band + 15, 0, 100); mod('moraal', 6); mod('fit', -3); t = pick([`Een weekendje Ardennen met ${r.naam}: wandelen, open haard, geen telefoon.`, `Jij en ${r.naam} gaan een weekend naar Parijs. ${pa.Ze} wil per se op de foto bij de Eiffeltoren.`, `Een weekend aan zee met ${r.naam}. Jullie lachen de hele tijd.`]); }
   else if (id === 'cadeau'){ const p = cadeauPrijs(); if (sp.geld < p) return; sp.geld -= p; const goed = rnd() < .75; r.band = clamp(r.band + (goed ? 9 : 2), 0, 100); t = goed ? `Je geeft ${r.naam} een ${pick(partnerVrouw() ? ['ketting', 'mooie tas', 'fotoboek van jullie samen', 'bos rozen met een kaartje'] : ['horloge', 'mooie jas', 'fotoboek van jullie samen', 'kaartje voor een concert'])}. ${pa.Ze} vliegt je om de nek.` : `Je geeft ${r.naam} een strijkijzer. "Eh... dankjewel?" Volgende keer beter.`; }
   else if (id === 'koken'){ r.band = clamp(r.band + 5, 0, 100); focusBoost(2); t = `Jullie koken samen pasta. Het is een rommeltje in de keuken, maar het smaakt heerlijk.`; }
-  else if (id === 'familie'){ if (r.familie) return; r.familie = true; if (rnd() < .7){ r.band = clamp(r.band + 10, 0, 100); t = `Je ontmoet de ouders van ${r.naam}. ${pa.Haar} vader blijkt een groot fan van je club. Het klikt meteen.`; } else { r.band = clamp(r.band - 4, 0, 100); t = `Je ontmoet de ouders van ${r.naam}. ${pa.Haar} vader supportert voor jullie grootste rivaal. Ongemakkelijk etentje.`; } }
+  else if (id === 'familie'){ if (r.familie) return; r.familie = true; if (rnd() < .7){ r.band = clamp(r.band + 10, 0, 100); t = `Je ontmoet de ouders van ${r.naam}. ${pa.Zijn} vader blijkt een groot fan van je club. Het klikt meteen.`; } else { r.band = clamp(r.band - 4, 0, 100); t = `Je ontmoet de ouders van ${r.naam}. ${pa.Zijn} vader supportert voor jullie grootste rivaal. Ongemakkelijk etentje.`; } }
   else if (id === 'wedstrijd'){ r.band = clamp(r.band + 6, 0, 100); mod('moraal', 3); t = `${r.naam} komt kijken naar je wedstrijd en zit op de tribune met een sjaal van je club. Je speelt met een extra glimlach.`; w.liefSupport = true; }
   else if (id === 'date'){ return dateMetLief(); }
   if (!t) return; w.date = true; w.tekst.push(t);

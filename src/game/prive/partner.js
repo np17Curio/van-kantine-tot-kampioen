@@ -23,7 +23,7 @@ const band = (r, d) => { r.band = clamp(r.band + d, 0, 100); };
 const KENNIS = {
   steunend:r => `${r.naam} is heel steunend: na een slechte wedstrijd staat ${pa.ze} altijd voor je klaar.`,
   ambitieus:r => `${r.naam} is ambitieus en droomt hardop van een grote club voor jou.`,
-  heimwee:r => `${r.naam} is erg gehecht aan ${r.thuis}. Ver weg wonen zou ${pa.haar} zwaar vallen.`,
+  heimwee:r => `${r.naam} is erg gehecht aan ${r.thuis}. Ver weg wonen zou ${pa.hem} zwaar vallen.`,
   bekend:r => `${r.naam} is zelf een bekend persoon. Waar jullie ook komen, er zijn camera's.`,
 };
 

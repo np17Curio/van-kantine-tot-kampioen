@@ -28,7 +28,7 @@ export function samenwonen(){
   const sp = S.sp, r = sp.relatie, e = relatieEisen(); if (!r || e.samen !== '') return;
   r.samen = true; r.band = clamp(r.band + 10, 0, 100); mod('moraal', 8);
   let t;
-  if (e.eigen) t = `${r.naam} trekt bij je in. ${pa.Haar} spullen staan binnen een dag overal.`;
+  if (e.eigen) t = `${r.naam} trekt bij je in. ${pa.Zijn} spullen staan binnen een dag overal.`;
   else { sp.woning = 'huurhuis'; t = `Jij en ${r.naam} huren samen een huis (€120 per week). Eindelijk een eigen plek voor jullie twee.`; }
   S.week.tekst.push(t); S.car.hist.push(`${seizoenLabel()}: samenwonen met ${r.naam}`);
   roddel(`${sp.naam} en ${r.naam} gaan samenwonen`, 'Het stel is gespot bij een woonwinkel. "Ze zijn heel verliefd," zegt een verkoper.');

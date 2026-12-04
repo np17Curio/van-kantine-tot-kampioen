@@ -101,15 +101,15 @@ export function maakEvent(){
   if (sp.relatie && sp.leeftijd >= 18 && rnd() < .35){
     const r = sp.relatie;
     const rel = [
-      {soort:'prive', tekst:`${lief} wil dat je zaterdagavond meegaat naar de bruiloft van ${pa.haar} zus. Zondag moet je spelen.`, opts:[
+      {soort:'prive', tekst:`${lief} wil dat je zaterdagavond meegaat naar de bruiloft van ${pa.zijn} zus. Zondag moet je spelen.`, opts:[
         {l:'Meegaan, op tijd naar huis', f(){ r.band = clamp(r.band + 10, 0, 100); mod('fit', -5); return `${lief} is blij dat je er was. Om 23 uur lig je in bed.`; }},
         {l:'Dansen tot 3 uur', f(){ r.band = clamp(r.band + 15, 0, 100); mod('moraal', 10); mod('fit', -15); return 'Je bent de ster van de dansvloer. Je benen zijn morgen wel van lood.'; }},
         {l:'Afzeggen voor de wedstrijd', f(){ r.band = clamp(r.band - 15, 0, 100); mod('vert', 3); return `${lief} begrijpt het, maar is wel teleurgesteld.`; }}]},
       {soort:'prive', tekst:`${lief} staat bij je wedstrijd langs de lijn met een zelfgemaakt bord met jouw naam.`, opts:[
-        {l:'Naar ' + pa.haar + ' zwaaien', f(){ mod('moraal', 8); sp.vorm = clamp(sp.vorm + .5, -3, 3); r.band = clamp(r.band + 5, 0, 100); return 'Je voelt je onoverwinnelijk.'; }},
+        {l:'Naar ' + pa.hem + ' zwaaien', f(){ mod('moraal', 8); sp.vorm = clamp(sp.vorm + .5, -3, 3); r.band = clamp(r.band + 5, 0, 100); return 'Je voelt je onoverwinnelijk.'; }},
         {l:'Gefocust blijven', f(){ mod('vert', 2); return 'Je knikt even en focust op de warming-up.'; }}]},
       {soort:'prive', tekst:`Jullie krijgen ruzie. ${lief} vindt dat je alleen nog maar met voetbal bezig bent.`, opts:[
-        {l:'Een weekend vrij voor ' + pa.haar + '', f(){ r.band = clamp(r.band + 15, 0, 100); mod('fit', 10); mod('vert', -3); return 'Jullie gaan een weekend naar de kust. De ruzie is vergeten.'; }},
+        {l:'Een weekend vrij voor ' + pa.hem + '', f(){ r.band = clamp(r.band + 15, 0, 100); mod('fit', 10); mod('vert', -3); return 'Jullie gaan een weekend naar de kust. De ruzie is vergeten.'; }},
         {l:'"Voetbal gaat voor"', f(){ r.band -= 30; if (r.band <= 0) return eindRelatie(`${lief} maakt het uit.`); mod('moraal', -5); mod('focus', -8); return 'Het blijft een tijdje ijzig stil thuis. Je kunt je slecht concentreren.'; }},
         {l:'Bloemen en sorry zeggen', f(){ r.band = clamp(r.band + 8, 0, 100); sp.geld = Math.max(0, sp.geld - 40); return 'Rozen werken altijd. Bijna altijd.'; }}]}
     ];
@@ -146,11 +146,11 @@ export function maakEvent(){
       {l:'"Het is mijn geld"', f(){ r.band = clamp(r.band - 15, 0, 100); mod('moraal', -4); return 'Dat was niet slim. Het blijft dagen ijzig stil in huis.'; }}]});
     // Je partner gaat vreemd: alleen als het al slecht gaat
     if (r.band < 45 && r.weken > 8) rel.push({soort:'prive', tekst:`Je ziet een berichtje op de telefoon van ${lief}. Van een andere ${pa.vriend === 'vriend' ? 'vrouw' : 'man'}, met een hartje erbij.`, opts:[
-      {l:'' + pa.Haar + ' ermee confronteren', f(){
+      {l:'' + pa.Hem + ' ermee confronteren', f(){
         if (rnd() < .6){ mod('moraal', -12); mod('focus', -12);
           roddel(`${lief} gaat vreemd achter de rug van ${sp.naam}`, 'Een roddelblad heeft foto\'s. Het stel zou in een crisis zitten.');
           S.volgEv = {soort:'prive', tekst:`${lief} geeft het toe. ${pa.Ze} huilt en zegt dat het een vergissing was. Wat doe je?`, opts:[
-            {l:'' + pa.Haar + ' nog één kans geven', f(){ r.band = 30; mod('moraal', -5); return 'Je vergeeft het ' + pa.haar + '. Het vertrouwen moet langzaam terugkomen.'; }},
+            {l:'' + pa.Hem + ' nog één kans geven', f(){ r.band = 30; mod('moraal', -5); return 'Je vergeeft het ' + pa.hem + '. Het vertrouwen moet langzaam terugkomen.'; }},
             {l:r.getrouwd ? 'Scheiden' : 'Het uitmaken', f(){ return eindRelatie(`Je pakt je spullen. Met ${lief} ben je klaar.`); }}]};
           return `${lief} wordt eerst boos, maar dan wordt het stil.`; }
         r.band = clamp(r.band - 6, 0, 100); return 'Het blijkt een collega met een rare humor te zijn. Je voelt je een beetje dom.'; }},
