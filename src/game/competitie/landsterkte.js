@@ -5,6 +5,7 @@ import { SPEEL_LANDEN, thuisLand, EUROPA_LANDEN } from '../../data/landen.js';
 import { leagueInfo } from '../speler/niveau.js';
 import { hervormStand } from '../transfers/buitenland.js';
 import { BEKERS, bekerRondeNaam } from './beker.js';
+import { clubVerloopSeizoen } from './clubverloop.js';
 
 /* ===================== De sterkte van een land verandert ===================== */
 // In je eigen land groeien en krimpen de clubs met hun spelers (markt.js). De andere landen ontwikkelen zich hier, één keer per seizoen:
@@ -38,6 +39,8 @@ export function ontwikkelLanden(){
       x[1] = clamp(Math.round(x[1] + T[land] * .5 + randInt(-2, 2) + rem + (bonus[`${land}|${i}`] || 0)), 30, 95); });
     L[land] = {...(L[land] || {}), clubs:lijst};
   }
+  // grote gebeurtenissen bij clubs: een rijke eigenaar, geldproblemen, een gouden generatie (clubverloop.js; via de krant en je telefoon)
+  try { clubVerloopSeizoen(); } catch (e){ console.error('clubverloop', e); }
   const na = landenRanking(true);
   S.landRank = {vorig:voor, nu:na};
   // de krant: wie passeert wie (je eigen land altijd)

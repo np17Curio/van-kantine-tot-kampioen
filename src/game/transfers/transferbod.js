@@ -1,3 +1,4 @@
+import { isRijk } from '../competitie/clubverloop.js';
 import { S, bodSom, club, kanBetalen, mod, ovr, salarisVoor, seizoenLabel, waarde } from '../../core/state.js';
 import { krantMelding } from '../media/roddel.js';
 import { clamp, geldTxt, pick, randInt, rnd } from '../../core/utils.js';
@@ -30,7 +31,8 @@ export function maakBodEvent(){
   if (nieuwBijClub() && !betaalt) return null; // (je eerste jaar bij de club: alleen als een club je afkoopclausule betaalt)
   S.ss.bods = (S.ss.bods || 0) + 1;
   const top = ag.alleenTop && kar === 'hebberig' ? kand.filter(i => CLUBS[i].t < eigen.t) : kand; // ("alleen voor een echte topclub")
-  const id = pick(top.length ? top : kand), c = CLUBS[id], oud = eigen.n, lvl = statusNiveau();
+  const id = pick((l => l.concat(l.filter(i => isRijk(i))))(top.length ? top : kand)), // (een club met een rijke eigenaar biedt vaker: competitie/clubverloop.js)
+    c = CLUBS[id], oud = eigen.n, lvl = statusNiveau();
   const w = Math.max(waarde(sp), 50000);
   const som = betaalt ? cl.bedrag : bodSom(sp, c); // (rond je marktwaarde: state.js bodSom)
   if (som == null){ S.ss.bods--; return null; } // (een club die je niet kan betalen, biedt niet)

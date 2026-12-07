@@ -17,6 +17,7 @@ import { baardWeek } from './prive/schoenen.js';
 import { agentAanbod, agentKarakterWeek, mijnAgent } from './transfers/zaakwaarnemer.js';
 import { telefoonWeek } from './telefoon-bronnen.js';
 import { erfgenaamWeek } from './nacarriere/erfgenaam.js';
+import { matenWeek } from './team/maten.js';
 import { isProf, maakSponsorEvent } from './prive/sponsors.js';
 import { woning, woningMoraal } from './prive/wonen-auto.js';
 import { kalmData, kalmWeek, kroegEvent, kroegKans } from './speler/kalmte.js';
@@ -75,7 +76,7 @@ export function nieuweWeek(eerste){
   if (!eerste) agentAanbod(); // goed genoeg geworden voor een betere zaakwaarnemer?
   kalmWeek(eerste);
   if (!sp.clubloos) tuchtWeek(eerste);
-  relatieWeek(eerste); partnerWeek(eerste); onsWeek(eerste); erfgenaamWeek(eerste); // (one night stand: een stalker, een zwangerschap of chantage)
+  relatieWeek(eerste); partnerWeek(eerste); onsWeek(eerste); erfgenaamWeek(eerste); try { matenWeek(eerste); } catch (e){ console.error('maten', e); } // (one night stand: een stalker, een zwangerschap of chantage)
   raceWeek(eerste); // je rivaal: de race en zijn blessure
   buitenlandWeek(eerste); // in het buitenland: taal en heimwee
   if (!eerste) gbMoment(); // Gouden Bal: wat veranderde er sinds vorige week

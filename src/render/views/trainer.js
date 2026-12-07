@@ -1,3 +1,5 @@
+import { vMatenTrainer } from './maten.js';
+import { matenTrainer } from '../../game/team/maten.js';
 import { S, seizoenLabel, tmp } from '../../core/state.js';
 import { act, keuzeKnop, knop, tabBalk } from '../../core/ui.js';
 import { esc, geldTxt } from '../../core/utils.js';
@@ -192,6 +194,7 @@ export function vTrainer(){
   const inhoud = {wedstrijd:vWedstrijdTab, opstelling:vOpstellingTab, transfers:vTransferTab, talenten:vTalentenTab, training:vTrainingTab, staf:vStafTab, bestuur:vBestuurTab, kast:vPrijzenkast, prive:vPriveTab}[tab]();
   return `<div class="verhaal"><span class="label">Trainer van ${esc(naam)} · ${trainerNiveau().n.toLowerCase()} · week ${S.ronde + 1} van ${AANTAL_RONDES}${S.ronde ? ` · ${pl}e` : ''}</span></div>
     ${T0.bestuur < 35 ? '<p class="melding" style="color:var(--fout);border-color:var(--fout)">Het bestuur wordt ongeduldig. Nog een paar nederlagen en je wordt ontslagen.</p>' : ''}
+    ${(() => { try { matenTrainer(); return vMatenTrainer(); } catch (e){ return ''; } })()}
     ${tabBalk(tabs, tab, k => { tmp.trTab = k; tmp.trMelding = null; })}<div class="trinhoud">${inhoud}</div>${tab === 'wedstrijd' ? vKrant((S.krantWacht || []).slice(0, 4)) : ''}
     <div class="rij">${knop('Stoppen als trainer', () => { tmp.stopTrainerVraag = true; }, 'klein', 'data-blijf')}${tmp.stopTrainerVraag ? `<span class="muted">Zeker weten?</span>${knop('Ja, stoppen', () => { tmp.stopTrainerVraag = false; stopTrainer(); }, 'klein')}${knop('Nee', () => { tmp.stopTrainerVraag = false; }, 'klein', 'data-blijf')}` : ''}</div>`;
 }

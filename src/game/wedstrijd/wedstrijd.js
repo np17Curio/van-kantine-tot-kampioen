@@ -1,3 +1,4 @@
+import { matenVerslag } from '../team/maten.js';
 import { ouderOpTribune } from '../nacarriere/erfgenaam.js';
 import { PLEK_BIJDRAGE, mijnPlek, plekGesprekAuto } from '../../data/plekken.js';
 import { huurAftrap, huurClausule, huurGoal, huurNaWedstrijd } from './huurduel.js';
@@ -34,6 +35,7 @@ import { agentCheck } from '../transfers/zaakwaarnemer.js';
 import { fansNaWedstrijd, fansVoorAftrap, isDerby, maakPers, modFans, persInstel, persWaardig } from './fans-pers.js';
 import { focusNaWedstrijd } from './focus.js';
 import { FLOW, MOMENTS, SLECHTE_FOCUS, bouwMoment, focusBoost, kans, kiesMomentType, pOpts } from './momenten.js';
+import { kiesDilemma, planDilemma } from './dilemmas.js';
 import { gebruik, staminaNaWedstrijd, staminaStart, wisselCheck } from './stamina.js';
 import { eindeNacompetitie, nacompetitie } from '../competitie/nacompetitie.js';
 import { ontvangst, reunieAftrap, reunieMet, reunieMomenten, reunieMomentTekst, reunieNaWedstrijd } from './reunie.js';
@@ -104,6 +106,7 @@ export function planWedstrijd(M, T, O, vast){
   // zodat een zwakke ploeg niet alles wint omdat jij goed bent.
   const r4 = Math.pow(T / O, 4);
   const wg = weerEffect().goals; // (sneeuw: minder goals, regen: iets meer)
+  if (!M.matenLog){ M.matenLog = true; try { const t = matenVerslag(); if (t) M.log.push({m:"0'", t, k:'info'}); } catch (e){} } // (een wedstrijd tegen een oude maat: team/maten.js)
   if (!M.tribuneLog){ M.tribuneLog = true; try { const t = ouderOpTribune(); if (t) M.log.push({m:"0'", t, k:'info'}); } catch (e){} } // (nieuw spel+: je ouder op de tribune)
   { const w = wedstrijdWeer(), wt = weerEffectTekst(w); if (w && !M.weerLog){ M.weerLog = true; M.log.push({m:"0'", t:`${wt || 'Prima voetbalweer.'} (${WEER[w.soort].i} ${w.temp}°C)`, k:'info'}); } } // (het weer in het verslag)
   const eigen = 1.3 * r4, muUs = Math.max(eigen * BG.minimum, eigen * BG.wij - BIJDRAGE_TEL * verwachteBijdrage(M.rol));
@@ -167,6 +170,7 @@ export function planWedstrijd(M, T, O, vast){
   if (M.rivaal && !(rivK && sp.pos === 'KEEPER')){ const R = rivaal(), lijst = rivK ? ['eenOpEen'] : RIVAAL_MOMENTEN[sp.pos] || RIVAAL_MOMENTEN.MID, n = 2 + (R && R.uitgedaagd ? 1 : 0);
     for (let i = 0; i < n; i++) M.ev.push({type:'moment', min:randInt(start + 1, 88), m:pick(lijst), rivaal:true});
     if (rnd() < .5) M.ev.push({type:'moment', min:randInt(start + 1, 88), m:'provocatie', rivaal:true, provo:true}); }
+  planDilemma(M, start); // (af en toe een dilemma: game/wedstrijd/dilemmas.js)
   sorteerEv(M);
 }
 // Volgorde binnen dezelfde minuut: warmlopen, invallen, de rest, en rust/blessuretijd als laatste
@@ -422,7 +426,8 @@ export function verderSpelen(){
       animPush(M, {soort:'wissel', type:'wissel', bord:w.nr && w.ik ? `#${w.nr} eruit · #${w.ik} erin` : 'Wissel!', uit:w.nr ?? null, in:w.ik ?? null, onder:`${e.min}' · Wissel: jij komt erin${w.naam ? ` voor ${w.naam}` : ''}`}); }
     else if (e.type === 'moment'){
       if (M.rood || M.gewisseld !== undefined) continue;
-      const type = (!e.varPen && !e.rivaal && !e.zeker && S.sp.pos !== 'KEEPER' && e.min >= 84 && M.us <= M.them && rnd() < .6) ? 'laatsteMinuut' : e.m;
+      if (e.dilemma){ const d = kiesDilemma(M); if (!d) continue; e.m = d; M.log.push({m:e.min + "'", t:`⚖️ Dilemma: ${MOMENTS[d].dilemma.titel}`, k:'dilemma'}); } // (welk dilemma hangt af van de stand nu)
+      const type = (!e.dilemma && !e.varPen && !e.rivaal && !e.zeker && S.sp.pos !== 'KEEPER' && e.min >= 84 && M.us <= M.them && rnd() < .6) ? 'laatsteMinuut' : e.m;
       M.pending = bouwMoment(type); if (e.zeker) M.pending.zeker = true; if (e.kans) M.pending.kans = true;
       if (e.vriendSchiet) M.pending.tekst = `Daar komt je beste ${vr.vriend} ${vriendNaam()}! ${vr.Hij} is alleen door en kijkt je recht aan. Jullie hebben dit duizend keer gedaan op het pleintje. Nu is het echt.`;
       if (e.rivaal && type !== 'laatsteMinuut') M.pending.rivaal = true;
@@ -474,7 +479,7 @@ export function kies(i){
     // revanche: jij antwoordt op de goal van je rivaal of je vriend
     if ((M.rivGoals || M.vriendGoalsTegen) && !M.revancheGezien){ M.revancheGezien = true; const wie = M.rivGoals ? rivaalNaam() : vriendNaam(); M.log.push({m, t:`Revanche! Je antwoordt op de goal van ${wie}.`, k:'info'}); if (M.rivGoals) krantMelding(`${S.sp.naam} antwoordt op goal van rivaal ${wie}`, 'Eerst scoorde ' + ik.zijn + ' rivaal, maar het laatste woord was aan hem.'); } }
   if (out.assist){ M.us++; M.assists++; M.log.push({m, t:`GOAL! Assist van ${S.sp.naam}. ${stand2()}`, k:'goal'}); doelOns(M, out.gekkeGoal ? null : out.scorer || (P ? gewogen(P, 'g') : null), 'JIJ'); if (out.gekkeGoal && telt(M) && !M.beker){ const kg = S.ss.kg = S.ss.kg || {}; kg[S.sp.club] = (kg[S.sp.club] || 0) + 1; } }
-  if (out.teamGoal){ M.us++; const sx = P ? gewogen(P, 'g') : null; M.log.push({m, t:`GOAL!${sx ? ` ${sx.n} scoort.` : ''} ${stand2()}`, k:'goal'}); doelOns(M, sx, null); }
+  if (out.teamGoal){ M.us++; const sx = out.teamScorer || (P ? gewogen(P, 'g') : null); M.log.push({m, t:`GOAL!${sx ? ` ${sx.n} scoort.` : ''} ${stand2()}`, k:'goal'}); doelOns(M, sx, null); }
   if (out.tegen){ M.them++; const sx = T ? gewogen(T, 'g') : null; M.log.push({m, t:`Tegengoal${sx ? ` van ${sx.n}` : ''}. ${stand2()}`, k:'tegen'}); doelHun(M, sx, null); }
   if ((out.rood && !M.rood) || (out.geel && M.geel && !M.rood)) onrust(6, 'Rode kaart');
   if (out.rood && !M.rood){ M.rood = true; M.roodSoort = 'direct'; M.cijfer -= 1; M.log.push({m, t:'Rode kaart. Je moet van het veld.', k:'kaart'}); }

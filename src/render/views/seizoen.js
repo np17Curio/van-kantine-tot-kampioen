@@ -53,6 +53,7 @@ export function vSeizoenEinde(){
     ${E.topscorer ? `<p class="muted">Topscorer van de ${E.divisie}: ${esc(E.topscorer)}.</p>` : ''}
     ${vSpelerVanHetSeizoen(E)}</div>
     ${vDoelenEinde(E)}
+    ${(E.clubVerloop || []).map(t => `<p class="melding">🏟️ ${esc(t)}</p>`).join('')}
     ${E.hof ? `<p class="melding">🏛️ ${esc(E.hof)}</p>` : ''}
     ${E.gb && E.gb.onderdelen ? `<details class="paneel"><summary class="label" style="cursor:pointer">Gouden Bal: zo kwamen jouw punten tot stand</summary>${vGbOpbouw(E.gb.onderdelen, 'Jouw punten')}</details>` : ''}
     ${E.gb && (E.gb.plek <= 10 || E.t <= 2) ? `<div class="paneel"><span class="label">Gouden Bal ${seizoenLabel()} · beste speler van de wereld</span>${E.gb.plek === 1 && E.gb.telt ? (E.gala ? vGala() : `<div class="kampioen"><h2>🏆 Jij wint de Gouden Bal!</h2><p>Je bent de beste speler van de wereld.</p></div>`) : ''}

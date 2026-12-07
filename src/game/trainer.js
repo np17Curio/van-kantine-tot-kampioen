@@ -1,3 +1,4 @@
+import { matenSeizoen } from './team/maten.js';
 import { S, seizoenLabel } from '../core/state.js';
 import { legAanvoerdersVast } from './trainer/aanvoerder.js';
 import { clamp, pick, randInt, rnd, shuffle } from '../core/utils.js';
@@ -512,6 +513,7 @@ function trainerVolgende(){
   trainerPriveWeek(); // je privéleven (kan een gebeurtenis openen; daarna terug naar de trainer)
 }
 export function trainerSeizoenEinde(){
+  try { matenSeizoen(); } catch (e){} // (je oude maten worden ook in je trainersjaren ouder: team/maten.js)
   const T0 = S.trainer, c = CLUBS[T0.club], t = c.t, plek = (T0.o23 ? o23Stand() : stand(t)).indexOf(T0.club) + 1, prijzen = [];
   zorgVoorTrainer();
   if (T0.o23) return o23SeizoenEinde(T0, c, t, plek);

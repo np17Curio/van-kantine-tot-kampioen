@@ -16,6 +16,8 @@ import { social, volgersTxt } from '../../game/prive/social.js';
 import { fmt1 } from '../../game/speler/o23.js';
 import { vPers } from '../../game/wedstrijd/fans-pers.js';
 import { focusStaat, kans, pOpts, risico } from '../../game/wedstrijd/momenten.js';
+import { dilemmaTerugblik, dilemmaVan } from '../../game/wedstrijd/dilemmas.js';
+import '../../styles/dilemma.css';
 import { WAARSCHUW, actieKosten, isRoutinier, stamina } from '../../game/wedstrijd/stamina.js';
 import { vReunieEinde } from '../../game/wedstrijd/reunie.js';
 import { aftrap, dansKies, metVriendNa, kies, mijnNaam, simuleer, stand2, VAR_KEUZES, varKeuze, varTekst } from '../../game/wedstrijd/wedstrijd.js';
@@ -183,10 +185,10 @@ export function vMatch(){
     const fav = S.sp.dans, nxt = volgendeDans(), nog = nxt ? nxt.vanaf - goalsNu() : 0;
     keuzeHtml = `<p class="moment nieuw dansmoment" ${wacht}><b>${M.dansKeuze.m}</b> · ⚽ GOAL! Hoe vier je hem?</p><div class="keuzes nieuw" ${wacht}>${dansLijst().map(d => `<button class="keuze" data-i="${act(() => dansKies(d.id))}"><span class="t">${d.i} ${esc(d.n)}${d.id === fav ? ' <span class="muted" title="Je laatst gekozen dans">★</span>' : ''}</span><span class="s">${esc(d.s)}</span></button>`).join('')}${nxt ? `<button class="keuze" disabled><span class="t">🔒 ${esc(nxt.n)}</span><span class="s">Nog ${nog} ${nog === 1 ? 'goal' : 'goals'} in je carrière</span></button>` : ''}</div>`;
   } else if (M.pending){
-    const f = Math.round(S.sp.focus ?? 65), fs = focusStaat(f);
-    keuzeHtml = `<p class="moment nieuw" ${wacht}><b>${M.min}'</b> · ${esc(M.pending.tekst)}</p><p class="opst nieuw" ${wacht}><span class="label">Focus ${f}</span>${fs ? `<span class="risico ${fs.cls}">${fs.k}</span><span class="muted klein-tekst">${fs.t}</span>` : '<span class="muted klein-tekst">Lukt een actie, dan groeit je focus. Mislukt ze, dan zakt hij.</span>'}</p>${(M.oppS ?? 0) >= 85 && !M.o23 ? `<p class="muted klein-tekst nieuw" ${wacht}>Tegen een topclub is scoren extra lastig: hun keeper is van wereldklasse.</p>` : ''}<div class="keuzes nieuw" ${wacht}>${pOpts(M.pending).map((o, i) => {
+    const f = Math.round(S.sp.focus ?? 65), fs = focusStaat(f), dil = dilemmaVan(M.pending.type); // (een dilemma: game/wedstrijd/dilemmas.js)
+    keuzeHtml = `${dil ? `<div class="dilemma-kop nieuw" ${wacht}><span class="dilemma-label">⚖️ Dilemma</span><b>${esc(dil.titel)}</b><span class="dilemma-uitleg">${esc(dil.uitleg)}</span></div>` : ''}<p class="moment nieuw${dil ? ' dilemma-moment' : ''}" ${wacht}><b>${M.min}'</b> · ${esc(M.pending.tekst)}</p><p class="opst nieuw" ${wacht}><span class="label">Focus ${f}</span>${fs ? `<span class="risico ${fs.cls}">${fs.k}</span><span class="muted klein-tekst">${fs.t}</span>` : '<span class="muted klein-tekst">Lukt een actie, dan groeit je focus. Mislukt ze, dan zakt hij.</span>'}</p>${(M.oppS ?? 0) >= 85 && !M.o23 ? `<p class="muted klein-tekst nieuw" ${wacht}>Tegen een topclub is scoren extra lastig: hun keeper is van wereldklasse.</p>` : ''}<div class="keuzes nieuw${dil ? ' dilemma-keuzes' : ''}" ${wacht}>${pOpts(M.pending).map((o, i) => {
       const [r, cls] = risico(kans(o)), kost = actieKosten(o);
-      return `<button class="keuze" data-i="${act(() => kies(i))}"><span class="t">${o.toon ? TOON[o.toon].i + ' ' : ''}${esc(o.l)}</span><span class="s">${attr(o.st)} ${statWaarde(o.st)}${(() => { const d = lichaamKans(o, M.pending.type); return Math.abs(d) >= .015 ? ` <span class="${d > 0 ? 'goedtxt' : 'fouttxt'}" title="Door je lengte en bouw">${d > 0 ? '+' : '−'}${Math.abs(Math.round(d * 100))}% lichaam</span>` : ''; })()} <span class="risico ${cls}">${r}</span><span class="stamkost${kost >= 6 ? ' zwaar' : ''}" title="Kost ${kost} stamina">−${kost} ⚡</span>${o.kaart ? `<span class="kaartrisico ${o.kaart}">${o.kaart === 'rood' ? 'kans op rood' : 'kans op geel'}</span>` : ''}</span></button>`;
+      return `<button class="keuze" data-i="${act(() => kies(i))}"><span class="t">${o.toon ? TOON[o.toon].i + ' ' : ''}${esc(o.l)}</span><span class="s">${attr(o.st)} ${statWaarde(o.st)}${(() => { const d = lichaamKans(o, M.pending.type); return Math.abs(d) >= .015 ? ` <span class="${d > 0 ? 'goedtxt' : 'fouttxt'}" title="Door je lengte en bouw">${d > 0 ? '+' : '−'}${Math.abs(Math.round(d * 100))}% lichaam</span>` : ''; })()} <span class="risico ${cls}">${r}</span><span class="stamkost${kost >= 6 ? ' zwaar' : ''}" title="Kost ${kost} stamina">−${kost} ⚡</span>${o.kaart ? `<span class="kaartrisico ${o.kaart}">${o.kaart === 'rood' ? 'kans op rood' : 'kans op geel'}</span>` : ''}</span>${o.gevolg ? `<span class="dgevolg">↳ ${esc(o.gevolg)}</span>` : ''}</button>`;
     }).join('')}</div>`;
   }
   // Jouw actie staat op het veld zelf; zonder veld staat hij boven het verslag
@@ -232,6 +234,7 @@ export function vMatchEnd(){
     if (M.talent) html += `<p class="muted">${esc(M.talent)}</p>`;
     if (M.reeksTekst) html += `<p class="melding">${esc(M.reeksTekst)}</p>`;
     if (M.rivaalTekst) html += `<p class="melding">${esc(M.rivaalTekst)}</p>`;
+    { const dt = dilemmaTerugblik(M); if (dt) html += `<p class="melding dilemma-na">⚖️ ${esc(dt)}</p>`; } // (wat je koos bij het dilemma)
     html += vH2H(); // (jij tegen je rivaal en je jeugdvriend: render/views/h2h.js)
     if (varTekst(M)) html += `<p class="melding var">${esc(varTekst(M))}</p>`;
     if (M.blessureNieuw) html += M.blesSoort ? `<p style="color:var(--fout)"><b>${esc(M.blesSoort.n)}.</b> Je ligt ${M.blessureNieuw} ${M.blessureNieuw === 1 ? 'week' : 'weken'} uit.${M.blessureNieuw >= 20 ? ' Je seizoen is waarschijnlijk voorbij.' : ''}${M.blesSoort.gevolg ? ` Je houdt er blijvend iets aan over: ${esc(M.blesSoort.gevolg)}.` : ''}</p>` : `<p style="color:var(--fout)">Je hebt je geblesseerd en ligt ${M.blessureNieuw} ${M.blessureNieuw === 1 ? 'week' : 'weken'} uit. Te weinig rust genomen?</p>`;

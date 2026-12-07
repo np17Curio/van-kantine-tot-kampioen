@@ -1,0 +1,17 @@
+/* ===================== Je maten (render/views/maten.js) ===================== */
+.mt-kaarten{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:8px}
+.mt-kaart{display:grid;gap:6px;align-content:start;background:var(--diep);border:1px solid var(--lijn);border-left:4px solid var(--lijn);border-radius:10px;padding:10px 12px}
+.mt-kaart.mt-samen{border-left-color:var(--goed)}
+.mt-kaart.mt-gestopt{border-left-color:var(--mist);opacity:.92}
+.mt-kop{display:flex;gap:10px;align-items:center}
+.mt-foto{flex:0 0 auto;width:54px;height:58px;display:grid;place-items:end center;background:var(--paneel);border:1px solid var(--lijn);border-radius:8px;overflow:hidden}
+.mt-foto img{width:100%;height:auto;image-rendering:pixelated;display:block}
+.mt-leeg{font-size:1.5rem;align-self:center}
+.mt-wie{display:grid;gap:1px;min-width:0}
+.mt-wie b{color:var(--krijt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt-nu{font-size:.82rem;color:var(--lamp)}
+.mt-tags{gap:4px;flex-wrap:wrap}
+.mt-tijd{list-style:none;margin:0;padding:0 0 0 10px;border-left:2px dashed var(--lijn);display:grid;gap:3px;font-size:.78rem;color:var(--mist)}
+.mt-tijd li{position:relative}
+.mt-tijd li::before{content:'';position:absolute;left:-14px;top:.45em;width:6px;height:6px;background:var(--lamp)}
+.mt-jaar{font-family:var(--f-mono);color:var(--krijt);margin-right:6px}

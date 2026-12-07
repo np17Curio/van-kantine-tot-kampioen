@@ -1,0 +1,12 @@
+/* ===================== Clubhistorie (render/views/clubhistorie.js) ===================== */
+.clubhist .sectiekop .tag{margin-left:6px;vertical-align:middle}
+.ch-lijst{list-style:none;margin:6px 0 12px;padding:0;display:grid;gap:6px;border-left:2px solid var(--lijn);padding-left:10px}
+.ch-regel{display:grid;grid-template-columns:44px 22px minmax(0,1fr);gap:6px;align-items:start;position:relative}
+.ch-regel::before{content:'';position:absolute;left:-15px;top:6px;width:8px;height:8px;background:var(--lijn);border-radius:1px}
+.ch-overname::before,.ch-sprookje::before{background:var(--goed)}
+.ch-faillissement::before{background:var(--fout)}
+.ch-doorstart::before{background:var(--lamp)}
+.ch-jaar{font-family:var(--f-mono);font-size:.72rem;color:var(--mist);padding-top:2px}
+.ch-icoon{font-size:1rem;line-height:1.2}
+.ch-tekst{display:grid;gap:2px;min-width:0}
+.ch-wereld .ch-tekst b{font-weight:500}
