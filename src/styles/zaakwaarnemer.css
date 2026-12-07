@@ -1,0 +1,4 @@
+/* ===================== Zaakwaarnemer: karakter (render/views/agent.js) ===================== */
+.agentkar{white-space:nowrap;font-weight:600}
+.agentkar-zin{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;margin:2px 0}
+.agentkar-zin .agentkar{flex:0 0 auto}

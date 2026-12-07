@@ -1,0 +1,32 @@
+/* ===================== Hall of fame (render/views/halloffame.js) ===================== */
+.hof{display:grid;gap:10px}
+.hof-kop{display:grid;gap:2px}
+.hof-kop h3{margin:0;font-family:var(--f-display);font-size:1.5rem;letter-spacing:.02em}
+.hof-clubs{gap:6px;flex-wrap:wrap}
+.hof-lijst{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.hof-rij{display:grid;grid-template-columns:28px 44px minmax(0,1.6fr) minmax(0,1.6fr) 92px;gap:10px;align-items:center;
+  padding:6px 10px;border:1px solid var(--lijn);border-radius:8px;background:var(--diep)}
+.hof-nr{font-family:var(--f-display);font-size:1.2rem;text-align:center;color:var(--mist)}
+.hof-rij.goud .hof-nr{color:#ffd23a}.hof-rij.zilver .hof-nr{color:#d8dbe6}.hof-rij.brons .hof-nr{color:#d08a4a}
+.hof-rij.goud{border-color:rgba(255,210,58,.55);box-shadow:inset 0 0 0 1px rgba(255,210,58,.12)}
+.hof-foto{width:44px;height:44px;display:grid;place-items:end center;overflow:hidden;border-radius:6px;background:linear-gradient(180deg,var(--paneel),var(--gras2))}
+.hof-foto img{width:44px;height:auto;image-rendering:pixelated;display:block}
+.hof-leeg{font-size:1.2rem;align-self:center}
+.hof-wie{display:grid;min-width:0}
+.hof-wie b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hof-sub{font-family:var(--f-mono);font-size:.7rem}
+.hof-ster{color:#ffd23a}
+.hof-cijfers{display:flex;gap:10px;flex-wrap:wrap;font-family:var(--f-mono);font-size:.74rem;color:var(--mist);font-variant-numeric:tabular-nums}
+.hof-score{display:grid;gap:3px;justify-items:end}
+.hof-score b{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--krijt)}
+.hof-balk{width:100%;height:6px;background:var(--paneel);border-radius:2px;overflow:hidden}
+.hof-balk i{display:block;height:100%;background:var(--lamp)}
+.hof-rij.jij{border-color:var(--lamp);background:linear-gradient(90deg,var(--lamp-zacht),var(--diep) 70%)}
+.hof-rij.jij .hof-balk i{background:var(--goed)}
+.hof-buiten{opacity:.85;border-top:1px dashed var(--lijn);padding-top:6px}
+.hof-volg{margin:0;font-weight:600;color:var(--lamp)}
+.hof-volg.top{color:#ffd23a}
+@media (max-width:640px){
+  .hof-rij{grid-template-columns:24px 40px minmax(0,1fr) 64px}
+  .hof-cijfers{grid-column:3 / -1;grid-row:2}
+}

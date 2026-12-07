@@ -9,6 +9,7 @@ import { vormBonus } from '../competitie/vorm.js';
 import { pers } from '../speler/persoonlijkheid.js';
 import { taalStraf } from '../prive/buitenland-leven.js';
 import { team } from '../../core/geslacht.js';
+import { groepjesWeek } from './groepjes.js';
 
 /* ===================== Kleedkamer: je band met teamgenoten ===================== */
 // Per club een eigen kleedkamer. Bij een nieuwe club begin je opnieuw
@@ -45,4 +46,5 @@ export function maatActie(naam, id){
   if (!t) return; w.maat = naam; w.tekst.push(t);
 }
 // Elke week: banden zakken langzaam terug richting neutraal
-export function kleedWeek(eerste){ if (eerste) return; const k = kleedkamer(); for (const n in k.rel) k.rel[n] += (50 - k.rel[n]) * .03; }
+export function kleedWeek(eerste){ if (eerste) return; const k = kleedkamer(); for (const n in k.rel) k.rel[n] += (50 - k.rel[n]) * .03;
+  try { groepjesWeek(eerste); } catch (e){ console.warn('groepjes', e); } } // (groepjes, de concurrent en ruzie in de kleedkamer: team/groepjes.js)

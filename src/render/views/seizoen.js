@@ -17,6 +17,7 @@ import { startTrainer } from '../../game/trainer.js';
 import { openVenster } from '../../game/transfers/transfers.js';
 import { vTrainerSamenvatting } from './trainer.js';
 import { vNaSamenvatting } from './nacarriere.js';
+import { vErfgenaamKeuze } from './erfgenaam.js';
 import { startAnalist } from '../../game/nacarriere/analist.js';
 import { goedkoopste, kanEigenaar, startEigenaar } from '../../game/nacarriere/eigenaar.js';
 import { vGbOpbouw } from './week.js';
@@ -52,6 +53,7 @@ export function vSeizoenEinde(){
     ${E.topscorer ? `<p class="muted">Topscorer van de ${E.divisie}: ${esc(E.topscorer)}.</p>` : ''}
     ${vSpelerVanHetSeizoen(E)}</div>
     ${vDoelenEinde(E)}
+    ${E.hof ? `<p class="melding">🏛️ ${esc(E.hof)}</p>` : ''}
     ${E.gb && E.gb.onderdelen ? `<details class="paneel"><summary class="label" style="cursor:pointer">Gouden Bal: zo kwamen jouw punten tot stand</summary>${vGbOpbouw(E.gb.onderdelen, 'Jouw punten')}</details>` : ''}
     ${E.gb && (E.gb.plek <= 10 || E.t <= 2) ? `<div class="paneel"><span class="label">Gouden Bal ${seizoenLabel()} · beste speler van de wereld</span>${E.gb.plek === 1 && E.gb.telt ? (E.gala ? vGala() : `<div class="kampioen"><h2>🏆 Jij wint de Gouden Bal!</h2><p>Je bent de beste speler van de wereld.</p></div>`) : ''}
       <ol class="gb">${E.gb.lijst.slice(0, 5).map(x => `<li class="${x.jij ? 'mij' : ''}">${esc(x.naam)} <span class="muted">· ${esc(x.club)}${x.k ? ` · kl. ${x.k}` : ''}</span></li>`).join('')}</ol>
@@ -105,5 +107,6 @@ export function vEinde(){
     <div class="verhaal"><span class="label">Loopbaan</span>${C.hist.map(h => `<p class="muted">${esc(h)}</p>`).join('')}</div>
     ${S.trainer && S.trainer.gestopt ? vTrainerSamenvatting() : ''}${vNaSamenvatting()}
     ${vWatNu()}
+    ${vErfgenaamKeuze()}
     ${knop('Nieuwe carrière', () => { wis(); setS(null); resetTmp(); }, 'hoofd', 'data-bevestig="Je opgeslagen carrière wordt gewist." data-ja="Ja, opnieuw beginnen"')}`;
 }

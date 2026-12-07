@@ -7,6 +7,12 @@ import { BEKER_ALT, CUP_ALT, inAmerika } from '../../data/landen.js';
 import { S, club, mod, ovr, tmp, attr } from '../../core/state.js';
 import { act, keuzeKnop, knop, tabBalk } from '../../core/ui.js';
 import { vDashboard } from './dashboard.js';
+import { vClubBanner } from './clubbanner.js';
+import { vErfgenaamPaneel } from './erfgenaam.js';
+import { vHallOfFame } from './halloffame.js';
+import { vGroepjes } from './groepjes.js';
+import { agentNaam, karakter } from '../../game/transfers/zaakwaarnemer.js';
+import { hofVolgende } from '../../game/seizoen/halloffame.js';
 import { clamp, esc, geldTxt } from '../../core/utils.js';
 import { AANTAL_RONDES, CLUBS, DIVS, TRAINBAAR, WINKEL, WINKEL_GROEPEN, WINTER, rondesVan, rondesVoor } from '../../data/gegevens.js';
 import { BEKERS, bekerRondeNaam, bekerSchema, bekersVan } from '../../game/competitie/beker.js';
@@ -82,7 +88,7 @@ export function vWeek(){
     prive: w.theorie && !w.theorie.klaar ? '!' : '',
   };
   const inhoud = {week:vDezeWeek, team:vTeamTab, carriere:vCarriereTab, prive:vBuiten, winkel:vWinkel}[tab]();
-  return vDashboard() + tabBalk(WEEK_TABS.map(([k, l]) => [k, l, k === tab ? '' : badges[k]]), tab, k => { tmp.weekTab = k; }) + `<div class="hubinhoud" role="tabpanel">${inhoud}</div>`;
+  return vClubBanner() + vDashboard() + tabBalk(WEEK_TABS.map(([k, l]) => [k, l, k === tab ? '' : badges[k]]), tab, k => { tmp.weekTab = k; }) + `<div class="hubinhoud" role="tabpanel">${inhoud}</div>`;
 }
 // Hoeveel teamacties zijn er deze week nog over?
 function teamOpen(){
@@ -236,7 +242,7 @@ function vDezeWeek(){
     ${S.ronde === 0 ? `<h2>${eersteKeer ? `Welkom bij ${esc(club().n)}` : 'Nieuw seizoen'}</h2>` : ''}`;
   if (eersteKeer) html += `<p>${esc(welkomTekst(sp))}</p>`;
   else if (S.ronde === 0) html += `<p>Een nieuw seizoen bij ${esc(club().n)} in de ${DIVS[club().t]}. Alles begint weer bij nul.</p>`;
-  html += `</div>` + vPlekGesprek() + (fx ? vVooruitblik(fx, opp, vo) : vSpeelvrij()) + vLopend() + vSeizoensdoelen();
+  html += `</div>` + vPlekGesprek() + (fx ? vVooruitblik(fx, opp, vo) : vSpeelvrij()) + vLopend() + vSeizoensdoelen() + vErfgenaamPaneel();
   // interviews en een weerzien: niet verplicht, dus ingeklapt (met één zin erboven)
   const iv = (kop, zin, inhoud, sl) => inhoud ? blok({label:kop, inhoud:`<p class="muted klein-tekst">${zin}</p>`, meer:inhoud, meerLabel:'Lees en reageer', sleutel:sl + '-' + S.jaar + '-' + S.ronde}) : '';
   const ivRiv = vRivaalInterview(fx);
@@ -305,11 +311,42 @@ function vPlek(){
       : `<p class="muted klein-tekst">${g && !g.ok && !g.opnieuw ? 'Volgend seizoen mag je het de trainer nog een keer vragen.' : 'Bij een nieuwe club kun je weer aangeven waar je wilt spelen.'}</p>`}</section>`;
 }
 function vTeamTab(){
-  const h = vPlek() + vSelectie() + vTactiek() + vAanvoerder() + vKleedkamer() + vFans();
+  const h = vPlek() + vSelectie() + vTactiek() + vAanvoerder() + vKleedkamer() + vGroepjes() + vFans();
   return h || `<p class="muted">Bij de O23 heb je geen eigen kleedkamer. Bewijs jezelf eerst.</p>`;
 }
+// De carrière-tab: bovenaan een overzicht met tegels (zoals het dashboard), daaronder één onderdeel tegelijk via subtabs,
+// in plaats van alles onder elkaar. Een onderdeel zonder inhoud (geen rivaal, bij de O23 geen Gouden Bal) krijgt geen tab.
+const CAR_DELEN = [
+  ['overzicht', '📋 Overzicht'], ['niveau', '📈 Niveau'], ['gb', '🏆 Gouden Bal'], ['rivaal', '⚔️ Rivaal'], ['hof', '🏛️ Hall of fame'], ['agent', '💼 Zaakwaarnemer'], ['contract', '📝 Contract en transfers'],
+];
 function vCarriereTab(){
-  return vNiveau() + vGoudenBal() + vRivaal() + vAgent() + vContract() + vVertrek() + vHuur();
+  const veilig = fn => { try { return fn() || ''; } catch (e){ console.error('carrière', e); return ''; } };
+  const inhoud = {niveau:() => veilig(vNiveau), gb:() => veilig(vGoudenBal), rivaal:() => veilig(vRivaal), hof:() => veilig(() => vHallOfFame()), agent:() => veilig(vAgent),
+    contract:() => veilig(vContract) + veilig(vVertrek) + veilig(vHuur)};
+  const html = {}; for (const [k] of CAR_DELEN) if (inhoud[k]) html[k] = inhoud[k]();
+  const delen = CAR_DELEN.filter(([k]) => k === 'overzicht' || html[k]);
+  const tab = delen.some(([k]) => k === tmp.carTab) ? tmp.carTab : 'overzicht';
+  const balk = tabBalk(delen.map(([k, l]) => [k, l]), tab, k => { tmp.carTab = k; }, 'hubtabs subtabs');
+  return balk + (tab === 'overzicht' ? vCarriereOverzicht(html) : html[tab]);
+}
+// De tegels: per onderdeel het belangrijkste getal en één zin; klik = dat onderdeel openen
+function vCarriereOverzicht(html){
+  const sp = S.sp, o = ovr(sp), tegels = [];
+  const probeer = fn => { try { return fn(); } catch (e){ return null; } };
+  const kaart = (k, icoon, kop, groot, zin, cls = '') => tegels.push(`<button class="cartegel ${cls}" data-i="${act(() => { tmp.carTab = k; })}" data-blijf><span class="ct-kop">${icoon} ${kop}</span><b class="ct-groot">${groot}</b><span class="ct-zin">${zin}</span></button>`);
+  if (html.niveau){ const M = probeer(mijnLeague), od = M && OORDEEL[M.oordeel];
+    kaart('niveau', '📈', 'Niveau', `Klasse ${o}`, od ? `${esc(od.n)} in de ${esc(M.naam)}` : 'Bekijk welke competities bij je passen', od ? od.cls : ''); }
+  if (html.gb){ const G = probeer(goudenBalStand);
+    if (G) kaart('gb', '🏆', 'Gouden Bal', `#${G.plek} <small>van ${G.lijst.length}</small>`, G.plek === 1 ? 'Je staat bovenaan!' : `Nog ±${G.gat ?? '?'} punten tot de top`, G.plek <= 3 ? 'r-veilig' : ''); }
+  if (html.rivaal){ const R = probeer(rivaal), rs = R && probeer(raceStand);
+    kaart('rivaal', '⚔️', 'Rivaal', esc(probeer(rivaalNaam) || ''), R && R.gestopt ? 'Gestopt met voetballen' : rs ? `Jij ${rs.jij} · ${team.hij} ${rs.hij} ${esc(rs.woord)}` : R ? `Onderling ${R.onderling.w}W ${R.onderling.g}G ${R.onderling.v}V` : '', rs ? (rs.verschil > 0 ? 'r-veilig' : rs.verschil < 0 ? 'r-riskant' : '') : ''); }
+  if (html.hof){ const h = !sp.clubloos && probeer(() => hofVolgende(sp.club));
+    kaart('hof', '🏛️', 'Hall of fame', h ? `#${h.rang}` : '–', h ? esc(h.tekst.replace(/^Je staat #\d+ · /, '')) : 'De legendes van je clubs', h && h.binnen ? 'r-veilig' : ''); }
+  if (html.agent){ const kar = probeer(karakter);
+    kaart('agent', '💼', 'Zaakwaarnemer', esc(probeer(agentNaam) || ''), kar ? `${kar.i} ${esc(kar.n)}` : ''); }
+  if (html.contract){ const j = Math.max(sp.contract || 0, 0);
+    kaart('contract', '📝', 'Contract', sp.clubloos ? 'Geen club' : `nog ${j} jaar`, sp.transferlijst ? 'Op de transferlijst' : sp.huur ? 'Op huurbasis' : sp.salaris ? `${geldTxt(sp.salaris)} per jaar` : 'Nog geen salaris', !sp.clubloos && j <= 1 ? 'r-riskant' : ''); }
+  return `<div class="cartegels">${tegels.join('')}</div><p class="muted klein-tekst">Klik op een tegel of een tab voor alles over dat onderdeel.</p>`;
 }
 // Jouw niveau: te goed of te slecht voor je competitie, en welke leagues het beste bij je passen (niveau.js)
 function vNiveau(){

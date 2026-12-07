@@ -182,11 +182,13 @@ export function nieuwSpel(naam, pos, herkomst, land, opties = {}){
   const st = POS[pos].start, a = {};
   // in een sterker land begin je iets hoger (de onderste clubs zijn daar ook sterker; LAND_NIVEAU)
   const landExtra = Math.round((niveauVan(land).t2[1] - 51) * .5);
-  for (const k in st) a[k] = st[k] + V.extra + landExtra + randInt(-3, 3);
+  // erfgoed (nieuw spel+, nacarriere/erfgenaam.js): het kind van een prof begint iets beter en heeft een hoger plafond
+  const E = opties.erfgoed || {}, eA = Math.round(E.attr || 0), eP = Math.round(E.pot || 0), eR = Math.round(E.rep || 0);
+  for (const k in st) a[k] = st[k] + V.extra + landExtra + eA + randInt(-3, 3);
   // Nog geen club: eerst de selectiewedstrijden (selectie.js). Tot dan staat er een voorlopige club in sp.club (voor de weergave)
   const id = pick(divClubs(LAAGSTE)), klasse = ovr({pos, a});
   const status = 8, niveau = 0;
-  const sp = {naam, pos, plek:geldigePlek(pos, opties.plek), plekVoorkeur:geldigePlek(pos, opties.plek), leeftijd:lft, a, pot:Math.max(randInt(...V.pot), klasse + (V.id === 'bewijs' ? 10 : 6)), fit:90, vorm:0, moraal:60, rep:V.rep + (Array.isArray(opties.pers) ? opties.pers.reduce((a, id) => a + ((PERS[id] && PERS[id].fx.rep) || 0), 0) : 0), vert:V.vert,
+  const sp = {naam, pos, plek:geldigePlek(pos, opties.plek), plekVoorkeur:geldigePlek(pos, opties.plek), leeftijd:lft, a, pot:Math.min(99, Math.max(randInt(...V.pot), klasse + (V.id === 'bewijs' ? 10 : 6)) + eP), fit:90, vorm:0, moraal:60, rep:V.rep + eR + (Array.isArray(opties.pers) ? opties.pers.reduce((a, id) => a + ((PERS[id] && PERS[id].fx.rep) || 0), 0) : 0), vert:V.vert,
     salaris:0, contract:1, club:id, geld:V.geld, blessure:0, items:{}, transferWens:false,
     relatie:null, rijbewijs:V.rijbewijs, rij:{lessen:V.rijbewijs ? 5 : 0, theorie:V.rijbewijs}, woning:V.woning, auto:V.auto, hond:false, status, clubWed:0, clubSz:0, statusNiveau:niveau, sindsTransfer:10, legendeHier:false,
     focus:65, school:{cijfers:[], gehad:[]}, ouders:{boos:false, trots:false},

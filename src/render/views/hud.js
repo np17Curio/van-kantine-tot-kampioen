@@ -7,6 +7,7 @@ import { AANTAL_RONDES, NIVEAU, POS } from '../../data/gegevens.js';
 import { statusNaam, statusNiveau } from '../../game/speler/status.js';
 import { rugnummer } from '../../game/team/rugnummers.js';
 import { huurOuder } from '../../game/speler/o23.js';
+import { vTelefoonKnop } from './telefoon.js';
 
 // Kleine meter in de HUD: rood onder 35, geel tot 60, groen daarboven (focus vanaf 80: flow)
 function meter(kort, lang, v, flow){
@@ -33,5 +34,5 @@ export function vHud(inSpel){
       <span class="chip geld"><b>${geldTxt(sp.geld)}</b></span>
       ${sp.blessure > 0 ? `<span class="chip alarm">${sp.verlof ? 'Zwangerschapsverlof' : 'Geblesseerd'} · ${sp.blessure} wk</span>` : ''}${sp.geschorst > 0 ? `<span class="chip alarm">Geschorst</span>` : ''}
     </div>
-    <div class="hudrechts">${hulp}</div>`;
+    <div class="hudrechts">${vTelefoonKnop()}${hulp}</div>`;
 }

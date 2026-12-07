@@ -193,15 +193,19 @@ export const AGENT = 'Rik Verbeek'; // je eerste zaakwaarnemer (bij de laatbloei
 // bent (klasse en reputatie) en vraagt meer provisie (een deel van je salaris), maar onderhandelt beter (onderh: kans bij het
 // onderhandelen), haalt clubs van verder weg (bereik: zoveel niveaus boven je eigen club) en krijgt lagere eisen los (korting).
 export const AGENTEN = [
-  {id:'rik', n:AGENT, v:false, klasse:0, rep:0, provisie:.03, onderh:.05, bereik:2, korting:0,
+  {id:'rik', n:AGENT, v:false, klasse:0, rep:0, provisie:.03, onderh:.05, bereik:2, korting:0, kar:'loyaal',
     d:'Je oude vriend. Net begonnen als zaakwaarnemer, maar hij gelooft in je.', ja:'"Ik wist dat je terug zou komen. Welkom thuis."'},
-  {id:'esther', n:'Esther de Groot', v:true, klasse:64, rep:20, provisie:.05, onderh:.10, bereik:2, korting:.05,
+  // (kar: het karakter van de zaakwaarnemer, zie KARAKTERS in game/transfers/zaakwaarnemer.js)
+  {id:'vos', n:'Dennis Vos', v:false, klasse:58, rep:10, provisie:.09, onderh:.14, bereik:2, korting:.04, kar:'hebberig',
+    d:'Een gladde prater met een dure auto. Haalt het onderste uit de kan: voor jou, maar vooral voor zichzelf.', ja:'"Jij en ik gaan samen heel veel geld verdienen. Vertrouw me maar."',
+    nee:'"Met jou valt nog niks te verdienen. Bel me als je in de krant staat."'},
+  {id:'esther', n:'Esther de Groot', v:true, klasse:64, rep:20, provisie:.05, onderh:.10, bereik:2, korting:.05, kar:'zakelijk',
     d:'Kent elke trainer in de eigen competitie. Zakelijk, maar eerlijk.', ja:'"Ik heb je zien spelen. Jij gaat nog een paar stappen maken, en ik help je daarbij."',
     nee:'"Je bent goed, maar nog niet goed genoeg voor mij. Kom terug als je echt indruk maakt."'},
-  {id:'bellini', n:'Marco Bellini', v:false, klasse:74, rep:40, provisie:.08, onderh:.15, bereik:3, korting:.10,
+  {id:'bellini', n:'Marco Bellini', v:false, klasse:74, rep:40, provisie:.08, onderh:.15, bereik:3, korting:.10, kar:'netwerker',
     d:'Een internationaal netwerk: van Lissabon tot Londen. Haalt clubs binnen die eigenlijk nog te hoog lijken.', ja:'"Benvenuto! Met jou ga ik Europa veroveren."',
     nee:'"Ik werk alleen met spelers die Europa kunnen halen. Nog niet, amico."'},
-  {id:'ferraro', n:'Lucas Ferraro', v:false, klasse:83, rep:65, provisie:.10, onderh:.20, bereik:3, korting:.15,
+  {id:'ferraro', n:'Lucas Ferraro', v:false, klasse:83, rep:65, provisie:.10, onderh:.20, bereik:3, korting:.15, kar:'mediagenieker',
     d:'De bekendste zaakwaarnemer van de wereld. Werkt alleen met de absolute top.', ja:'"Welkom bij de wereldtop. Vanaf nu gaan we voor de grootste clubs."',
     nee:'"Ik heb je naam gehoord. Maar ik werk alleen met de beste spelers van de wereld."'},
 ];

@@ -9,6 +9,7 @@ import { nieuweTabellen } from '../speler/status.js';
 import { pastBijClub, transferScore } from './transfers.js';
 import { pasSlotsToe, slotLand } from '../competitie/europa.js';
 import { modFans } from '../wedstrijd/fans-pers.js';
+import { karakter } from './zaakwaarnemer.js';
 
 /* ===================== Verhuizen naar een ander land ===================== */
 // Club-sleutel per land: club 12 in Engeland is een andere club dan club 12 in Nederland. De Europese Elite (0-7) is overal dezelfde.
@@ -45,7 +46,7 @@ export function buitenlandseBods(modus, winter){
   const past = (land, id) => { const c = vreemdeClub(land, id); return c.t >= Math.max(1, eigen.t - 1) && c.t <= eigen.t && score >= MIN[c.t] - 2 && c.s <= o + 8 && pastBijClub(c.s) && (!(sp.contract > 0 && eigen.t <= 2) || kanBetalen(sp, c)); }; // (met een contract: alleen clubs die je marktwaarde kunnen betalen) // (niet veel zwakker dan jij)
   // Scouts van een buitenlandse club volgden je dit seizoen: dat bod komt er zeker (als je nog goed genoeg bent)
   const sc = sp.scout; if (sc && sc.land !== thuisLand() && past(sc.land, sc.club)) uit.push(bodVan(sc.land, sc.club, true));
-  const kans = .35 + Math.min(.2, sp.rep / 200) + (gem >= 7 ? .15 : gem >= 6.5 ? .07 : 0) + (sp.transferlijst ? .2 : 0) - (sp.imago > 0 ? .12 : 0);
+  const kans = .35 + Math.min(.2, sp.rep / 200) + (gem >= 7 ? .15 : gem >= 6.5 ? .07 : 0) + (sp.transferlijst ? .2 : 0) - (sp.imago > 0 ? .12 : 0) + karakter().buitenland; // (een netwerker als zaakwaarnemer: meer interesse)
   if (rnd() > kans * (winter ? .5 : 1)) return uit;
   const landen = SPEEL_LANDEN.filter(l => l !== thuisLand()), aantal = winter ? (uit.length ? 0 : 1) : rnd() < .15 ? 3 : rnd() < .4 ? 2 : 1;
   for (let k = 0; k < aantal; k++){
@@ -141,10 +142,11 @@ export function winterInhalen(){
   return `De ${DIVS[club().t]} is al halverwege: ${club().n} staat ${plek}e van de ${l.length}.`;
 }
 // Tijdens het seizoen: scouts van een buitenlandse club op de tribune (de overstap zelf kan in de winterstop of de zomer)
-export function scoutEvent(){
+// soepel: via een zaakwaarnemer met een groot netwerk (karakter 'netwerker'): ze komen ook kijken bij iets minder goede cijfers
+export function scoutEvent(soepel = false){
   if (!S.ss || !S.ss.c) return null;
   const sp = S.sp, eigen = club(), gem = gemCijfer();
-  if (sp.scout || sp.clubloos || sp.o23 || sp.huur || eigen.t < 1 || sp.leeftijd < 18 || !((gem !== null && gem >= 6.8) || sp.rep >= 40)) return null;
+  if (sp.scout || sp.clubloos || sp.o23 || sp.huur || eigen.t < 1 || sp.leeftijd < 18 || !((gem !== null && gem >= (soepel ? 6.4 : 6.8)) || sp.rep >= (soepel ? 25 : 40))) return null;
   const o = ovr(sp), score = transferScore(), land = pick(SPEEL_LANDEN.filter(l => l !== thuisLand())), kand = [];
   for (let id = 8; id < clubsLand(land); id++){ const c = vreemdeClub(land, id); if (c.t >= Math.max(1, eigen.t - 1) && c.t <= eigen.t && score >= MIN[c.t] - 4 && c.s <= o + 8) kand.push(id); }
   if (!kand.length) return null;

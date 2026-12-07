@@ -1,0 +1,50 @@
+/* ===================== Telefoon (render/views/telefoon.js) ===================== */
+.telknop{position:relative;font-size:1rem;line-height:1;padding:6px 8px;border-radius:8px;background:var(--paneel);border:1px solid var(--lijn);color:var(--krijt);cursor:pointer}
+.telknop.nieuw{border-color:var(--lamp);animation:telTril 2.4s steps(2) infinite}
+@keyframes telTril{0%,92%{transform:none}94%{transform:translateX(-1px) rotate(-4deg)}96%{transform:translateX(1px) rotate(4deg)}98%{transform:translateX(-1px)}}
+.telbadge{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--roze);color:#fff;font:700 .66rem/17px var(--f-mono);text-align:center;box-shadow:0 0 0 2px var(--diep)}
+
+.telefoonvak{display:flex;justify-content:center;padding:8px 0 16px}
+/* de telefoon zelf: een dikke pixelrand (box-shadow in blokjes) */
+.telefoon{width:min(360px,100%);background:#0c0a1f;border-radius:4px;padding:10px 10px 12px;display:grid;gap:8px;
+  box-shadow:0 0 0 4px #2b2350,0 0 0 8px #0c0a1f,0 0 0 10px #3d3180,0 10px 0 10px rgba(0,0,0,.35)}
+.tel-status{display:flex;justify-content:space-between;align-items:center;font:500 .7rem var(--f-mono);color:var(--mist);padding:0 4px}
+.tel-klok{color:var(--krijt);font-weight:700}
+.tel-batt{width:20px;height:9px;border:2px solid var(--mist);position:relative}
+.tel-batt::after{content:"";position:absolute;right:-5px;top:1px;width:2px;height:3px;background:var(--mist)}
+.tel-batt i{position:absolute;inset:1px 4px 1px 1px;background:var(--goed)}
+.tel-scherm{background:var(--gras);border:2px solid #2b2350;min-height:360px;max-height:62vh;overflow:auto;padding:8px}
+.tel-leeg{color:var(--mist);text-align:center;margin-top:40px}
+.tel-lijst,.tel-nieuws,.tel-agenda{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.tel-gesprek{position:relative;width:100%;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;
+  background:var(--paneel);border:1px solid var(--lijn);border-radius:4px;padding:6px 8px;color:var(--krijt);cursor:pointer}
+.tel-gesprek:hover{background:var(--hover)}
+.tel-gesprek.nieuw{border-color:var(--lamp)}
+.tel-gesprek .telbadge{position:static;box-shadow:none}
+.tel-naam{display:grid;min-width:0}.tel-naam small{color:var(--mist);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tel-avatar{width:30px;height:30px;display:grid;place-items:center;background:var(--diep);border:2px solid var(--lijn);font-size:1rem}
+.tel-avatar.groot{width:54px;height:54px;font-size:1.8rem}
+.tel-kop{display:flex;align-items:center;gap:8px;padding-bottom:6px;margin-bottom:6px;border-bottom:1px dashed var(--lijn)}
+.tel-terug{background:none;border:0;color:var(--lamp);font-size:1.4rem;line-height:1;cursor:pointer;padding:0 4px}
+.tel-chat{display:grid;gap:6px}
+.bubbel{max-width:82%;padding:6px 9px;border-radius:2px;position:relative;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.bubbel p{margin:0}.bubbel small{display:block;font:500 .6rem var(--f-mono);color:var(--mist);margin-top:2px}
+.bubbel.in{justify-self:start;background:var(--paneel);border:1px solid var(--lijn)}
+.bubbel.uit{justify-self:end;background:var(--lamp);color:var(--op-lamp)}
+.tel-antw{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.tel-optie{background:var(--diep);border:1px solid var(--lamp);color:var(--lamp);border-radius:12px;padding:4px 10px;font-size:.8rem;cursor:pointer}
+.tel-optie:hover{background:var(--lamp-zacht)}
+.tel-nieuws li{background:var(--paneel);border:1px solid var(--lijn);padding:6px 8px;display:grid;gap:2px}
+.tel-nieuws small{color:var(--mist);font-size:.68rem}.tel-nieuws p{margin:0;color:var(--mist);font-size:.8rem}
+.tel-agenda li{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:6px 8px;background:var(--paneel);border:1px solid var(--lijn);font-size:.85rem}
+.tel-agenda li span{font-family:var(--f-mono);color:var(--mist)}
+.tel-agenda li.nu{border-color:var(--lamp)}
+.tel-social{display:grid;gap:12px;justify-items:center;padding-top:16px}
+.tel-profiel{display:grid;justify-items:center;gap:6px}
+.tel-tellers{display:flex;gap:24px}.tel-tellers span{display:grid;justify-items:center;color:var(--mist);font-size:.75rem}.tel-tellers b{color:var(--krijt);font-size:1.1rem}
+.tel-apps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tel-app{position:relative;display:grid;justify-items:center;gap:2px;background:var(--paneel);border:1px solid var(--lijn);border-radius:4px;padding:6px 2px;color:var(--krijt);cursor:pointer}
+.tel-app span:first-child{font-size:1.15rem}.tel-app small{font-size:.62rem;color:var(--mist)}
+.tel-app.aan{border-color:var(--lamp);background:var(--hover)}
+.tel-home{display:flex;justify-content:center}
+@media (prefers-reduced-motion:reduce){.telknop.nieuw{animation:none}}

@@ -1,3 +1,4 @@
+import { ouderOpTribune } from '../nacarriere/erfgenaam.js';
 import { PLEK_BIJDRAGE, mijnPlek, plekGesprekAuto } from '../../data/plekken.js';
 import { huurAftrap, huurClausule, huurGoal, huurNaWedstrijd } from './huurduel.js';
 import { WEER, wedstrijdWeer, weerEffect, weerEffectTekst } from './weer.js';
@@ -103,6 +104,7 @@ export function planWedstrijd(M, T, O, vast){
   // zodat een zwakke ploeg niet alles wint omdat jij goed bent.
   const r4 = Math.pow(T / O, 4);
   const wg = weerEffect().goals; // (sneeuw: minder goals, regen: iets meer)
+  if (!M.tribuneLog){ M.tribuneLog = true; try { const t = ouderOpTribune(); if (t) M.log.push({m:"0'", t, k:'info'}); } catch (e){} } // (nieuw spel+: je ouder op de tribune)
   { const w = wedstrijdWeer(), wt = weerEffectTekst(w); if (w && !M.weerLog){ M.weerLog = true; M.log.push({m:"0'", t:`${wt || 'Prima voetbalweer.'} (${WEER[w.soort].i} ${w.temp}°C)`, k:'info'}); } } // (het weer in het verslag)
   const eigen = 1.3 * r4, muUs = Math.max(eigen * BG.minimum, eigen * BG.wij - BIJDRAGE_TEL * verwachteBijdrage(M.rol));
   const bgUs = vast ? vast.us : poisson(muUs * wg * (tmp.simBezig ? SIM_BG.wij : 1)), bgThem = vast ? vast.them : poisson(1.3 / r4 * BG.zij * wg * (tmp.simBezig ? SIM_BG.zij : 1));

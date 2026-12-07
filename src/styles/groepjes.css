@@ -1,0 +1,14 @@
+/* ===================== Groepjes in de kleedkamer (render/views/groepjes.js) ===================== */
+.gr-kaarten{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:8px 0}
+.gr-kaart{display:grid;gap:6px;align-content:start;background:var(--diep);border:1px solid var(--lijn);border-top:3px solid var(--gr,var(--lamp));border-radius:10px;padding:10px 12px}
+.gr-kaart.gr-mij{border-color:var(--gr,var(--lamp));box-shadow:0 0 0 1px var(--gr,var(--lamp)),0 3px 0 rgba(0,0,0,.35)}
+.gr-kop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gr-i{font-size:1.3rem;line-height:1}
+.gr-kaart p{margin:0}
+.gr-leden{display:flex;flex-wrap:wrap;gap:4px}
+.gr-lid{font-size:.72rem;font-family:var(--f-mono);background:var(--paneel);border:1px solid var(--lijn);border-radius:4px;padding:1px 6px}
+.gr-voet{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gr-voordeel{color:var(--gr,var(--lamp))}
+.gr-onder{margin:4px 0 8px}
+.gr-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.gr-rij p{margin:2px 0 0}

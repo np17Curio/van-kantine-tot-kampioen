@@ -14,7 +14,9 @@ import { onsWeek } from './prive/onenightstand.js';
 import { partnerSponsorFactor, partnerWeek } from './prive/partner.js';
 import { haalFoutWeg, maakSchoolvraag, vakkenRecht } from './prive/school.js';
 import { baardWeek } from './prive/schoenen.js';
-import { agentAanbod, mijnAgent } from './transfers/zaakwaarnemer.js';
+import { agentAanbod, agentKarakterWeek, mijnAgent } from './transfers/zaakwaarnemer.js';
+import { telefoonWeek } from './telefoon-bronnen.js';
+import { erfgenaamWeek } from './nacarriere/erfgenaam.js';
 import { isProf, maakSponsorEvent } from './prive/sponsors.js';
 import { woning, woningMoraal } from './prive/wonen-auto.js';
 import { kalmData, kalmWeek, kroegEvent, kroegKans } from './speler/kalmte.js';
@@ -73,7 +75,7 @@ export function nieuweWeek(eerste){
   if (!eerste) agentAanbod(); // goed genoeg geworden voor een betere zaakwaarnemer?
   kalmWeek(eerste);
   if (!sp.clubloos) tuchtWeek(eerste);
-  relatieWeek(eerste); partnerWeek(eerste); onsWeek(eerste); // (one night stand: een stalker, een zwangerschap of chantage)
+  relatieWeek(eerste); partnerWeek(eerste); onsWeek(eerste); erfgenaamWeek(eerste); // (one night stand: een stalker, een zwangerschap of chantage)
   raceWeek(eerste); // je rivaal: de race en zijn blessure
   buitenlandWeek(eerste); // in het buitenland: taal en heimwee
   if (!eerste) gbMoment(); // Gouden Bal: wat veranderde er sinds vorige week
@@ -102,6 +104,8 @@ export function nieuweWeek(eerste){
   kampTalentWeek(eerste); // een talent van je voetbalkamp tekent bij je club (voetbalschool.js)
   hoogtepuntWeek(eerste); // een hoogtepunt van vorige week: met wie deel je het? (hoogtepunten.js)
   doelenWeek(); // seizoensdoelen: het aanbod in week 1, en een melding als een doel gehaald is (seizoen/doelen.js)
+  agentKarakterWeek(eerste); // je zaakwaarnemer doet iets dat bij zijn karakter past (transfers/zaakwaarnemer.js)
+  try { telefoonWeek(); } catch (e){ console.error('telefoon', e); } // berichten op je telefoon (telefoon-bronnen.js)
   if (S.wachtEv){ S.ev = S.wachtEv; S.wachtEv = null; S.fase = 'event'; }
 }
 // Herstel tussen twee wedstrijden: hoe vermoeider, hoe meer. Elke week trainen en spelen komt zo uit rond 70 fitheid

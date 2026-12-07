@@ -1,0 +1,15 @@
+/* ===================== Carrière-tab: overzicht met tegels en subtabs (render/views/week.js vCarriereTab) ===================== */
+.subtabs{margin:4px 0 12px;border-bottom:1px dashed var(--lijn)}
+.subtabs .hubtab{font-size:.82rem;padding:6px 10px}
+.cartegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:8px}
+.cartegel{display:grid;gap:3px;text-align:left;align-content:start;min-height:96px;padding:10px 12px;cursor:pointer;
+  background:var(--paneel);border:1px solid var(--lijn);border-left:4px solid var(--lijn);border-radius:10px;color:var(--krijt);
+  box-shadow:0 3px 0 rgba(0,0,0,.35);transition:transform .08s,border-color .15s}
+.cartegel:hover,.cartegel:focus-visible{transform:translateY(-1px);border-color:var(--club,var(--lamp))}
+.cartegel.r-veilig,.cartegel.r-gem,.cartegel.r-riskant{background:var(--paneel)}
+.cartegel.r-veilig{border-left-color:var(--goed)}.cartegel.r-gem{border-left-color:var(--lamp)}.cartegel.r-riskant{border-left-color:var(--fout)}
+.ct-kop{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mist)}
+.ct-groot{font-family:var(--f-display);font-size:1.45rem;line-height:1.1;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-groot small{font-size:.8rem;color:var(--mist);font-family:var(--f-body)}
+.ct-zin{font-size:.8rem;color:var(--mist);line-height:1.3}
+@media (prefers-reduced-motion:reduce){.cartegel{transition:none}.cartegel:hover{transform:none}}

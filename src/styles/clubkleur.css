@@ -1,0 +1,42 @@
+/* ===================== Clubkleuren als accent (core/clubkleur.js) ===================== */
+/* <html data-club> met --club, --club-2, --club-rgb en --op-club. Zonder club staan ze er niet en blijft alles zoals het was.
+   Subtiel: de basis blijft paars, de club kleurt randjes, de actieve tab, de rand van het dashboard en de hover van keuzes. */
+@property --club{syntax:'<color>';inherits:true;initial-value:#19e3c4}
+@property --club-2{syntax:'<color>';inherits:true;initial-value:#7a5cff}
+:root{transition:--club .6s ease,--club-2 .6s ease}
+
+/* HUD: een streep in de clubkleuren bovenaan (in plaats van het verloop), de klasse in de clubkleur */
+html[data-club] .bord.hud::before{background:linear-gradient(90deg,var(--club),var(--club-2) 50%,var(--club));opacity:1}
+html[data-club] .hudovr{color:var(--club)}
+
+/* tabs: de actieve tab krijgt een streep en een gloed in de clubkleur */
+html[data-club] .hubtab.aan{background:linear-gradient(0deg,rgba(var(--club-rgb),.18),transparent)}
+html[data-club] .hubtab.aan::after{background:linear-gradient(90deg,var(--club),var(--club-2))}
+html[data-club] .hubtab .badge:not(.urgent){background:var(--club);color:var(--op-club)}
+
+/* dashboard: rand en preview-gloed in de clubkleur */
+html[data-club] .dash{border-color:rgba(var(--club-rgb),.45);box-shadow:0 3px 0 rgba(0,0,0,.35),inset 3px 0 0 var(--club)}
+html[data-club] .dash.preview{border-color:var(--club);box-shadow:0 3px 0 rgba(0,0,0,.35),inset 3px 0 0 var(--club),0 0 0 1px rgba(var(--club-rgb),.3)}
+
+/* keuzetegels: de hover-rand in de clubkleur */
+html[data-club] .keuze:hover{border-color:var(--club);box-shadow:inset 0 0 0 1px var(--club),inset 0 -30px 40px -30px rgba(var(--club-rgb),.35)}
+html[data-club] .keuze:focus-visible{outline:2px solid var(--club);outline-offset:2px}
+
+/* het label boven het weekscherm ("Week 5 van 34 · ...") */
+html[data-club] .verhaal > .label:first-child{color:var(--club)}
+
+/* van club gewisseld: de HUD flitst even in de nieuwe kleuren */
+html.clubwissel .bord.hud{animation:clubFlits 1.2s steps(6) both}
+@keyframes clubFlits{0%,30%{box-shadow:0 0 0 2px var(--club),0 0 28px rgba(var(--club-rgb),.6)}100%{box-shadow:0 8px 20px rgba(0,0,0,.35)}}
+
+/* ---------- de clubbanner (render/views/clubbanner.js) ---------- */
+.clubbanner{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:0;height:26px;border-radius:4px;overflow:hidden;
+  background:var(--diep);border:1px solid rgba(var(--club-rgb,25,227,196),.35);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.cb-vlag{flex:0 0 48px;align-self:stretch;image-rendering:pixelated;
+  -webkit-mask:linear-gradient(90deg,#000 70%,transparent);mask:linear-gradient(90deg,#000 70%,transparent)}
+.cb-vlag.cb-rechts{margin-left:auto;-webkit-mask:linear-gradient(270deg,#000 70%,transparent);mask:linear-gradient(270deg,#000 70%,transparent)}
+.cb-naam{font-family:var(--f-display);font-weight:900;font-style:italic;font-size:1rem;letter-spacing:.04em;text-transform:uppercase;color:var(--club,#fff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb-div{font-family:var(--f-mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mist);white-space:nowrap}
+@media (max-width:480px){.cb-div{display:none}}
+
+@media (prefers-reduced-motion:reduce){:root{transition:none}html.clubwissel .bord.hud{animation:none}}

@@ -1,5 +1,11 @@
 import { S, club, gemCijfer, mod, ovr, tmp } from '../../core/state.js';
-import { clamp, shuffle } from '../../core/utils.js';
+import { clamp, geldTxt, pick, rnd, shuffle } from '../../core/utils.js';
+import { stuurBericht } from '../telefoon.js';
+import { krantMelding, roddel } from '../media/roddel.js';
+import { isProf } from '../prive/sponsors.js';
+import { ik } from '../../core/geslacht.js';
+import { kandidaatClubs } from './transfers.js';
+import { scoutEvent } from './buitenland.js';
 import { AGENTEN, CLUBS, CLUBS_LAND, DIVS, ELITE_LAND, MIN, clubsLand, divClubs } from '../../data/gegevens.js';
 import { SPEEL_LANDEN, thuisLand } from '../../data/landen.js';
 import { vreemdeClub } from './buitenland.js';
@@ -10,6 +16,74 @@ import { eersteSeizoen } from './vertrek.js';
 // ---------- wie is je zaakwaarnemer? (sp.agent.wie, zonder: Rik, je eerste) ----------
 export const mijnAgent = () => { const ag = S && S.sp && S.sp.agent; return AGENTEN.find(a => a.id === (ag && ag.wie)) || AGENTEN[0]; };
 export const agentNaam = () => mijnAgent().n;
+
+// ---------- het karakter van je zaakwaarnemer (AGENTEN[].kar in data/gegevens.js) ----------
+// onderh: extra kans bij onderhandelen · salaris: zoveel extra salaris als een club akkoord gaat · teken: zijn deel van je tekengeld
+// bods: extra kans op een transferbod tijdens het seizoen · buitenland: extra kans op interesse uit het buitenland
+export const KARAKTERS = {
+  zakelijk:{n:'Zakelijk', i:'📋', cls:'', d:'Doet wat er afgesproken is: eerlijk, zonder poespas.', onderh:0, salaris:0, teken:.05, bods:0, buitenland:0},
+  loyaal:{n:'Loyaal', i:'🤝', cls:'omhoog', d:'Staat altijd voor je klaar, raadt slechte transfers af en vraagt weinig van je tekengeld.', onderh:0, salaris:0, teken:0, bods:-.04, buitenland:0},
+  hebberig:{n:'Hebberig', i:'💰', cls:'teveel', d:'Haalt meer salaris binnen, maar neemt een flink deel van je tekengeld en duwt je naar transfers, soms zonder te overleggen.', onderh:.05, salaris:.06, teken:.15, bods:.08, buitenland:.05},
+  netwerker:{n:'Netwerker', i:'🌍', cls:'omhoog', d:'Kent scouts in heel Europa: meer interesse uit het buitenland.', onderh:0, salaris:0, teken:.05, bods:.02, buitenland:.15},
+  mediagenieker:{n:'Mediagenieker', i:'📸', cls:'', d:'Zet je in de schijnwerpers: je reputatie groeit sneller, maar je komt ook vaker in de roddelbladen.', onderh:0, salaris:.02, teken:.08, bods:0, buitenland:.03},
+};
+export const karakter = (a = mijnAgent()) => KARAKTERS[a && a.kar] || KARAKTERS.zakelijk;
+// Wat houd je over van je tekengeld? (de rest gaat naar je zaakwaarnemer)
+export const agentDeelTeken = bedrag => Math.round((bedrag || 0) * karakter().teken / 100) * 100;
+const hij = a => a.v ? 'Ze' : 'Hij';
+const bericht = (tekst, antw) => stuurBericht({van:agentNaam(), tekst, soort:'agent', icoon:'💼', antw});
+
+// Elke week (game/week.js): de zaakwaarnemer doet iets dat bij hem past. Hooguit één ding per week.
+export function agentKarakterWeek(eerste){
+  const sp = S && S.sp; if (!sp || eerste || !sp.agent || !S.week) return;
+  const a = mijnAgent(), kar = a.kar || 'zakelijk', ag = sp.agent, wk = S.jaar * 100 + S.ronde;
+  const vrij = !sp.o23 && !sp.huur && !sp.clubloos;
+  if (kar === 'hebberig' && vrij){
+    // zonder overleg in de krant aanbieden (hooguit één keer per seizoen)
+    if (ag.lekJaar !== S.jaar && club().t <= 3 && rnd() < .025){
+      ag.lekJaar = S.jaar; mod('vert', -3);
+      krantMelding(`Zaakwaarnemer biedt ${sp.naam} aan`, `${a.n} belt volgens ingewijden de ene club na de andere: "${sp.naam} is klaar voor de volgende stap." Bij ${club().n} zijn ze er niet blij mee.`);
+      bericht('Sorry dat ik niet eerst belde, maar je naam moet rond. Geloof me, dit levert straks een mooi contract op.');
+      S.week.tekst.push(`Je zaakwaarnemer ${a.n} heeft je zonder overleg aangeboden bij andere clubs. De trainer leest het in de krant (vertrouwen −3).`);
+      return;
+    }
+    // een transfer doordrukken: een event waarin jij kiest (hooguit twee keer per seizoen)
+    if (!S.wachtEv && (ag.pushJaar !== S.jaar || (ag.pushN || 0) < 2) && (sp.sindsTransfer || 0) >= 3 && rnd() < .05){
+      const kand = kandidaatClubs(); if (!kand.length) return;
+      const c = CLUBS[pick(kand)];
+      if (ag.pushJaar !== S.jaar){ ag.pushJaar = S.jaar; ag.pushN = 0; } ag.pushN++;
+      bericht(`Er is interesse uit ${c.n}. Zal ik het openbreken? Dit is je kans op het grote geld.`);
+      S.wachtEv = {soort:'transfer', beeld:'telefoon', info:[{t:`💼 ${a.n}`, cls:''}, {t:`${KARAKTERS.hebberig.i} ${KARAKTERS.hebberig.n}`, cls:'teveel'}],
+        tekst:`Je zaakwaarnemer ${a.n} belt, opgewonden: "${c.n} wil je hebben. Ik kan het openbreken: dan bied ik je overal aan, en in de volgende transferperiode staan ze in de rij. Wat zeg je?"`, opts:[
+        {l:'Doe maar: bied me aan', f(){ sp.transferWens = true; mod('vert', -2); return `${a.n} gaat aan de slag. In de volgende transferperiode melden zich meer clubs. De trainer hoort het en is er niet blij mee (vertrouwen −2).`; }},
+        {l:'Nee, ik ben hier gelukkig', f(){ if (rnd() < .35){ mod('vert', -4); krantMelding(`${sp.naam} op weg naar ${c.n}?`, `Zaakwaarnemer ${a.n} laat doorschemeren dat ${a.v ? 'haar' : 'zijn'} cliënt openstaat voor een transfer.`);
+            return `${a.n} doet het toch. Een dag later staat het in de krant: "${sp.naam} op weg naar ${c.n}?" De trainer is boos (vertrouwen −4).`; }
+          mod('moraal', 2); return `"Jammer. Je laat veel geld liggen," zegt ${a.n}. Maar ${hij(a).toLowerCase()} laat het rusten.`; }},
+        {l:'Alleen voor een echte topclub', f(){ ag.alleenTop = true; return `"Goed, dan wacht ik op iets groots," zegt ${a.n}. "Maar dat wordt lastig onderhandelen."`; }}]};
+      return;
+    }
+  }
+  if (kar === 'loyaal' && sp.moraal < 38 && (ag.steunWk || 0) < wk - 6){
+    ag.steunWk = wk; mod('moraal', 4);
+    bericht(`Hé, ik zag dat het even niet loopt. Maak je niet druk om de krant of om je plek, dat komt goed. Bel me als je wilt praten.`, [{l:'Dank je, dat had ik nodig', moraal:2}, {l:'Ik red me wel', moraal:0}]);
+    S.week.tekst.push(`Je zaakwaarnemer ${a.n} belt even om te vragen hoe het met je gaat. Dat doet je goed (moraal +4).`);
+    return;
+  }
+  if (kar === 'netwerker' && vrij && !sp.scout && !S.wachtEv && sp.leeftijd >= 18 && rnd() < .05){
+    const ev = scoutEvent(true);
+    if (ev){ S.wachtEv = ev; bericht('Ik heb wat telefoontjes gepleegd. Er zitten zondag scouts uit het buitenland op de tribune. Laat je zien!'); }
+    return;
+  }
+  if (kar === 'mediagenieker' && isProf()){
+    sp.rep = Math.min(100, (sp.rep || 0) + .12); // (elke week een beetje meer naamsbekendheid: ±4 per seizoen)
+    if ((ag.mediaWk || 0) < wk - 5 && rnd() < .06){
+      ag.mediaWk = wk; sp.rep = Math.min(100, sp.rep + 1);
+      if (rnd() < .5){ mod('moraal', -2); roddel(`${sp.naam} gespot op exclusief feest`, `Op uitnodiging van ${ik.zijn} zaakwaarnemer ${a.n}. "Je moet gezien worden," zegt ${a.n}.`);
+        bericht('Ik heb je op de gastenlijst gezet van het feest van het jaar. Slecht voor je nachtrust, goed voor je naam.'); }
+      else bericht('Je zit volgende week aan tafel bij een talkshow. Gewoon jezelf zijn, de camera houdt van je.');
+    }
+  }
+}
 // Wil deze zaakwaarnemer jou hebben? Hij kijkt naar je klasse en je reputatie
 export function magAgent(a){
   const sp = S.sp, o = ovr(sp), r = Math.round(sp.rep || 0), mis = [];
@@ -25,7 +99,8 @@ export function wisselAgent(id){
   const m = magAgent(a);
   if (!m.ok && a.id !== 'rik'){ ag.antwoord = `${a.n}: ${a.nee || '"Nog niet."'} (${m.reden})`; return; }
   ag.wie = a.id; ag.gewisseld = S.jaar; (ag.gehad = ag.gehad || []).includes(a.id) || ag.gehad.push(a.id);
-  let t = `Je nieuwe zaakwaarnemer is ${a.n}. ${a.ja}`;
+  let t = `Je nieuwe zaakwaarnemer is ${a.n} (${karakter(a).n.toLowerCase()}). ${a.ja}`;
+  stuurBericht({van:a.n, tekst:a.ja.replace(/^"|"$/g, ''), soort:'agent', icoon:'💼'});
   if (oud.id === 'rik'){ const vriend = sp.startVerhaal === 'bewijs'; t += ` ${oud.n} begrijpt het, maar je hoort dat hij teleurgesteld is${vriend ? '. Hij regelde je eerste kans, toen niemand je wilde' : ''}.`; if (vriend) mod('moraal', -3); }
   ag.antwoord = t;
   if (S.week && S.week.tekst) S.week.tekst.push(t);
@@ -37,6 +112,7 @@ export function agentAanbod(){
   const a = AGENTEN.slice(i + 1).reverse().find(x => magAgent(x).ok && !(ag.gemeld || []).includes(x.id)); if (!a) return;
   (ag.gemeld = ag.gemeld || []).push(a.id);
   S.week.tekst.push(`${a.n}, zaakwaarnemer, heeft je zien spelen. ${a.v ? 'Ze' : 'Hij'} wil wel met je praten. Kijk bij je zaakwaarnemer (Andere zaakwaarnemer).`);
+  stuurBericht({van:a.n, tekst:`Ik heb je zien spelen. Ik ben ${karakter(a).n.toLowerCase()}, zeggen ze. Zin om eens te praten?`, soort:'agent', icoon:'💼'});
 }
 export const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 export const kaal = s => norm(s).replace(/^(fc|sv|vv|sc|ac|rksv|asv|kv|ksv|rfc|kfc|sk|rc|vk|cd|ud|sd|cf|us|as|ss|og|sl|gd|fk|tsv|vfb|vfl|sg|ol|og) /, '');

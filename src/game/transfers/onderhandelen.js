@@ -1,7 +1,7 @@
 import { S, mod, ovr, tmp, waarde } from '../../core/state.js';
 import { knop } from '../../core/ui.js';
 import { clamp, esc, geldTxt, rnd } from '../../core/utils.js';
-import { agentNaam, mijnAgent } from './zaakwaarnemer.js';
+import { agentDeelTeken, agentNaam, karakter, mijnAgent } from './zaakwaarnemer.js';
 import { statusNiveau } from '../speler/status.js';
 import { clubInfo, okey } from './buitenland.js';
 
@@ -15,7 +15,7 @@ export function ohKans(o, x){
   let k = .92 - OH_SAL[x.sal][2] - OH_TEKEN[x.teken][2] - (x.clausule ? (c.t === 1 && c.s >= 80 ? .2 : .12) : 0);
   const dj = x.jaren - o.jaren; if (dj > 0) k -= dj * (sp.leeftijd >= 30 ? .15 : .04); else if (dj < 0) k -= -dj * .05;
   k += clamp((ovr(sp) - c.s) * .01, -.1, .15); // ben je beter dan de club, dan willen ze je graag
-  k += mijnAgent().onderh; // je zaakwaarnemer onderhandelt mee (een betere: meer)
+  k += mijnAgent().onderh + karakter().onderh; // je zaakwaarnemer onderhandelt mee (een betere: meer; een hebberige: nog iets meer)
   if (o.verlenging) k += statusNiveau() * .03;
   else if (S.venster && S.venster.bods.length >= 2) k += .05; // er zijn meer clubs: dat geeft je een sterke positie
   return clamp(k, .05, .95);
@@ -26,10 +26,11 @@ export function ohVoorstel(o){
   const k = ohKans(o, x);
   o.pogingen = (o.pogingen || 0) + 1;
   if (rnd() < k){
-    o.salaris = Math.round(o.salaris * (1 + OH_SAL[x.sal][0]) / 100) * 100;
+    o.salaris = Math.round(o.salaris * (1 + OH_SAL[x.sal][0] + karakter().salaris) / 100) * 100; // (karakter: een hebberige zaakwaarnemer haalt er nog wat bij)
     o.tekengeld = x.teken ? Math.round(o.salaris * OH_TEKEN[x.teken][0] / 100) * 100 : 0;
     o.jaren = x.jaren; o.clausule = x.clausule ? clausuleBedrag() : null; o.akkoord = true; o.gevraagd = true; tmp.oh = null;
-    V.melding = `${c.n} gaat akkoord! ${geldTxt(o.salaris)} per jaar, ${o.jaren} jaar${o.tekengeld ? `, ${geldTxt(o.tekengeld)} tekengeld` : ''}${o.clausule ? `, afkoopclausule ${geldTxt(o.clausule)}` : ''}. Je moet nog wel tekenen.`;
+    const deel = agentDeelTeken(o.tekengeld), extra = karakter().salaris ? ` ${agentNaam()} pingelde er nog ${Math.round(karakter().salaris * 100)}% salaris bij.` : '';
+    V.melding = `${c.n} gaat akkoord! ${geldTxt(o.salaris)} per jaar, ${o.jaren} jaar${o.tekengeld ? `, ${geldTxt(o.tekengeld)} tekengeld${deel ? ` (${geldTxt(deel)} daarvan gaat naar je zaakwaarnemer)` : ''}` : ''}${o.clausule ? `, afkoopclausule ${geldTxt(o.clausule)}` : ''}.${extra} Je moet nog wel tekenen.`;
     return;
   }
   if (!o.verlenging && (o.pogingen >= 2 || (k < .3 && rnd() < .5))){ V.bods = V.bods.filter(b => b !== o); tmp.oh = null; V.melding = `${c.n} vindt je eisen veel te hoog en trekt het bod in.`; return; }
@@ -46,6 +47,6 @@ export function vOnderhandel(o){
     ${rij(`Afkoopclausule${x.clausule ? ` · ${geldTxt(clausuleBedrag())}` : ''}`, ['Nee', 'Ja'], x.clausule ? 1 : 0, i => { x.clausule = i === 1; })}
     <p class="muted klein-tekst">Met een afkoopclausule mag je altijd weg als een andere club dat bedrag betaalt. Je club kan dan geen nee zeggen.${S.sp.leeftijd >= 30 ? ' Let op: op jouw leeftijd geven clubs niet graag lange contracten.' : ''}</p>
     <p>Kans dat ze akkoord gaan: <span class="risico ${cls}" style="white-space:nowrap">${lab} · ${Math.round(k * 100)}%</span></p>
-    <p class="muted klein-tekst">Je zaakwaarnemer ${agentNaam()} onderhandelt mee (+${Math.round(mijnAgent().onderh * 100)}% kans).</p>
+    <p class="muted klein-tekst">Je zaakwaarnemer ${agentNaam()} (${karakter().i} ${karakter().n.toLowerCase()}) onderhandelt mee (+${Math.round((mijnAgent().onderh + karakter().onderh) * 100)}% kans)${karakter().salaris ? ` en haalt bij een akkoord nog +${Math.round(karakter().salaris * 100)}% salaris binnen` : ''}.${karakter().teken ? ` Van je tekengeld gaat ${Math.round(karakter().teken * 100)}% naar ${mijnAgent().v ? 'haar' : 'hem'}.` : ''}</p>
     <div class="rij">${knop('Voorstel doen', () => ohVoorstel(o), 'hoofd middel', 'data-blijf')}${knop('Annuleren', () => { tmp.oh = null; }, 'klein', 'data-blijf')}</div></div>`;
 }

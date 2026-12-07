@@ -14,7 +14,7 @@ import { seizoenDeel, startNieuwSeizoen } from '../seizoen/seizoen.js';
 import { huurClubs, huurNodig, huurOuder, terugVanHuur } from '../speler/o23.js';
 import { startStatus, statusNaam, statusNiveau, statusPunten } from '../speler/status.js';
 import { buitenlandseBods, ck, clubInfo, isBuitenland, wisselLand, winterInhalen } from './buitenland.js';
-import { agentNaam, agentReset, doelBod, doelInfo, doelVan, infoVan, isDoel, isHier, sleutel } from './zaakwaarnemer.js';
+import { agentDeelTeken, agentNaam, agentReset, doelBod, doelInfo, doelVan, infoVan, isDoel, isHier, sleutel } from './zaakwaarnemer.js';
 import { fans, modFans, rivaal, zetFans } from '../wedstrijd/fans-pers.js';
 import { bewaarVertrek } from '../wedstrijd/reunie.js';
 import { nieuweWeek } from '../week.js';
@@ -302,7 +302,7 @@ export function teken(o){
   if (o.laatsteDans){ S.car.hist.push(`${seizoenLabel()}: terug naar ${club().n} voor ${ik.zijn} laatste seizoen`);
     krantMelding(`${sp.naam} sluit carrière af bij ${club().n}`, `Terug waar het allemaal begon. ${ik.Hij} levert flink in op ${ik.zijn} salaris: "Dit ben ik deze club verschuldigd."`, KRANTEN[0]); }
   sp.clausule = o.clausule ? {bedrag:o.clausule, club:o.club} : null;
-  if (o.tekengeld){ sp.geld += o.tekengeld; S.verhuisTekst = (S.verhuisTekst ? S.verhuisTekst + ' ' : '') + `Je krijgt ${geldTxt(o.tekengeld)} tekengeld op je rekening.`; }
+  if (o.tekengeld){ const deel = agentDeelTeken(o.tekengeld); sp.geld += o.tekengeld - deel; S.verhuisTekst = (S.verhuisTekst ? S.verhuisTekst + ' ' : '') + `Je krijgt ${geldTxt(o.tekengeld - deel)} tekengeld op je rekening${deel ? ` (${geldTxt(deel)} gaat naar je zaakwaarnemer ${agentNaam()})` : ''}.`; }
   sluitVenster();
 }
 // In de transferperiode: meer salaris vragen bij een aanbod
