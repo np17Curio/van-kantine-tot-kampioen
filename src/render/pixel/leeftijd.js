@@ -5,8 +5,8 @@
 // rig.js tekent het hoofd zoals altijd (kapsels.js kijkt alleen naar het deel vóór de '@') en roept daarna verouder() aan.
 // De code: [jong, rimpels, grijs, kaal, bril], elk één cijfer. Allemaal 0 (ongeveer 20-29 jaar) = geen code: precies zoals vroeger.
 //   jong    2 = jonger dan 17 (ronder gezicht, nog geen baard), 1 = 17-19 (iets ronder, hooguit stoppels)
-//   rimpels 1 = vanaf 30 (kraaienpootjes), 2 = vanaf 42 (lijntjes naast de mond), 3 = vanaf 54 (wallen)
-//   grijs   1-6: eerst een paar grijze haren bij de slapen (midden 30), dan de slapen, dan steeds meer peper-en-zout, tot zilver
+//   rimpels 1 = vanaf 28 (kraaienpootjes), 2 = vanaf 35 (lijntjes naast de mond en op het voorhoofd), 3 = vanaf 48 (wallen)
+//   grijs   1-6: eerst een paar grijze haren bij de slapen (vanaf ±31), dan de slapen, dan steeds meer peper-en-zout, tot zilver
 //   kaal    1 = inhammen, 2 = diepere inhammen (van achteren: een kale kruin), 3 = kaal bovenop (alleen mannen, niet iedereen)
 //   bril    1 = een leesbril (sommigen, vanaf eind 40)
 // Nieuwe kleursleutels: '=' grijs haar, '+' de schaduw daarvan, '&' het montuur van de bril.
@@ -21,12 +21,12 @@ export function ouderCode(leeftijd, zaad = 0, vrouw = false, kapsel = 'model'){
   const l = +leeftijd; if (!l || !isFinite(l)) return '';
   const z1 = zaad % 100, z2 = (zaad >>> 8) % 100, z3 = (zaad >>> 16) % 100, z4 = (zaad >>> 24) % 7;
   const jong = l < 17 ? 2 : l < 20 ? 1 : 0;
-  const rimpels = l >= 54 ? 3 : l >= 42 ? 2 : l >= 30 ? 1 : 0;
+  const rimpels = l >= 48 ? 3 : l >= 35 ? 2 : l >= 28 ? 1 : 0;
   const g = l - (z4 - 3);  // (de een wordt wat eerder grijs dan de ander: tot drie jaar verschil)
-  const grijs = g >= 65 ? 6 : g >= 59 ? 5 : g >= 52 ? 4 : g >= 45 ? 3 : g >= 40 ? 2 : g >= 35 ? 1 : 0;
+  const grijs = g >= 62 ? 6 : g >= 55 ? 5 : g >= 48 ? 4 : g >= 41 ? 3 : g >= 36 ? 2 : g >= 31 ? 1 : 0;
   let kaal = 0;
   if (!vrouw && z1 < 45 && basisKapsel(kapsel) !== 'kaal'){ // (ongeveer de helft van de mannen, vanaf 33-41 jaar)
-    const begin = 33 + z2 % 9; kaal = l >= begin + 12 ? 3 : l >= begin + 6 ? 2 : l >= begin ? 1 : 0;
+    const begin = 31 + z2 % 9; kaal = l >= begin + 12 ? 3 : l >= begin + 6 ? 2 : l >= begin ? 1 : 0;
   }
   const bril = (l >= 48 && z3 < 30) || (l >= 60 && z3 < 55) ? 1 : 0;
   const code = [jong, rimpels, grijs, kaal, bril].join('');
@@ -56,7 +56,7 @@ const isHaar = (c, x, y) => c.is(x, y, HAAR);
 const grijzig = (c, x, y) => { if (c.is(x, y, 'hj')) c.px(x, y, '='); else if (c.is(x, y, 'H')) c.px(x, y, '+'); };
 const wis = (c, x, y) => c.img.set(x, y, 0);
 const opHuid = (c, x, y, k) => { if (c.is(x, y, 's')) c.px(x, y, k); };
-const STROOI = [0, 0, 0, 14, 32, 55, 78]; // (hoeveel procent van de andere haren grijs is)
+const STROOI = [0, 4, 8, 18, 36, 58, 80]; // (hoeveel procent van de andere haren grijs is)
 
 // de koepel van een kaal hoofd (zoals het kapsel 'kaal' in kapsels.js)
 const KOEPEL_V = (x, y) => (y >= 5 && x >= 10 && x <= 31) || (y >= 3 && x >= 12 && x <= 29) || (y >= 2 && x >= 15 && x <= 26);
@@ -122,13 +122,14 @@ const SLAAP_Z = (x, y) => x >= 9 && x <= 24 && y >= 7 && y <= 20 ? (x >= 14 && y
 const SLAAP_R = (x, y) => (x <= 11 || x >= 30) && y >= 8 ? (y >= 12 ? 2 : 1) : 0;
 
 function rimpelsVoor(c, n){
-  if (n >= 1){ opHuid(c, 12, 17, 'S'); opHuid(c, 28, 17, 'S'); }                     // kraaienpootjes
-  if (n >= 2){ opHuid(c, 16, 20, 'S'); opHuid(c, 16, 21, 'S'); opHuid(c, 24, 20, 'S'); opHuid(c, 24, 21, 'S'); } // naast de mond
+  if (n >= 1){ opHuid(c, 12, 17, 'S'); opHuid(c, 28, 17, 'S'); opHuid(c, 11, 18, 'S'); opHuid(c, 29, 18, 'S'); } // kraaienpootjes
+  if (n >= 2){ opHuid(c, 16, 20, 'S'); opHuid(c, 16, 21, 'S'); opHuid(c, 24, 20, 'S'); opHuid(c, 24, 21, 'S'); // naast de mond
+    for (const x of [17, 18, 19, 22, 23, 24]) opHuid(c, x, 12, 'S'); }                // en een lijn op het voorhoofd
   if (n >= 3){ opHuid(c, 12, 16, 'S'); opHuid(c, 28, 16, 'S'); for (const x of [14, 15, 25, 26]) opHuid(c, x, 19, 'S'); } // wallen
 }
 function rimpelsZij(c, n){
-  if (n >= 1) opHuid(c, 25, 17, 'S');
-  if (n >= 2){ opHuid(c, 27, 20, 'S'); opHuid(c, 27, 21, 'S'); }
+  if (n >= 1){ opHuid(c, 25, 17, 'S'); opHuid(c, 24, 18, 'S'); }
+  if (n >= 2){ opHuid(c, 27, 20, 'S'); opHuid(c, 27, 21, 'S'); for (const x of [26, 27, 28]) opHuid(c, x, 12, 'S'); }
   if (n >= 3){ opHuid(c, 25, 16, 'S'); opHuid(c, 27, 19, 'S'); opHuid(c, 28, 19, 'S'); }
 }
 function brilVoor(c){

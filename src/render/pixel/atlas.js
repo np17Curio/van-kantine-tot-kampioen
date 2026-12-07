@@ -16,6 +16,15 @@ export const meng = (a, b, t) => { const x = hex2(a), y = hex2(b); return naarHe
 export const donker = (h, t) => meng(h, '#0b0d18', t);
 export const licht = (h, t) => meng(h, '#ffffff', t);
 const helder = h => { const [r, g, b] = hex2(h); return r * .299 + g * .587 + b * .114; };
+// Haar dat bijna dezelfde kleur heeft als de huid (blond op een getinte huid, bruin op een donkere huid) zie je niet: dan
+// lijkt een kort kapsel (fade, millimeter) kaal. Dan het haar stapje voor stapje lichter (blond: naar vlasblond) of donkerder
+const afstand = (a, b) => { const x = hex2(a), y = hex2(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+function haarTegenHuid(h, s, min = 64){
+  if (afstand(h, s) >= min) return h;
+  const naar = helder(h) >= helder(s) ? '#f6e4a2' : '#120c08';
+  for (let t = .15; t <= 1; t += .1){ const n = meng(h, naar, t); if (afstand(n, s) >= min) return n; }
+  return meng(h, naar, 1);
+}
 
 // Pakken en dassen voor journalisten en clubmensen
 const PAKKEN = ['#2a2f3d', '#3b3f48', '#1d2a44', '#4a3b2f', '#2f3a2c', '#53565e'];
@@ -26,7 +35,7 @@ const KEEPERHANDSCHOEN = ['#7ed957', '#4fa83a'];
 // tenue = {shirt, accent, patroon, broek, sok} (data/tenues.js). opties: {kleding, handschoen, band (aanvoerder), nr (welk pak/das)}
 export function lookVan(uit = {}, tenue = null, opties = {}){
   const kleding = opties.kleding || 'tenue', t = tenue || {shirt:'#e0262b', accent:'#ffffff', patroon:'strepen', broek:'#2f62d6', sok:'#e0262b'};
-  const s = HUID[uit.huid] || HUID[0], h = HAAR[uit.haar] || HAAR[0], schoen = SCHOENEN[uit.schoen] || '#16171c';
+  const s = HUID[uit.huid] || HUID[0], h = haarTegenHuid(HAAR[uit.haar] || HAAR[0], s), schoen = SCHOENEN[uit.schoen] || '#16171c';
   const zwartHaar = helder(h) < 40;
   const k = {
     s, S:donker(s, .13), _:donker(s, .3), p:meng(s, '#ff6f6f', .35), '£':licht(s, .16),
