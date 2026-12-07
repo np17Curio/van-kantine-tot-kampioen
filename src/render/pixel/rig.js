@@ -151,14 +151,15 @@ function snor(c, zij){
   if (zij){ c.rect(27, 20, 5, 1, 'H'); c.rect(28, 21, 4, 1, 'H'); c.px(27, 21, 'h'); return; }
   c.rect(18, 20, 6, 1, 'H'); c.rect(17, 21, 8, 1, 'H'); c.px(16, 22, 'H'); c.px(25, 22, 'H');     // met hoekjes die naar beneden lopen
 }
-function gezichtshaar(c, baard, zij){
+function gezichtshaar(c, baard, zij, mond = true){ // (mond = false: een emotie tekent de mond daarna zelf, over de baard heen)
   if (!baard) return;
-  if (baard === 'stoppels'){ baardVlak(c, zij, 24, 100, true); if (zij) c.hline(28, 22, 3, 'k'); else c.hline(18, 22, 5, 'k'); return; } // (de mond blijft zichtbaar)
+  if (baard === 'stoppels'){ baardVlak(c, zij, 24, 100, true); if (mond){ if (zij) c.hline(28, 22, 3, 'k'); else c.hline(18, 22, 5, 'k'); } return; } // (de mond blijft zichtbaar)
   if (baard === 'baard'){
     baardVlak(c, zij, 24, 100);
     if (zij){ c.rect(24, 25, 7, 1, 'h'); c.px(31, 24, 'h'); c.hline(25, 25, 5, 'H'); }    // onder de kin rond
     else { c.rect(13, 25, 16, 1, 'h'); c.hline(15, 25, 12, 'H'); }
     snor(c, zij);
+    if (!mond) return;
     if (zij){ c.hline(28, 22, 3, 'k'); c.px(30, 23, 's'); }             // de mond en een stukje onderlip
     else { c.hline(18, 22, 5, 'k'); c.rect(19, 23, 3, 1, 's'); }
     return;
@@ -180,9 +181,81 @@ const WENKBRAUW = {man:[[12, 12, 14], [12, 13, 16], [14, 14, 17]], vrouw:[[13, 1
 function wenkbrauwen(c, vrouw){
   for (const [x0, y, x1] of WENKBRAUW[vrouw ? 'vrouw' : 'man']) for (let x = x0; x <= x1; x++){ c.px(x, y, 'k'); c.px(40 - x, y, 'k'); }
 }
-export function hoofd(kapsel = 'model', vrouw = false, baard = ''){
-  baard = vrouw ? '' : baardSoort(baard);
-  const sl = kapsel + (vrouw ? '|v' : '') + (baard === 'snor' ? '|snor' : baard ? '|' + baard : ''); if (HOOFDEN.has(sl)) return HOOFDEN.get(sl);
+// ---------- emoties ----------
+// Een gezicht kan meer dan één ding voelen: de pose (P.emo in animaties.js) of de look (v.emo) kiest er een. Zonder emotie blijft
+// het gezicht precies zoals het was. Per emotie eigen wenkbrauwen, ogen en een mond; de figuren zijn klein, dus het verschil zit
+// in een paar pixels. (Van achteren zie je geen gezicht: hoofdRug kent geen emoties.)
+//   blij      een glimlach (mondhoeken omhoog)
+//   juich     de mond wijd open (tanden en tong), wenkbrauwen opgetrokken, de ogen dichtgeknepen van plezier (^ ^)
+//   baal      mondhoeken omlaag, wenkbrauwen binnen omhoog (bezorgd), de oogleden half dicht en de blik naar beneden
+//   schrik    een rond open mondje, de wenkbrauwen hoog, grote ogen met kleine pupillen
+//   boos      de wenkbrauwen diep naar binnen omlaag, een donker ooglid, een strakke mond met de hoeken omlaag
+//   focus     inspanning: de tanden op elkaar, de wenkbrauwen een beetje omlaag, het ooglid erop
+export const EMOTIES = ['blij', 'juich', 'baal', 'schrik', 'boos', 'focus'];
+const emoVan = e => EMOTIES.includes(e) ? e : '';
+// de linker wenkbrauw per emotie ([x0, y, x1]; de rechter wordt gespiegeld om x = 20)
+const WB_EMO = {
+  juich:{man:[[13, 11, 16], [12, 12, 12], [17, 12, 17]], vrouw:[[13, 12, 16], [12, 13, 12]]},
+  baal:{man:[[12, 14, 14], [14, 13, 16], [16, 12, 17]], vrouw:[[13, 14, 14], [15, 13, 16], [17, 12, 17]]},
+  schrik:{man:[[12, 11, 17], [12, 12, 12]], vrouw:[[13, 11, 16]]},
+  boos:{man:[[12, 11, 13], [12, 12, 15], [14, 13, 17], [16, 14, 18]], vrouw:[[12, 12, 13], [14, 13, 15], [16, 14, 18]]},
+  focus:{man:[[12, 12, 14], [12, 13, 16], [14, 14, 17]], vrouw:[[13, 13, 15], [15, 14, 17]]},
+};
+function gezichtVoor(c, emo, vrouw){
+  const wb = WB_EMO[emo];
+  if (wb) for (const [x0, y, x1] of wb[vrouw ? 'vrouw' : 'man']) for (let x = x0; x <= x1; x++){ c.px(x, y, 'k'); c.px(40 - x, y, 'k'); }
+  else wenkbrauwen(c, vrouw);
+  // de ogen (links x 13-16, rechts x 24-27)
+  for (const [x, pu] of [[13, 15], [24, 26]]){
+    if (emo === 'juich'){ c.px(x, 17, 'k'); c.px(x + 1, 16, 'k'); c.px(x + 2, 16, 'k'); c.px(x + 3, 17, 'k'); continue; } // ^ dichtgeknepen
+    if (emo === 'schrik'){ c.rect(x, 14, 4, 5, 'i'); c.rect(x + 1, 16, 2, 2, 'k'); continue; }                       // groot, kleine pupil
+    c.rect(x, 15, 4, 4, 'i');
+    if (emo === 'baal'){ c.rect(pu, 17, 2, 2, 'k'); c.hline(x, 15, 4, 'S'); continue; }                                 // naar beneden, ooglid half dicht
+    c.rect(pu, 16, 2, 3, 'k');
+    if (emo === 'boos') c.hline(x + (x < 20 ? 0 : 1), 15, 3, 'S'); else if (emo === 'focus') c.hline(x, 15, 4, 'S');      // een ooglid: boos aan de buitenkant, focus helemaal (samengeknepen)
+  }
+  if (vrouw && emo !== 'juich'){ const y = emo === 'schrik' ? 14 : 15; c.px(12, y, 'k'); c.px(28, y, 'k'); }         // wimpers
+}
+function mondVoor(c, emo, vrouw){
+  if (emo === 'blij'){ c.hline(18, 22, 5, 'k'); c.px(17, 21, 'k'); c.px(23, 21, 'k'); if (vrouw) c.hline(19, 23, 3, 'p'); return; }
+  if (emo === 'juich'){
+    c.hline(18, 21, 5, 'k'); c.px(17, 22, 'k'); c.hline(18, 22, 5, 'i'); c.px(23, 22, 'k');                  // bovenlip en tanden
+    c.hline(17, 23, 2, 'k'); c.hline(19, 23, 3, 'p'); c.hline(22, 23, 2, 'k'); c.hline(18, 24, 5, 'k');      // de tong en de onderlip
+    return;
+  }
+  if (emo === 'baal'){ c.hline(19, 22, 3, 'k'); c.px(18, 23, 'k'); c.px(22, 23, 'k'); if (vrouw) c.px(20, 23, 'p'); return; }
+  if (emo === 'schrik'){ c.rect(19, 21, 3, 3, 'k'); c.px(18, 22, 'k'); c.px(22, 22, 'k'); c.px(20, 22, 'p'); return; }
+  if (emo === 'boos'){ c.hline(18, 22, 5, 'k'); c.px(17, 23, 'k'); c.px(23, 23, 'k'); return; }
+  if (emo === 'focus'){ c.hline(17, 21, 7, 'k'); c.px(17, 22, 'k'); c.hline(18, 22, 5, 'i'); c.px(20, 22, 'k'); c.px(23, 22, 'k'); c.hline(17, 23, 7, 'k'); return; } // de tanden op elkaar
+  if (vrouw){ c.hline(18, 22, 5, 'k'); c.hline(19, 23, 3, 'p'); } else c.hline(18, 22, 5, 'k');
+}
+function gezichtZij(c, emo, vrouw){
+  const dik = vrouw ? 1 : 2;
+  if (emo === 'juich' || emo === 'schrik') c.line(25, 11, 30, 11, 'k', emo === 'schrik' ? 1 : dik);
+  else if (emo === 'baal') c.line(25, 13, 30, 11, 'k', dik);
+  else if (emo === 'boos') c.line(25, 11, 30, 13, 'k', dik);
+  else if (vrouw) c.line(25, 13, 30, 13, 'k', 1); else c.line(25, 12, 30, 13, 'k', 2);
+  if (emo === 'juich'){ c.px(26, 17, 'k'); c.px(27, 16, 'k'); c.px(28, 16, 'k'); c.px(29, 17, 'k'); }
+  else if (emo === 'schrik'){ c.rect(26, 14, 4, 5, 'i'); c.rect(28, 16, 1, 2, 'k'); }
+  else {
+    c.rect(26, 15, 4, 4, 'i');
+    if (emo === 'baal'){ c.rect(28, 17, 2, 2, 'k'); c.hline(26, 15, 4, 'S'); }
+    else { c.rect(28, 16, 2, 3, 'k'); if (emo === 'boos' || emo === 'focus') c.hline(26, 15, 4, 'S'); }
+  }
+  if (vrouw && emo !== 'juich') c.px(30, emo === 'schrik' ? 14 : 15, 'k');
+}
+function mondZij(c, emo, vrouw){
+  if (emo === 'blij'){ c.hline(28, 22, 3, 'k'); c.px(31, 21, 'k'); if (vrouw) c.px(29, 23, 'p'); return; }
+  if (emo === 'juich'){ c.rect(28, 21, 4, 3, 'k'); c.hline(28, 22, 3, 'i'); c.px(29, 23, 'p'); c.px(30, 23, 'p'); c.hline(28, 24, 3, 'k'); return; }
+  if (emo === 'baal'){ c.hline(28, 22, 2, 'k'); c.px(30, 23, 'k'); return; }
+  if (emo === 'schrik'){ c.rect(29, 21, 3, 3, 'k'); c.px(30, 22, 'p'); return; }
+  if (emo === 'boos'){ c.hline(28, 22, 3, 'k'); c.px(31, 23, 'k'); return; }
+  if (emo === 'focus'){ c.rect(28, 21, 4, 3, 'k'); c.hline(28, 22, 3, 'i'); c.px(29, 22, 'k'); return; }
+  c.hline(28, 22, 3, 'k'); if (vrouw) c.px(29, 23, 'p');
+}
+export function hoofd(kapsel = 'model', vrouw = false, baard = '', emo = ''){
+  baard = vrouw ? '' : baardSoort(baard); emo = emoVan(emo);
+  const sl = kapsel + (vrouw ? '|v' : '') + (baard === 'snor' ? '|snor' : baard ? '|' + baard : '') + (emo ? '|e' + emo : ''); if (HOOFDEN.has(sl)) return HOOFDEN.get(sl);
   const img = sprite(38, 26, c => {
     haarAchter(c, kapsel);
     c.rect(10, 10, 22, 15, 's');
@@ -191,6 +264,14 @@ export function hoofd(kapsel = 'model', vrouw = false, baard = ''){
     c.rect(10, 23, 22, 2, 'S'); c.rect(31, 12, 1, 11, 'S');
     c.rect(5, 14, 3, 5, 's'); c.px(5, 16, 'S'); c.rect(34, 14, 3, 5, 'S');
     haarVoor(c, kapsel);
+    if (emo){
+      gezichtVoor(c, emo, vrouw);
+      c.rect(11, 20, 3, 1, 'p'); c.rect(28, 20, 3, 1, 'p');
+      c.px(20, 19, 'S');
+      gezichtshaar(c, baard, false, false); mondVoor(c, emo, vrouw); // (de mond over de baard heen)
+      verouder(c, kapsel, 'voor');
+      return;
+    }
     wenkbrauwen(c, vrouw);
     c.rect(13, 15, 4, 4, 'i'); c.rect(15, 16, 2, 3, 'k'); // (oogwit: 'i', los van het accent 'w' van het shirt)
     c.rect(24, 15, 4, 4, 'i'); c.rect(26, 16, 2, 3, 'k');
@@ -204,9 +285,9 @@ export function hoofd(kapsel = 'model', vrouw = false, baard = ''){
   HOOFDEN.set(sl, img); return img;
 }
 // Van opzij (stijlbron: _hoofd_zij): gezicht x 15-31 naar rechts, oor in het midden, haar op het achterhoofd
-export function hoofdZij(kapsel = 'model', vrouw = false, baard = ''){
-  baard = vrouw ? '' : baardSoort(baard);
-  const sl = 'zij|' + kapsel + (vrouw ? '|v' : '') + (baard ? '|' + baard : ''); if (HOOFDEN.has(sl)) return HOOFDEN.get(sl);
+export function hoofdZij(kapsel = 'model', vrouw = false, baard = '', emo = ''){
+  baard = vrouw ? '' : baardSoort(baard); emo = emoVan(emo);
+  const sl = 'zij|' + kapsel + (vrouw ? '|v' : '') + (baard ? '|' + baard : '') + (emo ? '|e' + emo : ''); if (HOOFDEN.has(sl)) return HOOFDEN.get(sl);
   const img = sprite(38, 26, c => {
     haarZijAchter(c, kapsel);
     c.rect(15, 10, 17, 15, 's');                                                              // gezicht
@@ -215,6 +296,13 @@ export function hoofdZij(kapsel = 'model', vrouw = false, baard = ''){
     c.img.set(31, 24, 0); c.px(30, 24, 'S'); c.px(31, 23, 'S');                               // een ronde kin (geen blokhoek)
     c.rect(17, 13, 4, 6, 's'); c.rect(18, 15, 2, 2, 'S'); c.vline(21, 14, 4, 'S'); c.hline(18, 19, 2, 'S'); // oor
     haarZijVoor(c, kapsel); // (de pony raakt neus, kaak en oor niet: bij het kapsel uit de stijlbron blijft elke pixel gelijk)
+    if (emo){
+      gezichtZij(c, emo, vrouw);
+      c.rect(23, 20, 3, 1, 'p');
+      gezichtshaar(c, baard, true, false); mondZij(c, emo, vrouw);
+      verouder(c, kapsel, 'zij');
+      return;
+    }
     if (vrouw) c.line(25, 13, 30, 13, 'k', 1); else c.line(25, 12, 30, 13, 'k', 2);          // wenkbrauw
     c.rect(26, 15, 4, 4, 'i'); c.rect(28, 16, 2, 3, 'k');                                     // oog
     if (vrouw) c.px(30, 15, 'k');                                                              // wimper
@@ -580,6 +668,7 @@ export function speler(c, P, v = {}){
   const pat = kleding === 'bloot' ? 'spier' + sp + (v.vrouw ? 'v' : '') : v.patroon || 'strepen';
   const hy = P.y ?? opGrond(P) - (P.hoog ?? 0), ox = R(P.x - 21), oy = R(hy - HEUP + (P.dy ?? 0)), hand = P.hand ?? 's';
   const [dx, dy] = P.hd ?? [0, 0], rt = P.richting, achterHand = hand === 's' ? 'S' : 'Q';
+  const emo = P.emo || v.emo || ''; // (de emotie op het gezicht: de pose wint van de look)
   const tat = leesTattoo(v.kapsel) || {r:0, l:0}; // (r = de voorste arm, l = de achterste)
   if (rt === 'voor' || rt === 'achter'){
     const rug = rt === 'achter';
@@ -589,7 +678,7 @@ export function speler(c, P, v = {}){
     tekenArmV(c, ox + 11, oy + 28, P.aL, -1, achterHand, P.arm, T, false, rug ? tat.r : tat.l);
     tekenArmV(c, ox + 30, oy + 28, P.aR, 1, hand, P.arm, T, true, rug ? tat.l : tat.r);
     if (v.band){ const kx = rug ? ox + 12 : ox + 29; c.rect(kx - 1, oy + 30, 3, 3, '%'); }
-    c.stamp(rug ? hoofdRug(v.kapsel || 'model') : hoofd(v.kapsel || 'model', !!v.vrouw, v.snor ? 'snor' : v.baard), ox + dx, oy + dy);
+    c.stamp(rug ? hoofdRug(v.kapsel || 'model') : hoofd(v.kapsel || 'model', !!v.vrouw, v.snor ? 'snor' : v.baard, emo), ox + dx, oy + dy);
     if (P.bal && v.bal !== false) c.stamp(BAL, R(P.bal[0]) - 5, R(P.bal[1]) - 5, {rot:P.balRot || 0});
     return [ox + 30, oy + 40 + ROMP_EXTRA];
   }
@@ -603,7 +692,7 @@ export function speler(c, P, v = {}){
   tekenBeen(c, ox + hL[0], oy + hL[1], P.lL, false, T, vL >= laag - 1.5);
   tekenBeen(c, ox + hR[0], oy + hR[1], P.lR, true, T, vR >= laag - 1.5);
   c.stamp(rek(zij ? rompZij(kleding, pat) : romp(kleding, pat)), ox, oy);
-  c.stamp(zij ? hoofdZij(v.kapsel || 'model', !!v.vrouw, v.snor ? 'snor' : v.baard) : hoofd(v.kapsel || 'model', !!v.vrouw, v.snor ? 'snor' : v.baard), ox + dx, oy + dy);
+  c.stamp(zij ? hoofdZij(v.kapsel || 'model', !!v.vrouw, v.snor ? 'snor' : v.baard, emo) : hoofd(v.kapsel || 'model', !!v.vrouw, v.snor ? 'snor' : v.baard, emo), ox + dx, oy + dy);
   const voorHand = tekenArm(c, ox + sR[0], oy + sR[1], P.aR, true, hand, P.arm, T, v.band, tat.r);
   if (P.extra && P.voor) P.extra(c, {ox, oy, hy});
   if (P.bal && v.bal !== false) c.stamp(BAL, R(P.bal[0]) - 5, R(P.bal[1]) - 5, {rot:P.balRot || 0});

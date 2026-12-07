@@ -1,5 +1,6 @@
 import { S, waarde } from '../../core/state.js';
 import { clamp, esc, geldTxt } from '../../core/utils.js';
+import { vPortret } from '../portret.js';
 
 /* ===================== Dashboard ===================== */
 // Een strook bovenaan het weekscherm (en bij een gebeurtenis) met in één oogopslag hoe je ervoor staat: fitheid, moraal, focus,
@@ -23,7 +24,7 @@ export function vDashboard(){
   const sp = S.sp, w = waarde(sp), w0 = S.ss && S.ss.waarde0, d = w0 ? w - w0 : 0, zichtbaar = d && Math.abs(d) >= w0 * .02;
   const contract = sp.clubloos ? `<b>Geen club</b><span class="ds muted">vrije speler</span>`
     : `<b class="${sp.contract <= 0 ? 'fouttxt' : sp.contract === 1 ? 'geeltxt' : ''}">nog ${Math.max(sp.contract, 0)} jaar</b><span class="ds muted">${geldTxt(sp.salaris)} per jaar</span>`;
-  return `<section class="dash" aria-label="Hoe je ervoor staat">
+  return `<section class="dash met-portret" aria-label="Hoe je ervoor staat">${vPortret('dash')}
     <div class="dmeters">${DASH_METERS.map(([k, n]) => meter(k, n)).join('')}</div>
     <div class="dgetal" title="Wat een club ongeveer voor je moet betalen"><span class="dk">Marktwaarde</span><b>${geldTxt(w)}</b>${zichtbaar ? `<span class="ds ${d > 0 ? 'goedtxt' : 'fouttxt'}">${d > 0 ? '▲ +' : '▼ −'}${geldTxt(Math.abs(d))} dit seizoen</span>` : `<span class="ds muted">${esc('stabiel')}</span>`}</div>
     <div class="dgetal"><span class="dk">Contract</span>${contract}</div>

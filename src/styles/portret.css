@@ -1,0 +1,18 @@
+/* ===================== Jouw pixelspeler (render/portret.js) ===================== */
+.portret{display:block;image-rendering:pixelated;image-rendering:crisp-edges;width:auto;flex:none}
+/* in de zijbalk: naast je klasse, op een klein podiumpje */
+.speler.met-portret{grid-template-columns:auto auto minmax(0,1fr)}
+.portret-zij{height:96px;padding:4px 6px 0;border-radius:10px;
+  background:radial-gradient(ellipse 60% 12% at 50% 94%,rgba(0,0,0,.45),transparent 70%),linear-gradient(180deg,rgba(25,227,196,.10),rgba(122,92,255,.06));
+  border:1px solid var(--lijn)}
+/* in het dashboard: alleen op een smal scherm (daar staat de zijbalk ver naar beneden); op een breed scherm staat hij al in de zijbalk */
+.portret-dash{display:none}
+@media (max-width:860px){
+  .dash.met-portret{grid-template-columns:auto 1fr 1fr}
+  .dash.met-portret .portret-dash{display:block;height:84px;grid-row:1 / span 2;align-self:end}
+  .dash.met-portret .dmeters{grid-column:2 / -1}
+  .dash.met-portret .dgetal:first-of-type{border-left:0;padding-left:0}
+}
+@media (max-width:480px){
+  .dash.met-portret .portret-dash{height:64px}
+}

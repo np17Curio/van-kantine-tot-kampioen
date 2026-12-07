@@ -6,7 +6,7 @@
 // Daarna lopen de laatste 16 beelden van de tribune door tot je verder klikt (zoals de huldiging).
 // Achtergronden, net, bal en fans worden in sleutels getekend en ingekleurd; de spelers komen uit atlas.js (frame).
 import { BAL, Doek, FRAME_DY, Img, inkleuren, sprite } from './rig.js';
-import { donker, frame, frameOp, lookVan } from './atlas.js';
+import { donker, frame, frameOp, lookVan, metEmo } from './atlas.js';
 import { ANIMS } from './animaties.js';
 import { fans } from './opkomst.js';
 import { regelBreedte, tekst, zonderAccent } from './font.js';
@@ -159,16 +159,17 @@ export function maakMijlpaal(info = {}){
     g.drawImage(net(bol), 0, 0);
     // de keeper: klaar, en net te laat in de sprong
     const kx = 168;
-    if (f < M_MOMENT.schot + 4) zet(g, keeper, 'keeperKlaar', frameOp('keeperKlaar', f / M_FPS), kx, true);
-    else zet(g, keeper, 'spring', Math.min(7, f - M_MOMENT.schot - 4), kx, true);
+    // (zijn gezicht: geconcentreerd, dan schrikken als de bal komt, en balen als hij erin ligt)
+    if (f < M_MOMENT.schot + 4) zet(g, metEmo(keeper, f < M_MOMENT.schot ? 'focus' : 'schrik'), 'keeperKlaar', frameOp('keeperKlaar', f / M_FPS), kx, true);
+    else zet(g, metEmo(keeper, f >= M_MOMENT.goal ? 'baal' : 'schrik'), 'spring', Math.min(7, f - M_MOMENT.schot - 4), kx, true);
     // jij
     if (soort === 'kop'){
       if (f < 8) zet(g, ik, 'sta', frameOp('sta', f / M_FPS), SCH); else zet(g, ik, 'kop', Math.min(7, f - 8), SCH);
     } else {
       const aanloop = M_MOMENT.schot - 4, x0 = soort === 'pen' ? SCH - 30 : 8;
-      if (f < aanloop){ const x = x0 + (SCH - x0) * f / aanloop; zet(g, ik, 'ren', f % 8, x);
+      if (f < aanloop){ const x = x0 + (SCH - x0) * f / aanloop; zet(g, metEmo(ik, 'focus'), 'ren', f % 8, x);
         g.drawImage(bal[(f >> 1) % 4], Math.round(x + 14 + (f % 4 < 2 ? 2 : 0)) - 6, GY - 11); }
-      else { const i = Math.min(7, f - aanloop); zet(g, ik, 'schiet', i, SCH); if (f < M_MOMENT.schot) g.drawImage(bal[0], SCH + 18 - 6, GY - 11); }
+      else { const i = Math.min(7, f - aanloop); zet(g, f >= M_MOMENT.goal ? metEmo(ik, 'juich') : ik, 'schiet', i, SCH); if (f < M_MOMENT.schot) g.drawImage(bal[0], SCH + 18 - 6, GY - 11); }
     }
     if (b && !inNet) g.drawImage(bal[f % 4], Math.round(b[0]) - 6, Math.round(b[1]) - 6);
     if (f >= M_MOMENT.goal + 1){ const gt = goalTekst[f === M_MOMENT.goal + 1 ? 0 : 1]; g.drawImage(gt, 92 - gt.width / 2, 14 - (f % 4 < 2 ? 1 : 0)); }

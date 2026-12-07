@@ -98,7 +98,7 @@ function spandoek(titel, liga){
 // ---------- de figuren (van voren, alleen het bovenlijf steekt boven de reling uit) ----------
 const HEUP = 80, FIG_W = 100, FIG_H = 110;
 // teamgenoten: zwaaien met één arm (twee beelden om en om), de andere arm op de reling of ook omhoog
-const ZWAAI = [{aL:[-160, -30], aR:[30, -20], arm:1.3}, {aL:[-130, 10], aR:[30, -20], arm:1.3}, {aL:[-150, -20], aR:[150, 20], arm:1.3}, {aL:[-120, -30], aR:[120, 30], arm:1.3}];
+const ZWAAI = [{aL:[-160, -30], aR:[30, -20], arm:1.3, emo:'blij'}, {aL:[-130, 10], aR:[30, -20], arm:1.3, emo:'blij'}, {aL:[-150, -20], aR:[150, 20], arm:1.3, emo:'juich'}, {aL:[-120, -30], aR:[120, 30], arm:1.3, emo:'juich'}];
 function maatBeeld(v, i){
   const img = new Img(FIG_W, FIG_H), c = new Doek(img);
   speler(c, {x:50, y:HEUP, lL:[-5, 10], lR:[10, 15], ...ZWAAI[i]}, v);
@@ -114,7 +114,7 @@ function jijBeeld(f, v, doek){
     return [sx + Math.sin(r(a)) * l1 + Math.sin(r(a + b)) * l2, HEUP - 11 + Math.cos(r(a)) * l1 + Math.cos(r(a + b)) * l2]; };
   const hL = arm(B.x - 10, P.aL), hR = arm(B.x + 9, P.aR), [[g1x, g1y], [g2x]] = doek.grip;
   const px = Math.round((hL[0] + hR[0]) / 2 - (g1x + g2x) / 2), py = Math.round(Math.min(hL[1], hR[1]) - g1y);
-  speler(c, {...B, ...P, voor:true, extra:k => k.stamp(doek.img, px, py)}, v);
+  speler(c, {...B, ...P, voor:true, emo:'juich', extra:k => k.stamp(doek.img, px, py)}, v);
   vuist(c, Math.round(hL[0]), Math.round(hL[1]), 'S'); vuist(c, Math.round(hR[0]), Math.round(hR[1]), 's');
   return img.outline(107);
 }

@@ -48,6 +48,65 @@ function weerBeweegt(dt, tijd){
     for (let i = 0, n = 0; i < p.length; i += 3, n++){ p[i + 1] -= 1.5 * dt; p[i] += Math.sin(tijd * .8 + n) * .5 * dt; p[i + 2] += Math.cos(tijd * .6 + n * 1.7) * .3 * dt; if (p[i + 1] < 0) p[i + 1] += 28; }
     a.needsUpdate = true; }
 }
+// ---------- het publiek ----------
+// T.publiek (render/pitch.js publiekInfo): {derby, thuis, legende, spandoek:[tekst, tekst]}. Bij een derby houdt elke kant sjaals omhoog
+// in de eigen clubkleuren; na een goal springt de kant die juicht op, met een golf die over de tribune loopt (±3 s);
+// ben je hier een clublegende, dan hangen er spandoeken met je naam bij de thuisfans
+const GOLF_S = 3.2;
+function pubKleuren(P, tenues){
+  if (!P || !P.derby || !tenues) return [null, null];
+  const k = t => t && t.shirt ? [t.shirt, t.accent && t.accent !== t.shirt ? t.accent : '#ffffff'] : null;
+  const wij = k(tenues.wij), zij = k(tenues.zij);
+  return P.thuis !== false ? [wij, zij] : [zij, wij]; // [thuisfans, uitvak]
+}
+function zetPubliek(P, tenues){
+  const [thuis, uit] = pubKleuren(P, tenues), pub = R.pub;
+  // de texturen per kant (thuis: tribune 0 en 1, uit: tribune 2); alleen opnieuw tekenen als de kleuren veranderen
+  for (const [kant, kl, tribs] of [['thuis', thuis, [0, 1]], ['uit', uit, [2]]]){
+    const sl = kl ? kl.join() : '-'; if (pub.kleur[kant] === sl) continue;
+    const oud = pub.tex && pub.tex[kant]; pub.kleur[kant] = sl; pub.tex = pub.tex || {};
+    const nieuw = kl ? {basis:publiekTex({sjaal:kl}), juich:publiekTex({sjaal:kl, juich:true})} : R.pubTex;
+    for (const t of tribs) for (const v of ['basis', 'juich']){ R.pubM[t][v].map = nieuw[v]; R.pubM[t][v].needsUpdate = true; }
+    if (oud && oud !== R.pubTex){ oud.basis.dispose(); oud.juich.dispose(); } pub.tex[kant] = nieuw;
+  }
+  // spandoeken: bij de thuisfans als jij thuis speelt, anders in het uitvak
+  const doek = P && P.legende && P.spandoek && P.spandoek.length ? P.spandoek : null, ons = P && P.thuis === false ? [2] : [0, 1];
+  const kl = tenues && tenues.wij ? [tenues.wij.shirt || '#c62828', tenues.wij.accent && tenues.wij.accent !== tenues.wij.shirt ? tenues.wij.accent : '#ffffff'] : ['#c62828', '#ffffff'];
+  const sleutel = doek ? doek.join('|') + '|' + kl.join() + '|' + ons.join() : '';
+  if (pub.doek === sleutel) return; pub.doek = sleutel;
+  for (const d of R.spandoeken){
+    const aan = !!doek && ons.includes(d.trib); d.mesh.visible = aan;
+    if (d.mesh.material.map){ d.mesh.material.map.dispose(); d.mesh.material.map = null; }
+    if (aan){ d.mesh.material.map = spandoekTex(doek[d.nr % doek.length], kl[0], kl[1]); }
+    d.mesh.material.needsUpdate = true;
+  }
+}
+function publiekBeweegt(T, nu){
+  if (!R.pubSeg || !R.pubSeg.length) return;
+  const P = T.publiek || null, tijd = nu / 1000, pub = R.pub;
+  zetPubliek(P, T.ploegen && T.ploegen.tenues);
+  // een nieuw juichmoment: [thuiskant, uitkant]. Wij scoren: onze kant juicht (thuis: tribune 0 en 1, uit: het uitvak)
+  const wij = T.tekst === 'GOAL!' || /^Raak/.test(T.tekst || ''), zij = T.tekst === 'Tegengoal', wijThuis = !P || P.thuis !== false;
+  const juicht = [wijThuis ? wij : zij, wijThuis ? zij : wij];
+  for (let k = 0; k < 2; k++){ if (juicht[k] && !pub.was[k]) pub.t0[k] = tijd; pub.was[k] = juicht[k]; if (pub.t0[k] != null && (tijd < pub.t0[k] || tijd - pub.t0[k] > GOLF_S)) pub.t0[k] = null; }
+  const derby = !!(P && P.derby);
+  if (pub.t0[0] == null && pub.t0[1] == null && !derby){ if (pub.rust) return; pub.rust = true; for (const s of R.pubSeg){ s.mesh.position.z = .04; s.mesh.material = R.pubM[s.trib].basis; } return; }
+  pub.rust = false;
+  for (const s of R.pubSeg){
+    const t0 = pub.t0[s.trib === 2 ? 1 : 0], a = t0 != null ? tijd - t0 : null;
+    let dz = 0;
+    if (a != null){
+      const uit = Math.max(0, 1 - Math.max(0, a - GOLF_S + .6) / .6);                         // (op het eind zakt iedereen weer)
+      const golf = Math.exp(-(((s.u - (a / 1.4) % 1) * 6) ** 2));                             // (de golf loopt over de tribune)
+      dz = (.22 * Math.abs(Math.sin(tijd * 9 + s.i * 1.7)) + .95 * golf) * uit;
+      s.mesh.material = R.pubM[s.trib].juich;
+    } else {
+      if (derby) dz = .07 * (1 + Math.sin(tijd * 2.4 + s.u * 11 + s.trib)); // (sjaals deinen rustig mee)
+      s.mesh.material = R.pubM[s.trib].basis;
+    }
+    s.mesh.position.z = .04 + dz;
+  }
+}
 const KOP_KLAP_MS = 160; // (hoe lang de klap van een kopbal te zien is, daarna komt hij uit)
 // Hoe ver (in pixels van het figuur) het laagste stukje van een plaatje onder zijn draaipunt komt als het rot gedraaid is
 // (three.js draait een sprite tegen de klok in: een punt (x, y) gaat naar y' = x·sin + y·cos). De omtrek (per rij de buitenste
@@ -102,12 +161,31 @@ export function veldTex(max){
   t.anisotropy = max; return {t, w:105 + 2 * M, h:68 + 2 * M};
 }
 // Publiek op de tribune: een zee van gekleurde stipjes
-export function publiekTex(){
-  return canvasTex(512, 128, (g, w, h) => {
+// Het publiek als textuur: stipjes (hoofden en shirts). juich: iedereen met de armen omhoog; sjaal: [kleur1, kleur2], dan houden
+// de fans sjaals in de clubkleuren boven hun hoofd (bij een derby). Zonder opties is het de gewone, rustige tribune
+export function publiekTex(opt = {}){
+  const t = canvasTex(512, 128, (g, w, h) => {
     g.fillStyle = '#1a2238'; g.fillRect(0, 0, w, h);
     const kl = ['#c6f432', '#e8ecf5', '#38bdf8', '#e05252', '#8c97b0', '#f5c84c', '#2a3654'];
     for (let i = 0; i < 2600; i++){ g.fillStyle = kl[(i * 7 + (i >> 3)) % kl.length]; g.globalAlpha = .35 + ((i * 13) % 10) / 20; g.fillRect((i * 37) % w, (i * 53 % h), 2, 2); }
     g.globalAlpha = 1;
+    if (!opt.juich && !opt.sjaal) return;
+    const huid = ['#f1c9a5', '#d9a47c', '#a86b47', '#6e452c'];
+    for (let r = 0; r < 8; r++) for (let k = 0; k < 42; k++){
+      const x = k * 12.2 + (r % 2) * 6 + ((k * 7 + r * 3) % 4), y = r * 16 + 9 + ((k + r) % 3), op = opt.juich ? 4 : 0;
+      if (opt.juich){ g.fillStyle = huid[(k + r * 5) % 4]; g.fillRect(x, y - 6, 2, 6); g.fillRect(x + 8, y - 6, 2, 6); } // (armen omhoog)
+      if (opt.sjaal && (k + r) % 3 !== 2){ for (let j = 0; j < 5; j++){ g.fillStyle = opt.sjaal[j % 2]; g.fillRect(x + j * 2, y - 4 - op, 2, 3); } } // (een gestreepte sjaal boven het hoofd)
+    }
+  });
+  t.wrapS = THREE.RepeatWrapping; return t;
+}
+// Een spandoek met tekst (jouw naam als je een clublegende bent), in de clubkleuren
+export function spandoekTex(tekst, bg = '#c62828', fg = '#ffffff'){
+  return canvasTex(512, 96, (g, w, h) => {
+    g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.fillRect(0, 6, w, 4); g.fillRect(0, h - 10, w, 4);
+    let px = 60; g.textAlign = 'center'; g.textBaseline = 'middle';
+    do { g.font = `900 ${px}px system-ui,sans-serif`; px -= 4; } while (px > 20 && g.measureText && g.measureText(tekst).width > w - 30);
+    g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.45)'; g.strokeText(tekst, w / 2, h / 2 + 2); g.fillStyle = fg; g.fillText(tekst, w / 2, h / 2 + 2);
   });
 }
 function netTex(){
@@ -142,16 +220,32 @@ function maak(){
       const m = new THREE.Mesh(new THREE.CircleGeometry(1, 20), new THREE.MeshBasicMaterial({color:0x8fa6c4, transparent:true, opacity:.32, depthWrite:false}));
       m.rotation.x = -Math.PI / 2; m.position.set(wx(px + (rnd() - .5) * 3), .012, wz(py + (rnd() - .5) * 3)); m.scale.set(1.2 + rnd() * 2.4, .7 + rnd() * 1.3, 1); plassen.add(m);
     } }
-  const pub = publiekTex(); pub.wrapS = THREE.RepeatWrapping;
-  const tribune = (lengte, x, z, ry) => {
-    const g = new THREE.Group(), tex = pub.clone(); tex.needsUpdate = true; tex.repeat.set(lengte / 30, 1);
-    const vlak = new THREE.Mesh(new THREE.PlaneGeometry(lengte, 16), new THREE.MeshLambertMaterial({map:tex}));
-    vlak.rotation.x = -.62; vlak.position.y = 7; g.add(vlak);
+  // Het publiek: per tribune een rij vakken van ±10 m (die kunnen apart opspringen voor een golf), op een donkere achterkant.
+  // Alle vakken van een tribune delen twee materialen (rustig en juichend); de uv's van elk vak wijzen naar zijn eigen stuk textuur.
+  // Tribune 0 (lang, achter) en 1 (links) zijn van de thuisploeg, tribune 2 (rechts) is het uitvak
+  const pubBasis = publiekTex(), pubJuich = publiekTex({juich:true}), achterM = new THREE.MeshLambertMaterial({color:0x141a2c});
+  const pubM = [0, 1, 2].map(() => ({basis:new THREE.MeshLambertMaterial({map:pubBasis}), juich:new THREE.MeshLambertMaterial({map:pubJuich})}));
+  const pubSeg = [], spandoeken = [];
+  const tribune = (lengte, x, z, ry, trib) => {
+    const g = new THREE.Group(), rang = new THREE.Group(); rang.rotation.x = -.62; rang.position.y = 7; g.add(rang);
+    rang.add(new THREE.Mesh(new THREE.PlaneGeometry(lengte, 16), achterM));
+    const n = Math.max(1, Math.round(lengte / 10)), sl = lengte / n;
+    for (let i = 0; i < n; i++){
+      const geo = new THREE.PlaneGeometry(sl, 16), uv = geo.attributes.uv;
+      for (let j = 0; j < uv.count; j++) uv.setX(j, (i * sl + uv.getX(j) * sl) / 30 + trib * .37);
+      const m = new THREE.Mesh(geo, pubM[trib].basis); m.position.set(-lengte / 2 + sl * (i + .5), 0, .04); rang.add(m);
+      pubSeg.push({mesh:m, trib, u:(i + .5) / n, i: i + trib * 17});
+    }
+    // spandoeken (alleen zichtbaar als je een clublegende bent): onderaan het vak, net voor het publiek
+    for (const sx of lengte > 120 ? [-lengte * .22, lengte * .22] : [0]){
+      const d = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.1), new THREE.MeshLambertMaterial({side:THREE.DoubleSide}));
+      d.position.set(sx, -5.4, .12); d.visible = false; rang.add(d); spandoeken.push({mesh:d, trib, nr:spandoeken.length});
+    }
     const dak = new THREE.Mesh(new THREE.BoxGeometry(lengte, .6, 9), new THREE.MeshLambertMaterial({color:0x10172a})); dak.position.set(0, 15.5, -4); g.add(dak);
     const reclame = new THREE.Mesh(new THREE.BoxGeometry(lengte, 1, .2), new THREE.MeshBasicMaterial({color:0x172036})); reclame.position.set(0, .5, 6.5); g.add(reclame);
     g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
   };
-  tribune(150, 0, -50, 0); tribune(100, -66, 0, Math.PI / 2); tribune(100, 66, 0, -Math.PI / 2);
+  tribune(150, 0, -50, 0, 0); tribune(100, -66, 0, Math.PI / 2, 1); tribune(100, 66, 0, -Math.PI / 2, 2);
   const lampM = new THREE.MeshBasicMaterial({color:0xfff6d8}), spots = [], halo = [];
   const haloTex = canvasTex(64, 64, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,246,216,.95)'); r.addColorStop(.25, 'rgba(255,240,200,.45)'); r.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
   for (const [x, z] of [[-62, -46], [62, -46], [-62, 46], [62, 46]]){
@@ -205,7 +299,8 @@ function maak(){
     scene.add(g);
   }
   return {renderer, scene, camera, doelen, bal, balSchaduw, bankjes:{}, ring, kaart, kaartM, schaduwM, spelers:{}, vorigeBal:null, vorigeNu:0, nr:null, nrSprite:null, camX:null,
-    hemi, zon, veldM, randM, regen, sneeuw, weer:undefined, lampM, spots, halo, plassen};
+    hemi, zon, veldM, randM, regen, sneeuw, weer:undefined, lampM, spots, halo, plassen,
+    pubM, pubSeg, spandoeken, pubTex:{basis:pubBasis, juich:pubJuich}, pub:{kleur:{}, doek:'', t0:[null, null], was:[false, false], rust:true}};
 }
 
 // Een speler: een platte pixelsprite (pixel/rig.js, in de stijl van art/chibi_anims.px.js) die altijd naar de camera kijkt,
@@ -385,6 +480,7 @@ export function teken3D(T, nu){
   if (!R) return;
   const echtDt = R.vorigeNu ? (nu - R.vorigeNu) / 1000 : 0;
   zetWeer(T.weer); weerBeweegt(echtDt, nu / 1000);
+  try { publiekBeweegt(T, nu); } catch (e){ if (!R.pubFout){ R.pubFout = true; console.warn('publiek', e); } } // (het publiek is versiering: nooit het veld laten vastlopen)
   const dt = Math.min(.1, Math.max(0, echtDt)); R.vorigeNu = nu;
   const tijd = nu / 1000, bal = T.bal, gezien = new Set();
   const juichWij = T.tekst === 'GOAL!' || /^Raak/.test(T.tekst || ''), juichZij = T.tekst === 'Tegengoal';

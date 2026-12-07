@@ -56,8 +56,8 @@ const BAAS = sprite(7, 9, c => { c.rect(2, 0, 3, 1, 'n'); c.rect(2, 1, 3, 3, 's'
 // ---------- de figuren ----------
 const POSE = {
   staan:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[8, 10]},
-  zwaai:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[150, 20], arm:1.3},
-  zwaai2:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[120, 30], arm:1.3},
+  zwaai:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[150, 20], arm:1.3, emo:'blij'},
+  zwaai2:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[120, 30], arm:1.3, emo:'blij'},
   zstaan:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-4, 8], aR:[4, 8], zij:true},
   zhand:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-5, 10], aR:[80, 5], zij:true},
   zhand2:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-5, 10], aR:[74, 8], zij:true},

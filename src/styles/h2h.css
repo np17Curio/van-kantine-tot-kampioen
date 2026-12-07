@@ -1,0 +1,14 @@
+/* ===================== Head-to-head na de wedstrijd (render/views/h2h.js) ===================== */
+.h2h{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}
+.h2h-kaart{background:var(--diep);border:1px solid var(--lijn);border-radius:10px;padding:10px 12px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.h2h-kop{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.h2h-vs{font-family:var(--f-display);font-size:1.05rem;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2h-vs i{font-style:normal;color:var(--roze);font-size:.8rem;margin:0 4px}
+.h2h-tabel{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.85rem}
+.h2h-tabel th,.h2h-tabel td{padding:3px 6px;text-align:right;border-bottom:1px dashed var(--lijn)}
+.h2h-tabel th[scope=row]{text-align:left;font-weight:400;color:var(--mist);font-family:var(--f-mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.h2h-tabel thead th{color:var(--mist);font-weight:500;font-size:.75rem}
+.h2h-tabel tr:last-child th,.h2h-tabel tr:last-child td{border-bottom:0}
+.h2h-voor{color:var(--goed);font-weight:700}
+.h2h-voor::before{content:'▲ ';font-size:.6rem;vertical-align:middle}
+.h2h-zin{margin:6px 0 0;font-size:.85rem;color:var(--krijt)}

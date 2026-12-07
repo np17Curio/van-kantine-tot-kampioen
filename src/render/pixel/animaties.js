@@ -64,7 +64,7 @@ const KOP = [
   {x:39, lL:[30, 65], lR:[15, 55], aL:[-45, 20], aR:[-25, 30], hoog:12, hd:[4, 3], zij:true},
 ];
 // de gestrekte duikhouding (70×90), zoals de stijlbron hem stempelt
-const DUIK_P = {x:35, y:58, lL:[-6, 0], lR:[6, 5], aL:[-172, 0], aR:[172, 0], hand:'q', arm:2.2, hd:[0, 5]};
+const DUIK_P = {x:35, y:58, lL:[-6, 0], lR:[6, 5], aL:[-172, 0], aR:[172, 0], hand:'q', arm:2.2, hd:[0, 5], emo:'focus'};
 const duikhouding = v => sprite(70, 90, c => speler(c, DUIK_P, v));
 // De duik in vier fasen, minder stijf dan één gestrekte plank (hoeken: 0 = omlaag, 180 = omhoog; tweede getal = hoe ver de knie/elleboog buigt):
 // afzetten (het afzetbeen gestrekt, het andere been opgetrokken, de armen gaan omhoog), vliegen (een knie opgetrokken, de armen
@@ -95,8 +95,8 @@ const alsUit = img => { const o = new Img(img.w, img.h); for (let i = 0; i < img
 // de houdingen van de verdediger (70×90, naar rechts kijkend; de stijlbron stempelt ze gespiegeld)
 const VERD = {
   klaar:{x:35, lL:[30, 70], lR:[35, 75], aL:[-50, 60], aR:[50, 60], hd:[0, 1]},
-  sliding:{x:35, y:64, lL:[10, 110], lR:[10, 0], aL:[-20, 20], aR:[60, 30], hd:[0, 2]},
-  balen:{x:35, y:64, lL:[10, 110], lR:[10, 10], aL:[-150, 40], aR:[150, 40], hd:[0, 3]},
+  sliding:{x:35, y:64, lL:[10, 110], lR:[10, 0], aL:[-20, 20], aR:[60, 30], hd:[0, 2], emo:'focus'},
+  balen:{x:35, y:64, lL:[10, 110], lR:[10, 10], aL:[-150, 40], aR:[150, 40], hd:[0, 3], emo:'baal'},
 };
 const verdediger = (naam, v) => sprite(70, 90, c => speler(c, VERD[naam], v));
 // de sprong over de sliding (frames 6-11 van 'voorbij'): inzet, afzet, twee keer hoog in de lucht, landen, neerkomen
@@ -253,6 +253,24 @@ const SPEL = {
 // De keepersduik en vangbal: altijd met handschoenen (zie rig: v.handschoen)
 // Rennen, lopen en dribbelen in drie aanzichten (rig.js: P.richting): van opzij (de gewone naam), naar je toe (_voor) en van je af (_achter).
 // Dezelfde passen; van voren en achteren valt de diepte weg, zodat hoofd, romp en benen dezelfde kant op kijken
+// ---------- emoties op het gezicht (rig.js: P.emo) ----------
+// Welke emotie bij welke animatie hoort: juichen met de mond wijd open, balen met de mondhoeken omlaag, schrikken bij een val,
+// boos bij een duw of protest, inspanning (de tanden op elkaar) bij een schot, kopbal, duik of in de sportschool.
+// [naam, emotie] voor alle frames, of [naam, emotie, [frames]] voor een deel ervan
+const EMO_ANIM = [
+  ['juich', 'juich'], ['renJuich', 'juich'], ['knieslide', 'juich'], ['spreid', 'juich'], ['pirouette', 'juich'], ['vliegtuig', 'juich'], ['kracht', 'juich'],
+  ['roep', 'juich'], ['shirtUit', 'juich'], ['shirtZwaai', 'juich'], ['shirtOmhoog', 'juich'], ['kangoeroe', 'juich'], ['omhaal', 'focus'],
+  ['lach', 'blij'], ['wuif', 'blij'], ['zwaai', 'blij'], ['klap', 'blij'], ['klapSta', 'blij'], ['klapZit', 'blij'], ['handdruk', 'blij'], ['heupwieg', 'blij'],
+  ['robot', 'blij'], ['polonaise', 'blij'], ['jockey', 'blij'], ['boogschutter', 'focus'], ['ssst', 'blij'], ['zitPraat', 'blij'],
+  ['sorry', 'baal'], ['struikel', 'schrik'], ['val', 'schrik'],
+  ['protest', 'boos'], ['duw', 'boos'], ['kopstoot', 'boos'], ['kaart', 'boos'], ['borst', 'boos'],
+  ['trek', 'focus'], ['schouder', 'focus'], ['steek', 'focus'], ['blok', 'focus'], ['vang', 'focus'], ['volley', 'focus'], ['duik', 'focus'],
+  ['schiet', 'focus', [1, 2, 3, 4, 5]], ['kop', 'focus', [2, 3, 4, 5, 8, 9, 10]], ['spring', 'focus', [2, 3, 4]], ['halter', 'focus', [2]], ['overspring', 'focus'],
+];
+for (const [naam, emo, alleen] of EMO_ANIM){
+  const d = SPEL[naam]; if (!d) continue;
+  SPEL[naam] = {...d, frames:d.frames.map((P, i) => typeof P === 'function' || P.emo || (alleen && !alleen.includes(i)) ? P : {...P, emo})};
+}
 for (const naam of ['ren', 'loop', 'dribbel', 'renJuich']){
   const d = SPEL[naam], met = r => ({...d, frames:d.frames.map(P => typeof P === 'function' ? P : {...P, richting:r})});
   SPEL[naam] = met('zij'); SPEL[naam + '_voor'] = met('voor'); SPEL[naam + '_achter'] = met('achter');

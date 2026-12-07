@@ -54,17 +54,17 @@ const POSE = {
   zhand2:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-5, 10], aR:[74, 8], zij:true},
   pen1:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-5, 10], aR:[66, 30], zij:true},
   pen2:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-5, 10], aR:[60, 36], zij:true},
-  zwaai:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[150, 20], arm:1.3},
-  zwaai2:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[120, 30], arm:1.3},
-  klap1:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-20, 120], aR:[20, 110]},
-  klap2:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-35, 100], aR:[35, 95]},
+  zwaai:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[150, 20], arm:1.3, emo:'blij'},
+  zwaai2:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[120, 30], arm:1.3, emo:'blij'},
+  klap1:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-20, 120], aR:[20, 110], emo:'blij'},
+  klap2:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-35, 100], aR:[35, 95], emo:'blij'},
   // het shirt omhoog: jij met je rechterhand, hij met zijn linkerhand (de handen zitten achter het shirt; de vuisten worden erop getekend)
-  shirtJij:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[100, 40], arm:1.1},
-  shirtHem:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-100, 40], aR:[8, 10], arm:1.1},
+  shirtJij:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[100, 40], arm:1.1, emo:'blij'},
+  shirtHem:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-100, 40], aR:[8, 10], arm:1.1, emo:'blij'},
   // hooghouden: rustig staan, en de bal op de wreef (het rechterbeen omhoog)
   hoog0:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-30, 20], aR:[30, 20]},
-  hoog1:{x:35, lL:[-4, 4], lR:[40, 30], aL:[-40, 30], aR:[35, 25]},
-  hoog2:{x:35, lL:[-4, 4], lR:[60, 20], aL:[-45, 35], aR:[40, 30]},
+  hoog1:{x:35, lL:[-4, 4], lR:[40, 30], aL:[-40, 30], aR:[35, 25], emo:'focus'},
+  hoog2:{x:35, lL:[-4, 4], lR:[60, 20], aL:[-45, 35], aR:[40, 30], emo:'focus'},
   val:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-10, 150], aR:[10, 150]},
 };
 loopCyclus(35).forEach((p, k) => { POSE['l' + k] = p; });

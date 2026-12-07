@@ -119,19 +119,19 @@ function plek(f){
 // ---------- de figuren ----------
 const STAAN = {lL:[-4, 4], lR:[4, 4], aL:[-12, 15], aR:[12, 15]};
 const LOOP = loopCyclus(48);
-const JUICH = [{aL:[-150, -20], aR:[150, 20], arm:1.3}, {aL:[-120, -30], aR:[120, 30], arm:1.3}];
+const JUICH = [{aL:[-150, -20], aR:[150, 20], arm:1.3, emo:'juich'}, {aL:[-120, -30], aR:[120, 30], arm:1.3, emo:'juich'}];
 const BOVEN = [{aL:[-170, -8], aR:[170, 8], arm:1.9}, {aL:[-166, -10], aR:[166, 10], arm:1.85}];
 // Jij: eerst stil op de loper (zenuwachtig), dan juichen, lopen (van opzij), de bal van de sokkel pakken, naast je hoofd houden
 // en boven je hoofd tillen (zoals de prijs in huldiging.js: de bal hangt aan de handen, de vuisten eroverheen)
 function spelerBeeld(f, v){
   const img = new Img(96, 90), c = new Doek(img), B = {x:48, lL:[-5, 10], lR:[10, 15]}, hy = opGrond(B);
   const p = BAL.img, [[gx1, gy1], [gx2]] = BAL.grip;
-  if (f < M.naam) speler(c, {...STAAN, x:48, aL:f >= M.envelop ? [-30, 70] : [-12, 15], aR:f >= M.envelop ? [30, 70] : [12, 15], hd:[0, f % 8 < 4 ? 0 : 1]}, v);
+  if (f < M.naam) speler(c, {...STAAN, x:48, aL:f >= M.envelop ? [-30, 70] : [-12, 15], aR:f >= M.envelop ? [30, 70] : [12, 15], hd:[0, f % 8 < 4 ? 0 : 1], emo:f >= M.envelop ? 'schrik' : 'focus'}, v); // (de spanning: zenuwachtig, dan de envelop)
   else if (f < M.lopen) speler(c, {...STAAN, x:48, ...JUICH[f % 2]}, v);
-  else if (f < M.draai) speler(c, LOOP[f % 8], v);
-  else if (f < M.pak) speler(c, {...STAAN, x:48, aL:[-70, 10], arm:1.5}, v);                       // de bal van de sokkel pakken
+  else if (f < M.draai) speler(c, {...LOOP[f % 8], emo:'blij'}, v);
+  else if (f < M.pak) speler(c, {...STAAN, x:48, aL:[-70, 10], arm:1.5, emo:'blij'}, v);                       // de bal van de sokkel pakken
   else if (f < M.til){                                                                            // de bal naast je hoofd
-    const hand = speler(c, {...B, aL:[-25 + (f % 4 < 2 ? 0 : 6), 40], aR:[118, 12], arm:1.35}, v);
+    const hand = speler(c, {...B, aL:[-25 + (f % 4 < 2 ? 0 : 6), 40], aR:[118, 12], arm:1.35, emo:'blij'}, v);
     c.stamp(p, hand[0] - Math.round((gx1 + gx2) / 2), hand[1] - p.h + 4); vuist(c, hand[0], hand[1] - 1, 's');
   } else {                                                                                        // en de lucht in
     const P = f < M.boven ? {aL:[-140, -20], aR:[140, 20], arm:1.7} : BOVEN[Math.floor(f / 2) % 2];
@@ -139,7 +139,7 @@ function spelerBeeld(f, v){
       return [sx + Math.sin(r(a)) * l1 + Math.sin(r(a + b)) * l2, hy - 11 + Math.cos(r(a)) * l1 + Math.cos(r(a + b)) * l2]; };
     const hL = arm(B.x - 10, P.aL), hR = arm(B.x + 9, P.aR);
     const px = Math.round((hL[0] + hR[0]) / 2 - (gx1 + gx2) / 2), py = Math.round(Math.min(hL[1], hR[1]) - gy1);
-    speler(c, {...B, ...P, voor:true, extra:k => k.stamp(p, px, py)}, v);
+    speler(c, {...B, ...P, voor:true, emo:'juich', extra:k => k.stamp(p, px, py)}, v);
     vuist(c, Math.round(hL[0]), Math.round(hL[1]), 'S'); vuist(c, Math.round(hR[0]), Math.round(hR[1]), 's');
   }
   return img.outline(107); // ('k')
@@ -154,7 +154,7 @@ function presentatorBeeld(f, v){
     else { c.rect(hx - 4, hy - 13, 9, 7, '<'); c.hline(hx - 3, hy - 11, 7, '>'); c.hline(hx - 3, hy - 9, 5, '>'); c.rect(hx - 4, hy - 6, 9, 4, 'w'); c.hline(hx - 4, hy - 6, 9, 'W'); }
     vuist(c, hx, hy - 2, 's');
   }
-  else speler(c, {...B, ...(f % 2 ? {aL:[-20, 120], aR:[20, 110]} : {aL:[-35, 100], aR:[35, 95]})}, v);
+  else speler(c, {...B, emo:'blij', ...(f % 2 ? {aL:[-20, 120], aR:[20, 110]} : {aL:[-35, 100], aR:[35, 95]})}, v);
   return img.outline(107);
 }
 

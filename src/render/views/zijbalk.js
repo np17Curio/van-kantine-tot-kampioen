@@ -26,6 +26,7 @@ import { gewichtVan, lengteTxt, lichaam } from '../../game/speler/lichaam.js';
 import { vHistorie } from '../../game/seizoen/historie.js';
 import { OORDEEL, besteLeagues, mijnLeague } from '../../game/speler/niveau.js';
 import { vr } from '../../core/geslacht.js';
+import { vPortret } from '../portret.js';
 
 export function balk(l, v, cls = ''){ return `<div class="balk ${cls}"><span>${l}</span><span class="b"><i style="width:${clamp(v, 0, 100)}%"></i></span><span class="v">${Math.round(v)}</span></div>`; }
 // Op weg naar de aanvoerdersband: een balk (gemiddelde van alle eisen) en per eis je stand
@@ -168,7 +169,7 @@ export function vZij(){
   const prive = [sp.leeftijd >= 18 ? (sp.relatie ? `${sp.relatie.getrouwd ? 'Getrouwd' : sp.relatie.verloofd ? 'Verloofd' : 'Samen'} met ${esc(sp.relatie.naam)}` : 'Single') : '', (sp.kinderen || []).length ? `Vader van ${sp.kinderen.map(k => esc(k.naam)).join(' en ')}` : '', wo.id === 'ouders' ? 'Woont bij je ouders' : esc(wo.n.replace(/ (kopen|huren)$/, '')), dieren().length ? dieren().map(d => `${d.soort.charAt(0).toUpperCase() + d.soort.slice(1)} ${esc(d.naam)}`).join(', ') : '', sp.rijbewijs ? (au ? esc(au.n) : 'Rijbewijs') : ''].filter(Boolean).join(' · ');
   const spelerKaart = () => `<div class="kaart">
       <div>${knop(tmp.stats ? 'Terug naar het spel' : '📊 Mijn carrière', () => { tmp.stats = !tmp.stats; }, 'klein')}</div>
-      <div class="speler"><div class="ovr">${ovr(sp)}<small>KLASSE</small></div>
+      <div class="speler met-portret">${vPortret('zij')}<div class="ovr">${ovr(sp)}<small>KLASSE</small></div>
         <div><div class="naam">${sp.o23 || sp.clubloos ? '' : `<span class="muted">#${rugnummer()}</span> `}${esc(sp.naam)}</div><div class="muted">${POS[sp.pos].n}${sp.pos === 'KEEPER' ? '' : ` (${mijnPlek()})`} · ${sp.leeftijd} jaar · ${lengteTxt(lichaam().lengte)} · ${gewichtVan(lichaam().lengte, lichaam().bmi)} kg · ${sp.clubloos ? 'zonder club' : esc(c.n)}${sp.o23 ? ' O23' : ''}${sp.huur ? ` (gehuurd van ${esc(huurOuder().n)})` : ''}</div><div class="label" title="Verwachting van scouts">Talent ${sterren(sp.pot)}</div>${(() => { const M = mijnLeague(); if (!M) return ''; const b = besteLeagues()[0], beter = M.oordeel === 'tegoed' || M.oordeel === 'tehoog'; return `<div class="muted klein-tekst" title="Zie Carrière: Jouw niveau">Niveau: ${OORDEEL[M.oordeel].n.toLowerCase()} ${M.oordeel === 'past' ? 'in' : 'voor'} de ${esc(M.naam)}${beter && b ? ` · beter: ${esc(b.naam)}` : ''}</div>`; })()}</div></div>
       ${vStatus()}
       <div class="balken2">${balk('Fitheid', sp.fit, 'st')}${balk('Moraal', sp.moraal, 'st')}${balk('Focus', sp.focus ?? 65, 'st')}${balk('Vertrouwen', sp.vert, 'st')}</div>

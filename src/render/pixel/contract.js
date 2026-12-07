@@ -100,8 +100,8 @@ function spelerBeeld(f, v, shirt){
     const hand = speler(c, {...B, aR:[44 + ((f - 18) % 2) * 6, 22], hd:[1, 2]}, v);
     c.line(hand[0] + 1, hand[1] - 1, hand[0] + 3, hand[1] - 5, 'k'); c.line(hand[0] + 2, hand[1] - 2, hand[0] + 3, hand[1] - 4, 'w'); // pen
   }
-  else if (f < 30) speler(c, B, v);                                                            // klaar
-  else if (f < 38) speler(c, {...B, aR:[f % 2 ? 62 : 72, 25]}, v);                             // hand schudden
+  else if (f < 30) speler(c, {...B, emo:'blij'}, v);                                                            // klaar
+  else if (f < 38) speler(c, {...B, aR:[f % 2 ? 62 : 72, 25], emo:'blij'}, v);                             // hand schudden
   else {                                                                                       // het shirt voor de borst, vuisten op de schouders
     // (de armen hangen achter het shirt; de enige zichtbare handen zijn de vuisten op de bovenhoeken van het shirt.
     //  Het shirt hangt op borsthoogte, gerekend vanaf je hoofd: zo klopt het ook nu de speler langer is)

@@ -72,12 +72,14 @@ export const aantal = naam => anim(naam).frames.length;
 export function frameOp(naam, t){ const a = anim(naam), n = a.frames.length, i = Math.floor(Math.max(0, t) * a.fps); return a.loop ? i % n : Math.min(n - 1, i); }
 // Animaties waarin je je shirt uit hebt: frame() tekent ze met het blote bovenlijf (kleding 'bloot')
 export const BLOOT_ANIMS = new Set(['shirtUit', 'shirtZwaai']);
+// Een vaste emotie voor alle frames (een cutscene): metEmo(look, 'blij'). De emotie van de animatie zelf (P.emo) gaat voor.
+export const metEmo = (look, emo) => !emo ? look : (look.metEmo || (look.metEmo = {}))[emo] || (look.metEmo[emo] = {...look, emo, metEmo:null});
 export function frame(look, naam, i, flip = false){
-  if (BLOOT_ANIMS.has(naam) && look.kleding !== 'bloot') look = look.bloot || (look.bloot = {...look, kleding:'bloot', sleutel:look.sleutel + '|bloot'});
-  const a = anim(naam), vorm = [look.kapsel, look.vrouw ? 'v' : '', look.kleding, look.patroon, look.handschoen ? 'q' : '', look.band ? 'C' : '', look.rugnummer || '', look.rugnaam || '', look.snor ? 's' : look.baard || '', look.spier || 0, naam, i].join('|');
+  if (BLOOT_ANIMS.has(naam) && look.kleding !== 'bloot') look = look.bloot || (look.bloot = {...look, kleding:'bloot', sleutel:look.sleutel + '|bloot', bloot:null});
+  const a = anim(naam), vorm = [look.kapsel, look.vrouw ? 'v' : '', look.kleding, look.patroon, look.handschoen ? 'q' : '', look.band ? 'C' : '', look.rugnummer || '', look.rugnaam || '', look.snor ? 's' : look.baard || '', look.spier || 0, look.emo || '', naam, i].join('|');
   let img = SLEUTELS.get(vorm);
-  if (!img){ img = tekenFrame(a, i, {kapsel:look.kapsel, vrouw:look.vrouw, kleding:look.kleding, patroon:look.patroon, handschoen:look.handschoen, band:look.band, nr:look.rugnummer, rugnaam:look.rugnaam, snor:look.snor, baard:look.baard, spier:look.spier || 0, bal:false}); SLEUTELS.set(vorm, img); }
-  const sl = look.sleutel + '#' + naam + '#' + i + (flip ? 'f' : '');
+  if (!img){ img = tekenFrame(a, i, {kapsel:look.kapsel, vrouw:look.vrouw, kleding:look.kleding, patroon:look.patroon, handschoen:look.handschoen, band:look.band, nr:look.rugnummer, rugnaam:look.rugnaam, snor:look.snor, baard:look.baard, spier:look.spier || 0, emo:look.emo || '', bal:false}); SLEUTELS.set(vorm, img); }
+  const sl = look.sleutel + (look.emo ? '~' + look.emo : '') + '#' + naam + '#' + i + (flip ? 'f' : '');
   let cv = CANVAS.get(sl);
   if (!cv){
     cv = inkleuren(flip ? img.flipX() : img, look.kleuren);

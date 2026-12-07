@@ -56,7 +56,7 @@ function doek(regels, {scale = 1, vlak = '1', inkt = '3', rand = '2', pad = 3} =
 
 // ---------- de figuren ----------
 // De Vrienden (achterste rij, van voren): klappen, de handen om en om samen en uit elkaar
-const KLAP = [{aL:[30, 80], aR:[-30, -80], arm:1.3}, {aL:[-10, 70], aR:[10, -70], arm:1.3}];
+const KLAP = [{aL:[30, 80], aR:[-30, -80], arm:1.3, emo:'blij'}, {aL:[-10, 70], aR:[10, -70], arm:1.3, emo:'blij'}];
 function klapBeeld(v, i){
   const img = new Img(44, 90), c = new Doek(img);
   speler(c, {x:22, lL:[-5, 10], lR:[10, 15], ...KLAP[i]}, v);
@@ -71,7 +71,7 @@ function rugBeeld(v, i){
 }
 // Jij: lopen (zijaanzicht), zwaaien naar het publiek (van voren) en de armen omhoog
 const LOOP = loopCyclus(35);
-const ZWAAI = [{x:35, lL:[-5, 10], lR:[10, 15], aL:[-25, 40], aR:[150, 20], arm:1.35}, {x:35, lL:[-5, 10], lR:[10, 15], aL:[-25, 40], aR:[125, 30], arm:1.35}];
+const ZWAAI = [{x:35, lL:[-5, 10], lR:[10, 15], aL:[-25, 40], aR:[150, 20], arm:1.35, emo:'blij'}, {x:35, lL:[-5, 10], lR:[10, 15], aL:[-25, 40], aR:[125, 30], arm:1.35, emo:'blij'}];
 const ARMEN = [{x:35, lL:[-5, 10], lR:[10, 15], aL:[-155, -15], aR:[155, 15], arm:1.3}, {x:35, lL:[-5, 10], lR:[10, 15], aL:[-130, -25], aR:[130, 25], arm:1.3}];
 function jijBeeld(P, v){ const img = new Img(70, 90), c = new Doek(img); speler(c, P, v); return img.outline(107); }
 

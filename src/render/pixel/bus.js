@@ -130,7 +130,7 @@ function shirtAanHaak(nr, naam){
 const POSE = {
   staan:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[8, 10]},
   over:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-160, 30], aR:[160, -30]},                 // het shirt over je hoofd trekken
-  vuist:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-150, 10], aR:[150, -10]},
+  vuist:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-150, 10], aR:[150, -10], emo:'juich'},
 };
 const LOOP = loopCyclus(35); LOOP.forEach((p, k) => { POSE['l' + k] = {...p, zij:true}; });
 function figuur(look){

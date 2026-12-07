@@ -786,7 +786,7 @@ export function pitchCanvas(el){
 // Jouw keuzemoment: in 2D één plaatje, in 3D staan de spelers rustig te ademen tot je kiest
 export function pitchStatisch(el, type, pose){
   const cv = pitchCanvas(el), sc = pitchScene(type); if (pose && sc.ents.J) sc.ents.J.pose = pose;
-  const T = {coach:type === 'langslijn', ents:sc.ents, bal:sc.bal, cam:sc.cam, zoom:sc.zoom, camY:sc.camY, kijkY:sc.kijkY, nr:rugnummerVeilig(), ploegen:ploegen(), rivaal:rivaalInBeeld(sc.ents), weer:wedstrijdWeer()}; T.vriend = vriendInBeeld(sc.ents, T.rivaal && T.rivaal.id);
+  const T = {coach:type === 'langslijn', ents:sc.ents, bal:sc.bal, cam:sc.cam, zoom:sc.zoom, camY:sc.camY, kijkY:sc.kijkY, nr:rugnummerVeilig(), ploegen:ploegen(), rivaal:rivaalInBeeld(sc.ents), weer:wedstrijdWeer(), publiek:publiekInfo()}; T.vriend = vriendInBeeld(sc.ents, T.rivaal && T.rivaal.id);
   if (!cv._3d) return tekenVeld(cv, T);
   const id = (PITCH = {stop:false, klaar:() => {}}), gen = GEN; let vorige = 0;
   const frame = nu => {
@@ -830,6 +830,15 @@ export function vriendPlek(ents, mee, pos, bezet){
   }
   return id;
 }
+// Voor het publiek in het 3D-veld (veld3d.js publiekBeweegt): een derby (sjaals omhoog), thuis of uit, en of je bij deze club een
+// clublegende bent (dan hangen er spandoeken met je naam). Null buiten een wedstrijd
+export function publiekInfo(){
+  try {
+    const M = S && S.M, sp = S && S.sp; if (!M || !sp) return null;
+    const legende = !!(sp.legendeHier && !M.inter && !M.o23 && !M.trainer && !M.selectie && !sp.clubloos), naam = String(sp.naam || '').toUpperCase();
+    return {derby:!!M.derby, thuis:M.thuis !== false, legende, spandoek:legende ? [`★ ${naam} ★`, vertaal(`${naam} = LEGENDE`)] : null};
+  } catch (e){ return null; }
+}
 export function ploegen(){ const sp = S && S.sp; if (!sp) return {}; if (!sp.uitSleutel) sp.uitSleutel = Math.random().toString(36).slice(2, 10); return {wij:sp.club, zij:S.M ? S.M.opp : null, jij:sp.uitSleutel, jijUit:sp.uiterlijk || null, tenues:tenuesVanWedstrijd(), band:!S.trainer && !sp.clubloos && isAanvoerder() && !(S.M && (S.M.inter || S.M.selectie)),
   jijNaam:sp.naam, rugWij:opstelling(sp.club, true), rugZij:S.M && !S.M.inter && !S.M.selectie ? opstelling(S.M.opp, false) : null}; }
 // De basisspelers van een club met naam en rugnummer (voor de rug van de shirts in het 3D-veld). Bij jouw club zonder jou zelf
@@ -853,7 +862,7 @@ export function pitchSpeel(el, a, klaar, opt = {}){
   const cv = pitchCanvas(el), {sc, st} = animScript(a), snel = (instel().anim === 'snel' ? .5 : 1) * (opt.herhaling ? HERHALING_TRAAG : 1) * ((typeof window !== 'undefined' && window.__pitchTraag) || 1);
   const T = {geenJuichJ:!!a.dansNa, bord:a.soort === 'wissel' ? {uit:a.uit ?? null, in:a.in ?? null} : null, ents:sc.ents, bal:{...sc.bal}, cam:sc.cam, zoom:opt.herhaling && sc.ents.J ? .55 : sc.zoom, camY:sc.camY, kijkY:sc.kijkY, nr:rugnummerVeilig(), ploegen:ploegen(), rivaal:rivaalInBeeld(sc.ents),
     onder:opt.herhaling ? `⟲ HERHALING · ${a.min ?? ''}' · ${S.sp.naam}` : a.onder || (a.soort === 'shootout' ? 'Strafschoppen' : null)};
-  T.vriend = vriendInBeeld(sc.ents, T.rivaal && T.rivaal.id); T.herhaling = !!opt.herhaling; T.coach = !!a.coach; if (a.coach && T.onder) T.onder = vertaal(T.onder); T.snel = snel; T.weer = wedstrijdWeer(); // (het weer: game/wedstrijd/weer.js) // (snel: de keepersduik in veld3d duurt even lang als de stap)
+  T.vriend = vriendInBeeld(sc.ents, T.rivaal && T.rivaal.id); T.herhaling = !!opt.herhaling; T.coach = !!a.coach; if (a.coach && T.onder) T.onder = vertaal(T.onder); T.snel = snel; T.weer = wedstrijdWeer(); T.publiek = publiekInfo(); // (het weer: game/wedstrijd/weer.js) // (snel: de keepersduik in veld3d duurt even lang als de stap)
   let i = -1, t0 = 0, van = null, fx = null, fxT = 0, eind = 0, aanzet = 0;
   const id = (PITCH = {stop:false, klaar}), gen = GEN;
   const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;

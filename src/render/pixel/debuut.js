@@ -108,13 +108,13 @@ function stadion(bord){
 // Van voren (de rig kijkt een tikje naar rechts: de voorste arm is je rechterarm). HART: de rechterhand plat op de linkerborst
 const POSE = {
   staan:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[8, 10]},
-  hart:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[0, -110]},
-  hand:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[70, 15]},
-  hand2:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[64, 18]},
+  hart:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[0, -110], emo:'blij'},
+  hand:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[70, 15], emo:'blij'},
+  hand2:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-8, 10], aR:[64, 18], emo:'blij'},
   // de bondscoach, van opzij: staan, de hand uitsteken (en op en neer bij het handen schudden)
   zstaan:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-4, 8], aR:[4, 8], zij:true},
-  zhand:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-5, 10], aR:[80, 5], zij:true},
-  zhand2:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-5, 10], aR:[74, 8], zij:true},
+  zhand:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-5, 10], aR:[80, 5], zij:true, emo:'blij'},
+  zhand2:{x:35, lL:[-4, 4], lR:[4, 4], aL:[-5, 10], aR:[74, 8], zij:true, emo:'blij'},
 };
 const LOOP = loopCyclus(35); LOOP.forEach((p, k) => { POSE['l' + k] = p; });
 // look (atlas.js lookVan) → sprites per pose, met de plek van de voorste hand (na de omlijning; gespiegeld als flip)

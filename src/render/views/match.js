@@ -28,7 +28,7 @@ import { instel, vPitch } from '../pitch.js';
 import { vInterEnd } from './interland.js';
 import { vSelectieEnd } from './selectiedagen.js';
 import { vProefEnd } from './proef.js';
-import { vSeizoenStrip } from './zijbalk.js';
+import { vSeizoenStrip } from './zijbalk.js'; import { vH2H } from './h2h.js';
 import { clubLogo } from '../../data/logos.js';
 import { isAanvoerder } from '../../game/team/aanvoerder.js';
 import { vrouwenWereld } from '../../core/geslacht.js';
@@ -232,6 +232,7 @@ export function vMatchEnd(){
     if (M.talent) html += `<p class="muted">${esc(M.talent)}</p>`;
     if (M.reeksTekst) html += `<p class="melding">${esc(M.reeksTekst)}</p>`;
     if (M.rivaalTekst) html += `<p class="melding">${esc(M.rivaalTekst)}</p>`;
+    html += vH2H(); // (jij tegen je rivaal en je jeugdvriend: render/views/h2h.js)
     if (varTekst(M)) html += `<p class="melding var">${esc(varTekst(M))}</p>`;
     if (M.blessureNieuw) html += M.blesSoort ? `<p style="color:var(--fout)"><b>${esc(M.blesSoort.n)}.</b> Je ligt ${M.blessureNieuw} ${M.blessureNieuw === 1 ? 'week' : 'weken'} uit.${M.blessureNieuw >= 20 ? ' Je seizoen is waarschijnlijk voorbij.' : ''}${M.blesSoort.gevolg ? ` Je houdt er blijvend iets aan over: ${esc(M.blesSoort.gevolg)}.` : ''}</p>` : `<p style="color:var(--fout)">Je hebt je geblesseerd en ligt ${M.blessureNieuw} ${M.blessureNieuw === 1 ? 'week' : 'weken'} uit. Te weinig rust genomen?</p>`;
     if (M.kampioen) html += `<div class="kampioen"><span class="label">Kampioen!</span><h2>🏆 ${esc(club().n)}</h2><p>${esc(M.kampioenTekst)}</p></div>`;

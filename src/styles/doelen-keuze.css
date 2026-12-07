@@ -1,0 +1,28 @@
+/* ===================== Seizoensdoelen kiezen (render/views/doelen.js) ===================== */
+/* 7 kaartjes in een raster; aanklikken = kiezen (er mogen er 3 aan staan) */
+.sd-kaarten{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px}
+.sd-kaart{display:grid;grid-template-rows:auto 1fr auto;gap:6px;text-align:left;min-height:118px;padding:9px 10px;cursor:pointer;
+  background:var(--diep);color:var(--krijt);border:2px solid var(--lijn);border-radius:10px;font:inherit;
+  box-shadow:0 3px 0 rgba(0,0,0,.4);transition:transform .08s,border-color .15s,background .15s,box-shadow .12s}
+.sd-kaart:hover:not([disabled]){transform:translateY(-2px);border-color:var(--mist);box-shadow:0 5px 0 rgba(0,0,0,.4)}
+.sd-kaart:active:not([disabled]){transform:translateY(1px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.sd-kaart:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+.sd-kaart.aan{border-color:var(--lamp);background:var(--hover);box-shadow:0 3px 0 rgba(0,0,0,.4),0 0 14px rgba(25,227,196,.25)}
+.sd-kaart[disabled]{opacity:.45;cursor:not-allowed}
+/* een gekleurd streepje bovenaan per moeilijkheid */
+.sd-kaart.sd-k-makkelijk{border-top-color:var(--lamp)}
+.sd-kaart.sd-k-normaal{border-top-color:var(--geel)}
+.sd-kaart.sd-k-moeilijk{border-top-color:var(--fout)}
+.sd-kaart.aan{border-top-width:2px}
+.sd-kop{display:flex;align-items:center;gap:6px}
+.sd-icoon{font-size:1.2rem;line-height:1}
+.sd-kop .sd-moeite{margin-left:0}
+.sd-moeite.sd-normaal{color:var(--geel);border-color:rgba(255,212,0,.5)}
+.sd-vink{margin-left:auto;width:20px;height:20px;display:grid;place-items:center;border:2px solid var(--lijn);border-radius:4px;font-size:.8rem;font-weight:900;color:var(--op-lamp)}
+.sd-kaart.aan .sd-vink{background:var(--lamp);border-color:var(--lamp);animation:sdVink .25s steps(3)}
+.sd-doel{font-weight:700;font-size:.9rem;line-height:1.25}
+.sd-beloning{font-family:var(--f-mono);font-size:.72rem;color:var(--goed);border-top:1px dashed var(--lijn);padding-top:5px}
+.sd-kiezen .sd-knoppen{margin-top:10px}
+@keyframes sdVink{from{transform:scale(.4)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.sd-kaart{transition:none}.sd-kaart.aan .sd-vink{animation:none}}
+@media (max-width:480px){.sd-kaarten{grid-template-columns:1fr 1fr}.sd-kaart{min-height:104px}}
