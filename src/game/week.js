@@ -12,6 +12,8 @@ import { familieWeek } from './prive/familie.js';
 import { relatieWeek } from './prive/gezin.js';
 import { onsWeek } from './prive/onenightstand.js';
 import { vreemdWeek } from './prive/vreemdgaan.js';
+import { flirtWeek } from './prive/flirt.js';
+import { intiemWeek } from './prive/intiem.js';
 import { partnerSponsorFactor, partnerWeek } from './prive/partner.js';
 import { haalFoutWeg, maakSchoolvraag, vakkenRecht } from './prive/school.js';
 import { baardWeek } from './prive/schoenen.js';
@@ -46,6 +48,7 @@ import { meldGroei } from './speler/groei-melding.js'; // (de pop-up bij groei: 
 /* ===================== Week ===================== */
 export function nieuweWeek(eerste){
   const sp = S.sp; S.weekNr = (S.weekNr || 0) + 1;
+  if (!tmp.simBezig) S.simVerslag = null; // (het verslag van het simuleren: weg zodra je zelf weer een week speelt)
   if (!sp.rivaal && !S.trainer && !(sp.journey && !sp.journey.verleiding && S.jaar === sp.journey.jaar && sp.vriend)) maakRivaal(); // je vaste rivaal (in je eerste seizoen pas na de verleiding: misschien wordt je jeugdvriend het)
   if (!eerste){
     const deals = sp.sponsors || [];
@@ -77,7 +80,7 @@ export function nieuweWeek(eerste){
   if (!eerste) agentAanbod(); // goed genoeg geworden voor een betere zaakwaarnemer?
   kalmWeek(eerste);
   if (!sp.clubloos) tuchtWeek(eerste);
-  relatieWeek(eerste); partnerWeek(eerste); onsWeek(eerste); vreemdWeek(eerste); erfgenaamWeek(eerste); try { matenWeek(eerste); } catch (e){ console.error('maten', e); } // (one night stand: een stalker, een zwangerschap of chantage)
+  relatieWeek(eerste); partnerWeek(eerste); onsWeek(eerste); vreemdWeek(eerste); try { flirtWeek(eerste); intiemWeek(eerste); } catch (e){ console.error('flirt', e); } erfgenaamWeek(eerste); try { matenWeek(eerste); } catch (e){ console.error('maten', e); } // (one night stand: een stalker, een zwangerschap of chantage)
   raceWeek(eerste); // je rivaal: de race en zijn blessure
   buitenlandWeek(eerste); // in het buitenland: taal en heimwee
   if (!eerste) gbMoment(); // Gouden Bal: wat veranderde er sinds vorige week

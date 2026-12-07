@@ -32,6 +32,8 @@ import { POS_NAAM } from '../../game/competitie/spelers.js';
 import { EIGENSCHAPPEN, partnerEig } from '../../game/prive/partner.js';
 import { DATE_PRIJS, STAPPEN_PRIJS, cadeauPrijs, datingApp, gaStappen, relatieActie, uitElkaar } from '../../game/prive/liefde.js';
 import { beantwoord, spijbelen } from '../../game/prive/school.js';
+import { vGevoelensKaart } from './gevoelens.js';
+import { intiemGedaan, kanIntiem, vraagIntiem } from '../../game/prive/intiem.js';
 import { POSTS, VOLG_ACTIES, influencerPerWeek, kledingPerWeek, post, social, volgActie, volgersTxt } from '../../game/prive/social.js';
 import { isProf, koop } from '../../game/prive/sponsors.js';
 import { merkenPerWeek, mijnMerken, vMerken } from '../../game/prive/merken.js';
@@ -57,6 +59,7 @@ import { focusBoost, focusStaat, focusWinst } from '../../game/wedstrijd/momente
 import { reunieMet, vReunie } from '../../game/wedstrijd/reunie.js';
 import { simuleer, startWedstrijd, rustWeek } from '../../game/wedstrijd/wedstrijd.js';
 import { simuleerSeizoen } from '../../game/seizoensim.js';
+import { vSimVerslag } from './simverslag.js';
 import { doeActiviteit, plafond, trainXP } from '../../game/week.js';
 import { eisRij, vAgent } from './agent.js';
 import { vriendSpeler } from '../../game/speler/journey.js';
@@ -255,6 +258,7 @@ function vDezeWeek(){
   if (sp.o23){ const c = sp.o23.cijfers; html += `<div class="paneel"><span class="label">Bij de O23</span><p>${O23_EIS}</p><p class="muted">${c.length ? 'Je cijfers bij de O23: ' + c.map(fmt1).join(' · ') : 'Je hebt nog geen wedstrijd gespeeld bij de O23.'}</p></div>`; }
   if (sp.huur){ const c = sp.huur.cijfers; html += `<div class="paneel"><span class="label">Op huurbasis tot de zomer</span><p>Je speelt bij ${esc(club().n)} en gaat in de zomer terug naar ${esc(huurOuder().n)}. Hoe beter je hier speelt, hoe beter je plek daar. Gemiddeld een 7,0 of hoger en ze rekenen op je.</p><p class="muted">${c.length ? `Gemiddeld cijfer hier: ${fmt1(gemiddelde(c))} (${c.length} ${c.length === 1 ? 'wedstrijd' : 'wedstrijden'})` : 'Je hebt hier nog niet gespeeld.'}</p></div>`; }
   if (!sp.herkomst) html += `<div class="paneel"><span class="label">Nieuw: interlands</span><p>Uit welke landen kom je? Daarmee bepaal je voor welke landen je later interlands kunt spelen.</p>${vHerkomstKeuze()}<div>${knop('Opslaan', () => { sp.herkomst = herkomstUitTmp(); }, 'hoofd middel', 'data-blijf')}</div></div>`;
+  html += vSimVerslag();
   if (w.tekst.length) html += blok({label:'Wat er gebeurde', inhoud:regels(w.tekst.map(esc), 2, 'tekst-' + S.jaar + '-' + S.ronde)});
   if (S.krantWacht && S.krantWacht.length) html += vKrantBlok(S.krantWacht);
   if (sp.geboorte) html += `<div class="kampioen"><span class="label">Je bent ${ik.vader}!</span><h2>Het is een ${sp.geboorte.jongen ? 'jongen' : 'meisje'}</h2><p>Hoe ga je ${sp.geboorte.jongen ? 'hem' : 'haar'} noemen?</p><div class="keuzes">${sp.geboorte.opties.map(n => keuzeKnop(esc(n), '', () => geefNaam(n), 'data-blijf')).join('')}</div></div>`;
@@ -548,8 +552,9 @@ function vBuitenBasis(){
     if (e.aanzoek === '') acties.push(knop(`Aanzoek doen · ring ${geldTxt(RING())}`, aanzoek, 'klein', `data-blijf ${sp.geld < RING() ? 'disabled' : ''}`));
     if (e.trouwen === '') acties.push(knop('De bruiloft plannen', trouwen, 'klein', 'data-blijf'));
     if (e.kind === '') acties.push(knop('Praten over kinderen', overKinderen, 'klein', 'data-blijf'));
+    if (sp.leeftijd >= 18) acties.push(knop(intiemGedaan('partner') ? '🔥 Samen naar bed (deze week al gevraagd)' : '🔥 Voorstellen om samen naar bed te gaan', () => vraagIntiem('partner'), 'klein', kanIntiem('partner') ? '' : 'disabled'));
     const hints = [e.samen, e.aanzoek, e.trouwen, e.kind].filter(Boolean);
-    liefde = `<p>Je bent ${r.getrouwd ? 'getrouwd' : r.verloofd ? 'verloofd' : 'samen'} met <b>${esc(r.naam)}</b> (${r.weken} ${r.weken === 1 ? 'week' : 'weken'} samen)${stap ? ` · ${esc(stap)}` : ''}. <span class="muted">${gevoel}</span></p>
+    liefde = `<p>Je bent ${r.getrouwd ? 'getrouwd' : r.verloofd ? 'verloofd' : 'samen'} met <b>${esc(r.naam)}</b> (${r.weken} ${r.weken === 1 ? 'week' : 'weken'} samen)${stap ? ` · ${esc(stap)}` : ''}. <span class="muted">${gevoel}</span></p>${vGevoelensKaart()}
       <div class="klein-tekst" style="display:grid;gap:2px"><span class="label">Karakter</span>${partnerEig().map(id => `<span><b>${EIGENSCHAPPEN[id].n}</b> · <span class="muted">${EIGENSCHAPPEN[id].uitleg}</span></span>`).join('')}</div>
       ${!r.naamGekozen && r.weken < 4 ? `<div class="rij"><input id="partnerNaam" type="text" maxlength="20" placeholder="Andere naam" value="${esc(tmp.partnerNaam || '')}" style="max-width:200px">${knop('Naam aanpassen', () => { const nw = (tmp.partnerNaam || '').trim().slice(0, 20); r.naamGekozen = true; if (nw) r.naam = nw; tmp.partnerNaam = ''; }, 'klein', 'data-blijf')}</div>` : ''}
       ${samenHtml}<div class="rij">${acties.join('')}${tmp.uitmaken ? '' : knop(r.getrouwd ? 'Scheiden' : 'Het uitmaken', () => { tmp.uitmaken = true; }, 'klein', 'data-blijf')}</div>

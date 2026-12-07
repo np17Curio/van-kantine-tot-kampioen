@@ -37,7 +37,7 @@ export function meeNaarHuis(naam){
 export function onsWeek(eerste){
   const sp = S.sp, o = sp.ons; if (!o || eerste) return;
   if (o.alimentatie){ const b = Math.min(sp.geld, o.alimentatie.perWeek); sp.geld -= b; }
-  const g = o.gevolg; if (!g) return;
+  const g = o.gevolg; if (!g || g.soort === 'flirtZwanger') return; // (zwanger van je flirt: intiem.js)
   if (--g.over > 0 || S.wachtEv) return;
   const ev = g.soort === 'stalker' ? stalkerEvent(g) : g.soort === 'zwanger' ? zwangerEvent(g) : chantageEvent(g);
   if (ev) S.wachtEv = ev;

@@ -15,7 +15,8 @@ export const STAPPEN_PRIJS = 40, DATE_PRIJS = 50;
 export const HOBBY = ['houdt van festivals', 'studeert geneeskunde', 'voetbalt zelf ook', 'werkt in een dierenasiel', 'kan heel goed koken', 'reist graag', 'is gek op films', 'zit op dansles', 'studeert rechten', 'heeft een eigen kapsalon'];
 // Kans dat het klikt: beter humeur en bekender helpt een beetje, maar je keuze telt het meest
 export const liefdeKans = basis => clamp(basis + (S.sp.moraal - 60) / 300 + Math.min(S.sp.rep, 60) / 400, .05, .9);
-export function nieuweNaam(){ const sp = S.sp, ex = sp.exen || [], N = liefNamen(partnerVrouw()); const vrij = N.filter(m => !ex.includes(m) && m !== sp.naam); return pick(vrij.length ? vrij : N); }
+// (niet de naam van je partner of van iemand met wie je al appt: anders lopen de chats op je telefoon door elkaar)
+export function nieuweNaam(){ const sp = S.sp, ex = sp.exen || [], N = liefNamen(partnerVrouw()), bezet = [sp.relatie && sp.relatie.naam, ...(sp.flirts || []).map(f => f.naam), sp.flirt && sp.flirt.naam]; const vrij = N.filter(m => !ex.includes(m) && m !== sp.naam && !bezet.includes(m)); return pick(vrij.length ? vrij : N); }
 // Stap 3: vragen of ze/hij je vriendin/vriend wil zijn
 export function vraagEvent(naam){
   return {soort:'prive', tekst:`De date met ${naam} was echt leuk. Bij het afscheid kijkt ${pa.ze} je even aan. Wat doe je?`, opts:[

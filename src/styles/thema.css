@@ -98,3 +98,9 @@ details.meer .meerinhoud{display:grid;gap:10px;padding-top:10px;margin-top:8px;b
 .hudknop.muziekknop.uit{opacity:.55}
 /* de taalknop in de bovenbalk */
 .hudknop.taalknop{width:auto;padding:0 10px;font-family:var(--f-mono);font-size:.75rem;letter-spacing:.04em;white-space:nowrap}
+
+/* Verslag van het simuleren (render/views/simverslag.js) */
+.sim-verslag{border-color:rgba(120,190,255,.25)}
+.sim-verslag .sv-ev,.sim-verslag .sv-app{padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}
+.sim-verslag .sv-ev p,.sim-verslag .sv-app p{margin:0}
+.sim-verslag .sv-keuze{padding-left:14px;opacity:.85}

@@ -1,0 +1,44 @@
+/* ===================== Gevoelensmeter (render/views/gevoelens.js) ===================== */
+/* partner tegen flirt: twee pixelbalkjes zoals op het dashboard; verliefd op een ander = rode gloed */
+.gv-kaart{background:var(--paneel);border:1px solid var(--lijn);border-radius:12px;padding:10px 14px;margin:8px 0;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.gv-kop{margin:0 0 8px;font-family:var(--f-mono);font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mist)}
+.gv{display:grid;gap:8px;border-radius:10px;transition:box-shadow .3s}
+.gv-rij{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1.4fr) 26px;grid-template-areas:"i n b g" ". t t t";gap:2px 8px;align-items:center;
+  font-family:var(--f-mono);font-size:.74rem;color:var(--mist)}
+.gv-icoon{grid-area:i;font-size:.95rem;line-height:1}
+.gv-naam{grid-area:n;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gv-naam b{color:var(--krijt);font-weight:700}
+.gv-rij > .gv-balk{grid-area:b}
+.gv-getal{grid-area:g;text-align:right;color:var(--krijt);font-variant-numeric:tabular-nums}
+.gv-tekst{grid-area:t;font-size:.7rem;color:var(--mist)}
+.gv-fase{display:inline-block;margin-left:6px;padding:0 5px;border:1px solid var(--roze);border-radius:3px;color:var(--roze);font-size:.62rem;letter-spacing:.04em;text-transform:uppercase;vertical-align:1px}
+
+/* de balk zelf: blokjes van 10%, net als .db op het dashboard */
+.gv-balk{position:relative;display:block;height:9px;background:var(--diep);border-radius:2px;overflow:hidden;
+  background-image:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(255,255,255,.06) calc(10% - 1px) 10%)}
+.gv-balk i{position:absolute;top:0;bottom:0;left:0;display:block;transition:width .4s steps(8)}
+.gv-partner .gv-balk i{background:var(--fout)}
+.gv-flirt .gv-balk i{background:var(--roze)}
+.gv-flirt-voorbij .gv-flirt{opacity:.55}
+.gv-flirt-voorbij .gv-fase{border-color:var(--lijn);color:var(--mist)}
+
+/* verliefd op een ander: de partnerbalk dooft, de flirt gloeit */
+.gv-verliefd{box-shadow:0 0 0 1px var(--fout),0 0 14px rgba(251,113,133,.35);padding:6px}
+.gv-verliefd .gv-partner .gv-balk i{background:var(--mist);opacity:.6}
+.gv-verliefd .gv-flirt .gv-balk i{box-shadow:0 0 6px var(--roze)}
+.gv-waarschuwing{margin:2px 0 0;padding:6px 8px;border:1px dashed var(--fout);border-radius:6px;background:rgba(251,113,133,.1);color:var(--krijt);font-size:.82rem}
+.gv-waarschuwing b{color:var(--fout-zacht,var(--fout))}
+.gv-hart{display:inline-block;animation:gvKlop 1.1s steps(2) infinite}
+@keyframes gvKlop{50%{transform:scale(1.25)}}
+
+/* compact: twee dunne balkjes, voor de kop van een telefoonchat */
+.gv-compact{display:inline-grid;gap:2px;margin-left:auto;min-width:72px;max-width:110px;padding:3px 5px;font-size:.6rem;line-height:1}
+.gvc-rij{display:grid;grid-template-columns:12px minmax(0,1fr);gap:3px;align-items:center}
+.gv-compact .gv-balk{height:4px}
+.gv-compact.gv-verliefd{padding:3px 5px;border-radius:4px}
+.gv-compact.gv-verliefd .gv-partner > span:first-child{animation:gvKlop 1.1s steps(2) infinite}
+
+@media (prefers-reduced-motion:reduce){
+  .gv,.gv-balk i{transition:none}
+  .gv-hart,.gv-compact.gv-verliefd .gv-partner > span:first-child{animation:none}
+}
