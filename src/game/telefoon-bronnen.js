@@ -21,42 +21,68 @@ function sindsVorigeWeek(t){
   return {goals:g - v.g, assists:a - v.a, cijfer:c.length ? c[c.length - 1] : null};
 }
 
+// Elk bericht heeft zijn eigen twee antwoorden: [tekst, het warme antwoord, het korte antwoord]. Zo past wat jij terugstuurt
+// altijd bij wat er binnenkwam (vroeger kwamen de antwoorden uit één vaste lijst en sloegen ze soms nergens op)
+const kies = lijst => { const [tekst, warm, kort] = pick(lijst); return {tekst, warm, kort}; };
+const antwoorden = (x, wie, warm = [2, 3], kort = [0, -2]) => [{l:x.warm, moraal:warm[0], band:{wie, n:warm[1]}}, {l:x.kort, moraal:kort[0], band:{wie, n:kort[1]}}];
+
 function vriendBericht(w){
   const sp = S.sp, v = sp.vriend; if (!v || !vriendContact()) return null;
   const n = v.voornaam, warm = (v.band ?? 60) >= 50;
-  let tekst;
-  if (w && w.goals > 0) tekst = pick([`Zag je goal! Wat een ding 🔥`, `${w.goals > 1 ? `${w.goals} goals!` : 'Je scoorde!'} Ik heb het filmpje al tien keer teruggekeken 😂`]);
-  else if (w && w.cijfer != null && w.cijfer < 5.5) tekst = pick(['Zware middag gehad hè. Kop op, volgende week beter 💪', 'Laat je niet gek maken door die cijfers. Jij kunt dit.']);
-  else if (!warm) tekst = pick(['Hé. Lang niks van je gehoord.', 'Ben je me vergeten nu je zo belangrijk bent? 😅']);
-  else tekst = pick(['Zin om na het seizoen weer eens ouderwets te gamen?', 'Weet je nog dat we op het veldje achter school speelden? Kijk ons nu.', `Trainer liet ons vandaag ${pick(['rondjes rennen tot we erbij neervielen', 'een uur afwerken', 'alleen maar positiespel doen'])}. Hoe gaat het bij jou?`]);
-  return {van:n, soort:'vriend', icoon:'🤝', tekst, antw:[
-    {l:pick(['Haha, dank je! Snel weer afspreken', 'Mis je ook. Binnenkort bellen?']), moraal:2, band:{wie:'vriend', n:3}},
-    {l:pick(['Druk nu, later', 'Even geen tijd']), moraal:0, band:{wie:'vriend', n:-2}}]};
+  let x;
+  if (w && w.goals > 0) x = kies([
+    ['Zag je goal! Wat een ding 🔥', 'Haha dank je! Ik kon het zelf ook niet geloven 😄', 'Ja, lekker 👍'],
+    [`${w.goals > 1 ? `${w.goals} goals!` : 'Je scoorde!'} Ik heb het filmpje al tien keer teruggekeken 😂`, 'Haha, stuur me dat filmpje! 😂', 'Thanks.'],
+  ]);
+  else if (w && w.cijfer != null && w.cijfer < 5.5) x = kies([
+    ['Zware middag gehad hè. Kop op, volgende week beter 💪', 'Thanks maat, dat had ik even nodig 🙏', 'Ja ja, ik weet het.'],
+    ['Laat je niet gek maken door die cijfers. Jij kunt dit.', 'Fijn dat je dat zegt. Volgende week laat ik het zien 💪', 'Ik wil er even niet over praten.'],
+  ]);
+  else if (!warm) x = kies([
+    ['Hé. Lang niks van je gehoord.', 'Sorry, het was zo druk. Zullen we snel bellen?', 'Ja, druk.'],
+    ['Ben je me vergeten nu je zo belangrijk bent? 😅', 'Nooit! Sorry dat ik zo weinig van me laat horen.', 'Doe niet zo raar.'],
+  ]);
+  else x = kies([
+    ['Zin om na het seizoen weer eens ouderwets te gamen?', 'Zeker! Jij gaat weer verliezen 😎', 'Misschien, ik zie wel.'],
+    ['Weet je nog dat we op het veldje achter school speelden? Kijk ons nu.', 'Wie had dat gedacht hè 😄 Mooie tijd was dat.', 'Haha ja.'],
+    [`Trainer liet ons vandaag ${pick(['rondjes rennen tot we erbij neervielen', 'een uur afwerken', 'alleen maar positiespel doen'])}. Hoe gaat het bij jou?`, 'Haha herkenbaar 😅 Hier gaat het goed, ik vertel je snel meer!', 'Gaat wel.'],
+  ]);
+  return {van:n, soort:'vriend', icoon:'🤝', tekst:x.tekst, antw:antwoorden(x, 'vriend')};
 }
 
 function partnerBericht(w){
   const r = S.sp.relatie; if (!r || r.uit) return null;
   const band = r.band ?? 50, n = r.naam;
-  let tekst, antw;
   if (band < 35){
-    tekst = pick(['Je bent er nooit. Ik voel me echt alleen.', 'We moeten praten. Zo gaat het niet langer.', 'Weer laat thuis? Fijn.']);
-    antw = [{l:'Sorry, ik maak het goed. Etentje dit weekend?', moraal:1, band:{wie:'partner', n:4}}, {l:'Ik doe mijn best, oké?', moraal:-2, band:{wie:'partner', n:-3}}];
-  } else {
-    tekst = w && w.goals > 0 ? pick(['Ik stond te springen op de bank! Zo trots op je ❤️', 'Ik heb je goal wel tien keer teruggekeken 😍'])
-      : pick(['Ik mis je. Kom je vanavond op tijd thuis? ❤️', 'Zin in een filmavond na je wedstrijd?', 'Succes deze week! Je kunt het 💪']);
-    antw = [{l:pick(['Ik mis jou ook ❤️', 'Ik kom eraan 😘']), moraal:2, band:{wie:'partner', n:3}}, {l:'👍', moraal:0, band:{wie:'partner', n:-1}}];
+    const x = kies([
+      ['Je bent er nooit. Ik voel me echt alleen.', 'Het spijt me. Dit weekend ben ik er helemaal voor jou ❤️', 'Ik doe mijn best, oké?'],
+      ['We moeten praten. Zo gaat het niet langer.', 'Je hebt gelijk. Vanavond praten we, beloofd.', 'Niet nu, ik moet me op de wedstrijd focussen.'],
+      ['Weer laat thuis? Fijn.', 'Sorry! Ik maak het goed. Etentje morgen?', 'Ik kan er ook niks aan doen.'],
+    ]);
+    return {van:n, soort:'partner', icoon:'❤️', tekst:x.tekst, antw:antwoorden(x, 'partner', [1, 4], [-2, -3])};
   }
-  return {van:n, soort:'partner', icoon:'❤️', tekst, antw};
+  const x = w && w.goals > 0 ? kies([
+    ['Ik stond te springen op de bank! Zo trots op je ❤️', 'Die was voor jou ❤️', 'Dank je 👍'],
+    ['Ik heb je goal wel tien keer teruggekeken 😍', 'Haha, vanavond kijken we hem samen nog een keer 😘', '😄'],
+  ]) : kies([
+    ['Ik mis je. Kom je vanavond op tijd thuis? ❤️', 'Ik mis jou ook! Ik kom meteen na de training 😘', 'Ik zie wel hoe laat het wordt.'],
+    ['Zin in een filmavond na je wedstrijd?', 'Ja, heerlijk! Jij kiest de film 🍿', 'Misschien, als ik niet te moe ben.'],
+    ['Succes deze week! Je kunt het 💪', 'Dank je schat ❤️ Ik ga ervoor!', '👍'],
+  ]);
+  return {van:n, soort:'partner', icoon:'❤️', tekst:x.tekst, antw:antwoorden(x, 'partner', [2, 3], [0, -1])};
 }
 
 function oudersBericht(w){
   const sp = S.sp; if (sp.leeftijd >= 21) return null;
-  const o = sp.ouders || {}, van = 'Mam';
-  const tekst = o.boos ? 'Je cijfers op school... We hebben het er vanavond over.'
-    : w && w.goals > 0 ? 'Papa sprong door de kamer bij je goal! We zijn zo trots ❤️'
-    : pick(['Heb je wel genoeg gegeten? En op tijd naar bed hè.', 'Opa vroeg weer hoe het met je gaat. Bel hem even?', 'Zondag komen we kijken! Succes lieverd.']);
-  return {van, soort:'familie', icoon:'👪', tekst, antw:[
-    {l:'Dank je mam ❤️', moraal:1, band:{wie:'ouders', n:3}}, {l:'Ja ja, mam...', moraal:0, band:{wie:'ouders', n:-2}}]};
+  const o = sp.ouders || {};
+  const x = o.boos ? kies([['Je cijfers op school... We hebben het er vanavond over.', 'Sorry mam. Ik ga echt beter mijn best doen.', 'Ja, ja...']])
+    : w && w.goals > 0 ? kies([['Papa sprong door de kamer bij je goal! We zijn zo trots ❤️', 'Haha, zeg maar tegen papa dat hij rustig moet doen 😂❤️', 'Dank je.']])
+    : kies([
+      ['Heb je wel genoeg gegeten? En op tijd naar bed hè.', 'Ja mam, ik eet goed en lig vroeg in bed ❤️', 'Ja ja, mam...'],
+      ['Opa vroeg weer hoe het met je gaat. Bel hem even?', 'Ik bel hem vanavond, beloofd!', 'Misschien later.'],
+      ['Zondag komen we kijken! Succes lieverd.', 'Leuk! Ik zwaai naar jullie ❤️', 'Oké.'],
+    ]);
+  return {van:'Mam', soort:'familie', icoon:'👪', tekst:x.tekst, antw:antwoorden(x, 'ouders', [1, 3], [0, -2])};
 }
 
 function clubBericht(){
@@ -76,18 +102,13 @@ function agentBericht(){
   return rnd() < .5 ? {van:a.n, soort:'agent', icoon:'💼', tekst:pick(['Scouts zaten zondag op de tribune. Blijf zo spelen.', 'Even checken: alles goed? Laat me weten als je ergens mee zit.'])} : null;
 }
 
-function mediaBericht(t){
-  const it = (S.nieuws || [])[0]; if (!it || !it.kop) return null;
-  if (t.laatsteKop === it.kop) return null;
-  return {van:it.bron || 'Nieuws', soort:'media', icoon:'📰', tekst:it.kop};
-}
-
+// (krantenkoppen komen niet als bericht binnen: die staan in de Krant-app op je telefoon)
 export function telefoonWeek(){
   if (!S || !S.sp) return;
   const t = telefoon(), sleutel = `${S.jaar}-${S.ronde}`;
   if (t.week === sleutel) return; t.week = sleutel;
   const w = sindsVorigeWeek(t);
-  // kandidaten met een kans; de eerste twee die "vallen" komen binnen, plus misschien een krantenkop
+  // kandidaten met een kans; de eerste twee die "vallen" komen binnen, 
   const kand = [
     [w && (w.goals > 0 || (w.cijfer != null && w.cijfer < 5.5)) ? .9 : .4, vriendBericht],
     [S.sp.relatie && (S.sp.relatie.band ?? 50) < 35 ? .7 : .35, partnerBericht],
@@ -103,5 +124,4 @@ export function telefoonWeek(){
     if (rnd() > kans) continue;
     const b = f(w); if (b && !herhaling(b)){ stuurBericht(b); n++; }
   }
-  const m = mediaBericht(t); if (m && rnd() < .6){ t.laatsteKop = m.tekst; stuurBericht(m); }
 }

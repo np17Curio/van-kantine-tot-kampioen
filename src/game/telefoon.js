@@ -18,7 +18,9 @@ export function stuurBericht({van, tekst, soort = 'overig', icoon = '', antw = n
   return b;
 }
 const isGelezen = (t, b) => b.gelezen || b.id <= (t.gelezen || 0);
-export const ongelezen = (van) => { if (!S || !S.telefoon) return 0; const t = S.telefoon; return t.berichten.filter(b => !isGelezen(t, b) && (van == null || b.van === van)).length; };
+// Nieuws (soort 'media') hoort in de Krant-app, niet tussen je berichten (oude saves kunnen ze nog hebben)
+const inBerichten = b => b.soort !== 'media';
+export const ongelezen = (van) => { if (!S || !S.telefoon) return 0; const t = S.telefoon; return t.berichten.filter(b => inBerichten(b) && !isGelezen(t, b) && (van == null || b.van === van)).length; };
 export function markeerGelezen(van){
   const t = telefoon();
   if (van == null){ t.gelezen = t.teller || 0; return; }
@@ -27,7 +29,7 @@ export function markeerGelezen(van){
 // Gesprekken: per afzender de berichten (oud → nieuw), het nieuwste gesprek bovenaan
 export function gesprekken(){
   const t = telefoon(), per = new Map();
-  for (const b of t.berichten){ if (!per.has(b.van)) per.set(b.van, []); per.get(b.van).push(b); }
+  for (const b of t.berichten.filter(inBerichten)){ if (!per.has(b.van)) per.set(b.van, []); per.get(b.van).push(b); }
   return [...per.entries()].map(([van, lijst]) => ({van, lijst, laatste:lijst[lijst.length - 1], nieuw:lijst.filter(b => !isGelezen(t, b)).length}))
     .sort((a, b) => b.laatste.id - a.laatste.id);
 }
@@ -45,3 +47,6 @@ export function beantwoord(id, i){
     if (a.band.wie === 'ouders' && sp.ouders) sp.ouders.band = clamp((sp.ouders.band ?? 70) + n, 0, 100);
   }
 }
+// Krant: is er een kop die je nog niet in de Krant-app hebt gezien?
+export const nieuwNieuws = () => { const k = ((S && S.nieuws) || [])[0]; return !!(k && k.kop && telefoon().krantKop !== k.kop); };
+export function krantGezien(){ const k = (S.nieuws || [])[0]; if (k) telefoon().krantKop = k.kop; }

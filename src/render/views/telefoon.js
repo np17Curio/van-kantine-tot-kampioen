@@ -1,10 +1,10 @@
 import { S, tmp } from '../../core/state.js';
-import { act, knop } from '../../core/ui.js';
+import { act, keuzeKnop, knop } from '../../core/ui.js';
 import { esc } from '../../core/utils.js';
 import { AANTAL_RONDES, CLUBS } from '../../data/gegevens.js';
 import { fixture } from '../../game/competitie/competitie.js';
-import { social, volgersTxt } from '../../game/prive/social.js';
-import { beantwoord, gesprekken, markeerGelezen, ongelezen, telefoon } from '../../game/telefoon.js';
+import { POSTS, post, social, volgersTxt } from '../../game/prive/social.js';
+import { beantwoord, gesprekken, krantGezien, markeerGelezen, nieuwNieuws, ongelezen, telefoon } from '../../game/telefoon.js';
 import '../../styles/telefoon.css';
 
 /* ===================== Telefoon ===================== */
@@ -52,11 +52,26 @@ function vKrantApp(){
   return `<ul class="tel-nieuws">${l.map(it => `<li><small>${esc(it.bron || '')} · ${esc(it.wanneer || '')}</small><b>${esc(it.kop || '')}</b>${it.tekst ? `<p>${esc(it.tekst)}</p>` : ''}</li>`).join('')}</ul>`;
 }
 
+// Social: je profiel, posten (1 keer per week, net als in Privé) en je feed met wat je gepost hebt (nieuwste bovenaan).
+// tmp.telPost = het postscherm staat open (kies wat je post).
+const telWeek = (j, r) => j === S.jaar ? `wk ${r + 1}` : `wk ${r + 1} · ${j}`;
+function vPostKaart(p, naam){
+  const d = p.delta || 0;
+  return `<li class="tel-post"><div class="tel-post-kop"><span class="tel-avatar">⚽</span><b>@${naam}</b><small>${telWeek(p.jaar, p.ronde)}</small></div>
+    <div class="tel-post-beeld" aria-hidden="true">${p.icoon || '📱'}</div>
+    <p>${esc(p.tekst)}</p>
+    <div class="tel-post-voet"><span>❤️ ${volgersTxt(p.likes || 0)}</span><span class="${d < 0 ? 'fouttxt' : 'goedtxt'}">${d < 0 ? '−' + volgersTxt(-d) : '+' + volgersTxt(d)} volgers</span></div></li>`;
+}
 function vSocialApp(){
-  const s = social();
-  return `<div class="tel-social"><div class="tel-profiel"><span class="tel-avatar groot">⚽</span><b>@${esc(String(S.sp.naam || '').toLowerCase().replace(/[^a-z0-9]+/g, ''))}</b></div>
+  const s = social(), w = S.week, naam = esc(String(S.sp.naam || '').toLowerCase().replace(/[^a-z0-9]+/g, ''));
+  const feed = (s.feed || []).slice().reverse(), kanPosten = !!w && !w.post;
+  if (tmp.telPost && kanPosten) return `<div class="tel-kop"><button class="tel-terug" data-i="${act(() => { tmp.telPost = false; })}" aria-label="Terug">‹</button><b>Nieuwe post</b></div>
+    <div class="keuzes tel-postkeuze">${POSTS.map(x => keuzeKnop(x.l, x.d, () => { post(x.id); tmp.telPost = false; })).join('')}</div>`;
+  tmp.telPost = false;
+  return `<div class="tel-social"><div class="tel-profiel"><span class="tel-avatar groot">⚽</span><b>@${naam}</b></div>
     <div class="tel-tellers"><span><b>${volgersTxt(s.volgers)}</b>volgers</span><span><b>${s.posts || 0}</b>posts</span></div>
-    ${knop('Iets posten', () => { sluit(); tmp.weekTab = 'prive'; }, 'klein')}</div>`;
+    ${kanPosten ? knop('➕ Iets posten', () => { tmp.telPost = true; }, 'klein') : w ? `<p class="muted klein-tekst">Je hebt deze week al iets gepost.</p>` : ''}
+    ${feed.length ? `<ul class="tel-feed">${feed.map(p => vPostKaart(p, naam)).join('')}</ul>` : `<p class="tel-leeg">Nog geen posts. Je eerste post komt hier te staan.</p>`}</div>`;
 }
 
 function vAgendaApp(){
@@ -73,12 +88,13 @@ export function vTelefoon(){
   telefoon();
   const app = APPS.some(([k]) => k === tmp.telApp) ? tmp.telApp : 'berichten';
   const scherm = {berichten:vBerichten, krant:vKrantApp, social:vSocialApp, agenda:vAgendaApp}[app]();
-  const n = ongelezen();
+  const n = ongelezen(), krantNieuw = app !== 'krant' && nieuwNieuws();
+  if (app === 'krant') krantGezien();
   return `<section class="telefoonvak" aria-label="Telefoon">
     <div class="telefoon">
       ${statusbalk()}
       <div class="tel-scherm">${scherm}</div>
-      <nav class="tel-apps">${APPS.map(([k, i, l]) => `<button class="tel-app${k === app ? ' aan' : ''}" data-i="${act(() => { tmp.telApp = k; tmp.telChat = null; })}" aria-label="${l}"><span>${i}</span><small>${l}</small>${k === 'berichten' && n && k !== app ? `<span class="telbadge">${n}</span>` : ''}</button>`).join('')}</nav>
+      <nav class="tel-apps">${APPS.map(([k, i, l]) => `<button class="tel-app${k === app ? ' aan' : ''}" data-i="${act(() => { tmp.telApp = k; tmp.telChat = null; })}" aria-label="${l}"><span>${i}</span><small>${l}</small>${k === 'berichten' && n && k !== app ? `<span class="telbadge">${n}</span>` : ''}${k === 'krant' && krantNieuw ? '<span class="telbadge stip" aria-label="nieuw"></span>' : ''}</button>`).join('')}</nav>
       <div class="tel-home">${knop('Telefoon wegleggen', sluit, 'klein')}</div>
     </div></section>`;
 }

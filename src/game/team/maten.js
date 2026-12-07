@@ -110,10 +110,11 @@ export function matenWeek(eerste){
   if (isActief(m) && !m.getrouwd && m.lft >= 24 && r < .12){ m.getrouwd = true; notitie(m, `Trouwt.`); appje(m, `Ik ga trouwen!! 💍 En jij komt natuurlijk. Geen smoesjes.`, ['Natuurlijk ben ik erbij!', 'Eh… ik kijk even of ik kan.']); return; }
   if (m.getrouwd && m.kinderen < 3 && r < .22){ m.kinderen++; notitie(m, m.kinderen === 1 ? 'Wordt voor het eerst ouder.' : `Krijgt een ${m.kinderen}e kindje.`); appje(m, m.kinderen === 1 ? `Ik ben ${vrouwenWereld() ? 'moeder' : 'vader'} geworden! 👶 Slaap is voor later.` : `Nummer ${m.kinderen} is er! Het wordt druk thuis 😅`); return; }
   // gewoon even contact
-  const nu = isActief(m) ? (samen(m) ? [`Morgen weer vroeg op de training… jij ook zo kapot?`, `Wie heeft mijn shampoo gepakt in de kleedkamer? 😤`, `Zin om na de training te gamen?`]
-    : [`Hoe is het daar bij ${S.sp.clubloos ? 'jou' : CLUBS[S.sp.club] ? CLUBS[S.sp.club].n : 'jou'}? Ik mis onze tijd samen.`, `Zag je laatste wedstrijd. Niet slecht, maat 😉`, `Hier bij ${m.clubNaam} is het prima. Wanneer spreken we weer af?`])
-    : [`Ik zat net te kijken naar beelden van vroeger. Wat waren we jong 😂`, `Mis het voetbal soms wel, hoor. Geniet ervan zolang het kan.`, m.rol === 'trainer' ? `Trainer zijn is zwaarder dan ik dacht. Respect voor al die trainers die we gek maakten.` : `Kom je een keer langs? Ik ben benieuwd hoe het met je gaat.`];
-  appje(m, pick(nu), ['Leuk dat je appt!', '👍']);
+  // (elk appje met zijn eigen antwoorden: [tekst, warm antwoord, kort antwoord])
+  const nu = isActief(m) ? (samen(m) ? [[`Morgen weer vroeg op de training… jij ook zo kapot?`, 'Ik kan geen stap meer zetten 😂 Tot morgen!', 'Valt mee.'], [`Wie heeft mijn shampoo gepakt in de kleedkamer? 😤`, 'Haha, ik was het niet! Kijk eens bij de jonge honden 😂', 'Geen idee.'], [`Zin om na de training te gamen?`, 'Zeker! Ik ga je inmaken 🎮', 'Vandaag niet.']]
+    : [[`Hoe is het daar bij ${S.sp.clubloos ? 'jou' : CLUBS[S.sp.club] ? CLUBS[S.sp.club].n : 'jou'}? Ik mis onze tijd samen.`, 'Ik mis jou ook, maat! Het gaat goed hier.', 'Gaat prima.'], [`Zag je laatste wedstrijd. Niet slecht, maat 😉`, 'Haha dank je! Van jou geleerd 😉', 'Thanks.'], [`Hier bij ${m.clubNaam} is het prima. Wanneer spreken we weer af?`, 'Na het seizoen! Ik trakteer 🍻', 'Ooit.']])
+    : [[`Ik zat net te kijken naar beelden van vroeger. Wat waren we jong 😂`, 'Haha, en wat een kapsels hadden we 😂', 'Haha ja.'], [`Mis het voetbal soms wel, hoor. Geniet ervan zolang het kan.`, 'Doe ik, maat. Kom eens kijken!', 'Zal ik doen.'], m.rol === 'trainer' ? [`Trainer zijn is zwaarder dan ik dacht. Respect voor al die trainers die we gek maakten.`, 'Haha, karma 😂 Je doet het vast goed!', 'Succes ermee.'] : [`Kom je een keer langs? Ik ben benieuwd hoe het met je gaat.`, 'Graag! Ik kom na het seizoen langs.', 'Als ik tijd heb.']];
+  const [tekst, warm, kort] = pick(nu); appje(m, tekst, [warm, kort]);
 }
 
 // Speel je deze week tegen een club van een maat (als speler of als trainer)? Een appje en een regel voor het verslag
@@ -201,7 +202,7 @@ function gestoptSeizoen(m){
   // het jaar na het stoppen: wat ga je doen?
   const r = rnd();
   if (r < .45){ const naar = zoekClub({...m, k:clamp((m.k || 60) - 8, 35, 90)}, 'gelijk'); if (naar) { zetRol(m, 'trainer', {...naar, land:thuisLand()}); return; } }
-  if (r < .65){ m.rol = 'analist'; notitie(m, 'Wordt analist op tv.'); appje(m, `Je kunt me voortaan op tv zien! Ik ben analist geworden. Ik zal mild zijn over jou… misschien 😏`); return; }
+  if (r < .65){ m.rol = 'analist'; notitie(m, 'Wordt analist op tv.'); appje(m, `Je kunt me voortaan op tv zien! Ik ben analist geworden. Ik zal mild zijn over jou… misschien 😏`, ['Haha, ik ga kijken! Wees lief 😂', 'Pas maar op wat je zegt.']); return; }
   if (r < .88){ m.rol = 'jeugdtrainer'; m.rolClubNaam = m.clubNaam; notitie(m, `Wordt jeugdtrainer bij ${m.clubNaam}.`); appje(m, `Ik ben jeugdtrainer geworden bij ${m.clubNaam}. Die kids zijn net zo eigenwijs als wij vroeger 😂`); return; }
   m.rol = 'buiten'; notitie(m, 'Begint een eigen zaak, buiten het voetbal.'); appje(m, 'Ik heb een eigen zaak geopend! Voetbal blijft mijn liefde, maar dit is ook mooi.');
 }

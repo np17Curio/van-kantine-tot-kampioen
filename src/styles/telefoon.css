@@ -48,3 +48,12 @@
 .tel-app.aan{border-color:var(--lamp);background:var(--hover)}
 .tel-home{display:flex;justify-content:center}
 @media (prefers-reduced-motion:reduce){.telknop.nieuw{animation:none}}
+/* Social: je feed en het postscherm */
+.tel-feed{display:grid;gap:10px;width:100%;margin:0;padding:0;list-style:none}
+.tel-post{background:var(--paneel);border:1px solid var(--lijn);padding:8px;display:grid;gap:6px}
+.tel-post-kop{display:flex;align-items:center;gap:6px}.tel-post-kop small{margin-left:auto;color:var(--mist);font:500 .65rem var(--f-mono)}
+.tel-post-beeld{display:grid;place-items:center;height:84px;background:var(--diep);border:1px solid var(--lijn);font-size:2.4rem}
+.tel-post p{margin:0;font-size:.8rem}
+.tel-post-voet{display:flex;justify-content:space-between;font-size:.72rem}
+.tel-postkeuze{display:grid;gap:6px}
+.telbadge.stip{min-width:10px;width:10px;height:10px;padding:0;top:-3px;right:-3px}

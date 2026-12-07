@@ -34,7 +34,14 @@ export const POSTS = [
     mod('rep', -3); mod('focus', -4); social().volgers = Math.round(social().volgers * .98);
     roddel(`Ophef om bericht van ${S.sp.naam}`, '' + ik.Zijn + ' felle reactie op een criticus zorgt voor veel boze reacties.'); return 'Je reactie valt verkeerd. Ophef! Je verliest volgers en je hoofd zit vol.'; }}
 ];
-export function post(id){ const w = S.week, x = POSTS.find(p => p.id === id); if (!x || w.post) return; w.post = id; social().posts++; w.tekst.push(x.f()); const m = volgerMijlpaal(); if (m) w.tekst.push(m); }
+// Elke post komt ook in je feed (social().feed, de laatste 30): die zie je terug in de Social-app op je telefoon
+export const MAX_FEED = 30;
+const POST_ICOON = {training:'🎯', fans:'📸', challenge:'🤪', hater:'💬'};
+export function post(id){ const w = S.week, x = POSTS.find(p => p.id === id); if (!x || !w || w.post) return; w.post = id; const so = social(), voor = so.volgers; so.posts++;
+  const tekst = x.f(); w.tekst.push(tekst); const m = volgerMijlpaal(); if (m) w.tekst.push(m);
+  const feed = so.feed || (so.feed = []); feed.push({id, icoon:POST_ICOON[id] || '📱', l:x.l, tekst, delta:so.volgers - voor, likes:Math.max(3, Math.round(so.volgers * (.04 + rnd() * .08) * (so.volgers - voor < 0 ? .3 : 1))), jaar:S.jaar, ronde:S.ronde});
+  if (feed.length > MAX_FEED) feed.splice(0, feed.length - MAX_FEED);
+  return feed[feed.length - 1]; }
 // Na een wedstrijd: goed spelen en scoren levert volgers op
 export function volgersNaWedstrijd(M){
   if (M.cijfer === null || M.cijfer === undefined) return;

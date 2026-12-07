@@ -116,8 +116,13 @@ export function erfgenaamWeek(eerste){
   // appjes: na goals (trots) of zomaar
   const g = (S.ss && S.ss.g) || 0;
   if (g > E.sindsG && rnd() < .45) stuurBericht({van:ouderLabel(E), tekst:pick([`Wat een goal! Ik sprong op van de bank. ${g === 1 ? 'Je eerste van het seizoen!' : `Al ${g} dit seizoen.`}`, `Ik zag je goal. Die had ik zelf niet beter gemaakt. Echt niet.`, `Goal! De buren hoorden me juichen.`]), soort:'familie', icoon:E.ouder.vrouw ? '👩' : '👨'});
-  else if (rnd() < .1) stuurBericht({van:ouderLabel(E), tekst:pick(['Goed slapen voor de wedstrijd, he. Dat vergat ik vroeger altijd.', 'Trek je niks aan van de kranten. Die schreven over mij ook onzin.', `Zondag zit ik op de tribune. Ik zeg niks, beloofd.`, 'Hoe gaat het op de training? Luistert de trainer naar je?']),
-    soort:'familie', icoon:E.ouder.vrouw ? '👩' : '👨', antw:[{l:'Goed! Tot zondag.', moraal:2, band:{wie:'ouders', n:2}}, {l:'Laat me nou maar.', moraal:-1, band:{wie:'ouders', n:-2}}]});
+  else if (rnd() < .1){ // (elk appje met zijn eigen antwoorden: [tekst, warm antwoord, kort antwoord])
+    const [tekst, warm, kort] = pick([['Goed slapen voor de wedstrijd, he. Dat vergat ik vroeger altijd.', 'Haha, ik lig om tien uur in bed. Beloofd!', 'Ik ben geen klein kind meer.'],
+      ['Trek je niks aan van de kranten. Die schreven over mij ook onzin.', 'Dank je. Fijn om te horen dat jij dat ook had.', 'Ik lees ze toch niet.'],
+      [`Zondag zit ik op de tribune. Ik zeg niks, beloofd.`, 'Leuk! Tot zondag ❤️', 'Als je maar echt niks zegt.'],
+      ['Hoe gaat het op de training? Luistert de trainer naar je?', 'Goed! Hij geeft me steeds meer vertrouwen.', 'Laat me nou maar.']]);
+    stuurBericht({van:ouderLabel(E), tekst, soort:'familie', icoon:E.ouder.vrouw ? '👩' : '👨', antw:[{l:warm, moraal:2, band:{wie:'ouders', n:2}}, {l:kort, moraal:-1, band:{wie:'ouders', n:-2}}]});
+  }
   E.sindsG = g;
   // een vergelijkmoment (niet tijdens de selectiedagen of zonder club)
   if (S.selectie || sp.clubloos || S.wachtEv) return;

@@ -9,7 +9,7 @@ import { POS_NAAM, stand } from '../../game/competitie/spelers.js';
 import { vormBolletjes, vormLabel } from '../../game/competitie/vorm.js';
 import { metVoorletter, vKrant, zone, zoneNaam } from '../../game/media/nieuws.js';
 import { promotieStatus, vPromotiePaneel, vZoneLegenda } from '../../game/trainer/promotie.js';
-import { BESPREKING, TACTIEK, TRAINING, aanbodInfo, kiesTrainerClub, stopTrainer, trainerAndereClub, trainerNieuwSeizoen, trainerVerder, trainerWedstrijd, zorgVoorTrainer } from '../../game/trainer.js';
+import { BESPREKING, TACTIEK, TRAINING, aanbodInfo, kiesTrainerClub, stopTrainer, trainerAndereClub, trainerVertrek, trainerNieuwSeizoen, trainerVerder, trainerWedstrijd, zorgVoorTrainer } from '../../game/trainer.js';
 import { score, status } from '../../game/trainer/bestuur.js';
 import { FORMATIES, LINIE, elfKracht, fit, geldig, kiesFormatie, mijnSel, opst, refKracht, telling, vulBesteElf, wissel } from '../../game/trainer/ploeg.js';
 import { MAX_SEL, accepteerBod, biedAan, deadlineDay, nogWeken, prijs, vensterOpen, vraagVersterking, weigerBod } from '../../game/trainer/transfers.js';
@@ -27,16 +27,16 @@ import { aanvMagKiezen, aanvVast, aanvoerders, bandDrager, geschiktLabel, geschi
 import { metIntro, vDuelMelding, vSimKnoppen, vSimOverzicht } from './trainer-sim.js';
 
 export function vTrainerAanbod(){
-  const l = S.trainerAanbod || [], o23 = !!S.trainerAanbodO23, E = S.trainerEind, ontsl = S.trainer && S.trainer.ontslagen;
+  const l = S.trainerAanbod || [], o23 = !!S.trainerAanbodO23, E = S.trainerEind, ontsl = S.trainer && S.trainer.ontslagen, weg = S.trainer && S.trainer.vertrek;
   const uitleg = o23 ? (E && E.o23 && E.bestuur && E.bestuur.uit === 'tevreden' && !heeftDiploma('A') ? 'Je deed het goed bij de O23, maar zonder UEFA A-diploma mag je nog geen eerste elftal trainen. Deze O23-teams willen je wel.'
       : 'Met je UEFA B-diploma begin je bij de jeugd. Doe het goed bij een O23 en de eerste elftallen weten je te vinden.')
-    : ontsl ? 'Na je ontslag bellen er een paar clubs. Het niveau is wat lager, maar het is een nieuwe kans.' : `Je werk valt op. Deze clubs zoeken een hoofdtrainer.${heeftDiploma('Pro') ? '' : ' (Met je UEFA A-diploma mag je de tweede league trainen; voor de hoogste league heb je UEFA Pro nodig.)'}`;
-  return `<div class="verhaal"><span class="label">${ontsl ? 'Op zoek naar een nieuwe club' : 'Trainer worden'}</span><h2>${o23 ? 'Welk O23-team wil jij trainen?' : 'Welke club wil jij trainen?'}</h2>
+    : weg ? (l.length ? 'Je bent zelf vertrokken. Een paar clubs zoeken een nieuwe trainer en hebben interesse in jou.' : 'Je bent zelf vertrokken. Op dit moment zoekt geen enkele club een trainer.') : ontsl ? 'Na je ontslag bellen er een paar clubs. Het niveau is wat lager, maar het is een nieuwe kans.' : `Je werk valt op. Deze clubs zoeken een hoofdtrainer.${heeftDiploma('Pro') ? '' : ' (Met je UEFA A-diploma mag je de tweede league trainen; voor de hoogste league heb je UEFA Pro nodig.)'}`;
+  return `<div class="verhaal"><span class="label">${weg || ontsl ? 'Op zoek naar een nieuwe club' : 'Trainer worden'}</span><h2>${o23 ? 'Welk O23-team wil jij trainen?' : 'Welke club wil jij trainen?'}</h2>
     <p>${esc(uitleg)}</p></div>
     <div class="aanbod">${l.map(a => { const {id, land, c, div} = aanbodInfo(a);
       if (land) return `<div class="bod"><span class="label">🌍 ${esc(land)}</span><div class="club"><span>${esc(c.n)}</span></div><span class="niv">${esc(div)} · sterkte ${c.s}</span><p class="muted klein-tekst">Je verhuist naar ${esc(land)}: nieuwe competitie, nieuwe spelers, nieuwe kranten.</p>${keuzeKnop('Trainer worden', '', () => kiesTrainerClub(a))}</div>`;
       return `<div class="bod"><div class="club">${clubLogo(id, 40)}<span>${esc(c.n)}${o23 ? ' O23' : ''}</span></div><span class="niv">${div} · sterkte ${o23 ? `O23 ±${c.s - 10}` : c.s}</span>${keuzeKnop(o23 ? 'Trainer van de O23' : 'Trainer worden', '', () => kiesTrainerClub(a))}</div>`; }).join('')}</div>
-    ${S.trainer && S.trainer.ontslagen ? knop('Stoppen met trainen', () => stopTrainer()) : ''}`;
+    ${S.trainer ? `<div class="rij">${knop('Stoppen met trainer zijn', () => { tmp.stopTrainerVraag = true; }, 'klein', 'data-blijf')}</div>${vStopVraag()}` : ''}`;
 }
 const STAAT = {gehaald:['Gehaald', 'r-veilig'], koers:['Op koers', 'r-gem'], bijna:['Net niet', 'r-gem'], gevaar:['In gevaar', 'r-riskant']};
 function vEisen(kort){
@@ -196,7 +196,13 @@ export function vTrainer(){
     ${T0.bestuur < 35 ? '<p class="melding" style="color:var(--fout);border-color:var(--fout)">Het bestuur wordt ongeduldig. Nog een paar nederlagen en je wordt ontslagen.</p>' : ''}
     ${(() => { try { matenTrainer(); return vMatenTrainer(); } catch (e){ return ''; } })()}
     ${tabBalk(tabs, tab, k => { tmp.trTab = k; tmp.trMelding = null; })}<div class="trinhoud">${inhoud}</div>${tab === 'wedstrijd' ? vKrant((S.krantWacht || []).slice(0, 4)) : ''}
-    <div class="rij">${knop('Stoppen als trainer', () => { tmp.stopTrainerVraag = true; }, 'klein', 'data-blijf')}${tmp.stopTrainerVraag ? `<span class="muted">Zeker weten?</span>${knop('Ja, stoppen', () => { tmp.stopTrainerVraag = false; stopTrainer(); }, 'klein')}${knop('Nee', () => { tmp.stopTrainerVraag = false; }, 'klein', 'data-blijf')}` : ''}</div>`;
+    <div class="rij">${knop(`Vertrekken bij ${naam}`, () => { tmp.vertrekVraag = true; tmp.stopTrainerVraag = false; }, 'klein', 'data-blijf')}${knop('Stoppen met trainer zijn', () => { tmp.stopTrainerVraag = true; tmp.vertrekVraag = false; }, 'klein', 'data-blijf')}</div>
+    ${tmp.vertrekVraag ? `<div class="rij"><span class="muted">Weet je het zeker? Je vertrekt bij ${esc(naam)} en ziet welke clubs je willen. Je blijft gewoon trainer.</span>${knop('Ja, vertrekken', () => { tmp.vertrekVraag = false; trainerVertrek(); }, 'klein')}${knop('Nee', () => { tmp.vertrekVraag = false; }, 'klein', 'data-blijf')}</div>` : ''}
+    ${vStopVraag()}`;
+}
+// Echt stoppen als trainer (het einde van je loopbaan): altijd met een bevestiging
+function vStopVraag(){
+  return tmp.stopTrainerVraag ? `<div class="rij"><span class="muted">Zeker weten? Dan is je trainersloopbaan voorbij.</span>${knop('Ja, stoppen', () => { tmp.stopTrainerVraag = false; stopTrainer(); }, 'klein')}${knop('Nee', () => { tmp.stopTrainerVraag = false; }, 'klein', 'data-blijf')}</div>` : '';
 }
 export function vTrainerUitslag(){
   const T0 = S.trainer, L = T0.laatste, c = CLUBS[T0.club], uit = L.a > L.b ? 'Gewonnen' : L.a < L.b ? 'Verloren' : 'Gelijkgespeeld';

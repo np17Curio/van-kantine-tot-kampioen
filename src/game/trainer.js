@@ -573,3 +573,15 @@ export function trainerAndereClub(){
   S.fase = 'trainerAanbod'; S.trainerAanbod = trainerAanbiedingen(); if (S.trainer) S.trainer.ontslag = false;
 }
 export function stopTrainer(reden){ S.trainer.gestopt = true; S.einde = {reden: reden || 'Je stopt als trainer. Tijd voor de achtertuin en de kleinkinderen.'}; S.fase = 'einde'; }
+// Zelf vertrekken bij je club (midden in het seizoen of erna): je bent dan nog gewoon trainer, alleen zonder club.
+// Je krijgt aanbiedingen van andere clubs (niet je oude club). Pas met stopTrainer stop je echt.
+export function trainerVertrek(){
+  const T0 = S.trainer; if (!T0) return;
+  const c = CLUBS[T0.club], naam = `${c.n}${T0.o23 ? ' O23' : ''}`;
+  T0.rep = clamp((T0.rep ?? trainerRep()) - 2, 0, 100);
+  T0.hist.push(`${seizoenLabel()}: zelf vertrokken bij ${naam}`);
+  krantMelding(`${S.sp.naam} vertrekt bij ${naam}`, `De trainer stapt zelf op. "Tijd voor iets nieuws."`, KRANTEN[c.t]);
+  T0.vertrek = true; T0.ontslag = false; T0.live = null; T0.bekerQ = [];
+  S.trainerAanbod = trainerAanbiedingen().filter(a => a !== T0.club);
+  S.fase = 'trainerAanbod';
+}
