@@ -5,6 +5,7 @@ import { fixture } from './competitie/competitie.js';
 import { vriendContact } from './speler/journey.js';
 import { mijnAgent } from './transfers/zaakwaarnemer.js';
 import { stuurBericht, telefoon } from './telefoon.js';
+import { PARTNER_BOOS, PARTNER_GOAL, PARTNER_NORMAAL, VRIEND_GOAL, VRIEND_KOEL, VRIEND_NORMAAL, VRIEND_SLECHT } from '../data/appjes.js';
 
 /* ===================== Telefoon: wat er elke week binnenkomt ===================== */
 // telefoonWeek() (één keer per week, vanuit game/week.js) zet bestaande dingen om in berichten: een appje van je beste vriend,
@@ -23,7 +24,14 @@ function sindsVorigeWeek(t){
 
 // Elk bericht heeft zijn eigen twee antwoorden: [tekst, het warme antwoord, het korte antwoord]. Zo past wat jij terugstuurt
 // altijd bij wat er binnenkwam (vroeger kwamen de antwoorden uit één vaste lijst en sloegen ze soms nergens op)
-const kies = lijst => { const [tekst, warm, kort] = pick(lijst); return {tekst, warm, kort}; };
+// (geen bericht dat dezelfde afzender je de laatste tijd al stuurde: dan blijft het afwisselend. Het venster is kleiner
+// dan de lijst, zodat er altijd nog iets nieuws over is)
+const RECENT = 25;
+const kies = (lijst, van) => {
+  const oud = van ? new Set(telefoon().berichten.filter(b => b.van === van).slice(-Math.min(RECENT, Math.floor(lijst.length * .75))).map(b => b.tekst)) : new Set();
+  const vers = lijst.filter(x => !oud.has(x[0]));
+  const [tekst, warm, kort] = pick(vers.length ? vers : lijst); return {tekst, warm, kort};
+};
 const antwoorden = (x, wie, warm = [2, 3], kort = [0, -2]) => [{l:x.warm, moraal:warm[0], band:{wie, n:warm[1]}}, {l:x.kort, moraal:kort[0], band:{wie, n:kort[1]}}];
 
 function vriendBericht(w){
@@ -33,20 +41,24 @@ function vriendBericht(w){
   if (w && w.goals > 0) x = kies([
     ['Zag je goal! Wat een ding 🔥', 'Haha dank je! Ik kon het zelf ook niet geloven 😄', 'Ja, lekker 👍'],
     [`${w.goals > 1 ? `${w.goals} goals!` : 'Je scoorde!'} Ik heb het filmpje al tien keer teruggekeken 😂`, 'Haha, stuur me dat filmpje! 😂', 'Thanks.'],
-  ]);
+    ...VRIEND_GOAL,
+  ], n);
   else if (w && w.cijfer != null && w.cijfer < 5.5) x = kies([
     ['Zware middag gehad hè. Kop op, volgende week beter 💪', 'Thanks maat, dat had ik even nodig 🙏', 'Ja ja, ik weet het.'],
     ['Laat je niet gek maken door die cijfers. Jij kunt dit.', 'Fijn dat je dat zegt. Volgende week laat ik het zien 💪', 'Ik wil er even niet over praten.'],
-  ]);
+    ...VRIEND_SLECHT,
+  ], n);
   else if (!warm) x = kies([
     ['Hé. Lang niks van je gehoord.', 'Sorry, het was zo druk. Zullen we snel bellen?', 'Ja, druk.'],
     ['Ben je me vergeten nu je zo belangrijk bent? 😅', 'Nooit! Sorry dat ik zo weinig van me laat horen.', 'Doe niet zo raar.'],
-  ]);
+    ...VRIEND_KOEL,
+  ], n);
   else x = kies([
     ['Zin om na het seizoen weer eens ouderwets te gamen?', 'Zeker! Jij gaat weer verliezen 😎', 'Misschien, ik zie wel.'],
     ['Weet je nog dat we op het veldje achter school speelden? Kijk ons nu.', 'Wie had dat gedacht hè 😄 Mooie tijd was dat.', 'Haha ja.'],
     [`Trainer liet ons vandaag ${pick(['rondjes rennen tot we erbij neervielen', 'een uur afwerken', 'alleen maar positiespel doen'])}. Hoe gaat het bij jou?`, 'Haha herkenbaar 😅 Hier gaat het goed, ik vertel je snel meer!', 'Gaat wel.'],
-  ]);
+    ...VRIEND_NORMAAL,
+  ], n);
   return {van:n, soort:'vriend', icoon:'🤝', tekst:x.tekst, antw:antwoorden(x, 'vriend')};
 }
 
@@ -58,17 +70,20 @@ function partnerBericht(w){
       ['Je bent er nooit. Ik voel me echt alleen.', 'Het spijt me. Dit weekend ben ik er helemaal voor jou ❤️', 'Ik doe mijn best, oké?'],
       ['We moeten praten. Zo gaat het niet langer.', 'Je hebt gelijk. Vanavond praten we, beloofd.', 'Niet nu, ik moet me op de wedstrijd focussen.'],
       ['Weer laat thuis? Fijn.', 'Sorry! Ik maak het goed. Etentje morgen?', 'Ik kan er ook niks aan doen.'],
-    ]);
+      ...PARTNER_BOOS,
+    ], n);
     return {van:n, soort:'partner', icoon:'❤️', tekst:x.tekst, antw:antwoorden(x, 'partner', [1, 4], [-2, -3])};
   }
   const x = w && w.goals > 0 ? kies([
     ['Ik stond te springen op de bank! Zo trots op je ❤️', 'Die was voor jou ❤️', 'Dank je 👍'],
     ['Ik heb je goal wel tien keer teruggekeken 😍', 'Haha, vanavond kijken we hem samen nog een keer 😘', '😄'],
-  ]) : kies([
+    ...PARTNER_GOAL,
+  ], n) : kies([
     ['Ik mis je. Kom je vanavond op tijd thuis? ❤️', 'Ik mis jou ook! Ik kom meteen na de training 😘', 'Ik zie wel hoe laat het wordt.'],
     ['Zin in een filmavond na je wedstrijd?', 'Ja, heerlijk! Jij kiest de film 🍿', 'Misschien, als ik niet te moe ben.'],
     ['Succes deze week! Je kunt het 💪', 'Dank je schat ❤️ Ik ga ervoor!', '👍'],
-  ]);
+    ...PARTNER_NORMAAL,
+  ], n);
   return {van:n, soort:'partner', icoon:'❤️', tekst:x.tekst, antw:antwoorden(x, 'partner', [2, 3], [0, -1])};
 }
 

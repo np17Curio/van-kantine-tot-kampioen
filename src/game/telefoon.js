@@ -33,6 +33,10 @@ export function gesprekken(){
   return [...per.entries()].map(([van, lijst]) => ({van, lijst, laatste:lijst[lijst.length - 1], nieuw:lijst.filter(b => !isGelezen(t, b)).length}))
     .sort((a, b) => b.laatste.id - a.laatste.id);
 }
+// Acties bij een antwoord: een ander bestand registreert een functie (registreerActie('flirt', fn)); een antwoord met
+// actie:'flirt' (en eventueel data) roept die aan met (bericht, antwoord). Zo kan een appje een afspraak of keuze starten.
+const ACTIES = {};
+export const registreerActie = (k, fn) => { ACTIES[k] = fn; };
 // Een antwoord kiezen (eenmalig): klein effect op moraal en de band met wie het stuurde
 export function beantwoord(id, i){
   const t = telefoon(), b = t.berichten.find(x => x.id === id); if (!b || !b.antw || b.beantwoord != null) return;
@@ -46,6 +50,7 @@ export function beantwoord(id, i){
     if (a.band.wie === 'partner' && sp.relatie) sp.relatie.band = clamp((sp.relatie.band ?? 50) + n, 0, 100);
     if (a.band.wie === 'ouders' && sp.ouders) sp.ouders.band = clamp((sp.ouders.band ?? 70) + n, 0, 100);
   }
+  if (a.actie && ACTIES[a.actie]) ACTIES[a.actie](b, a);
 }
 // Krant: is er een kop die je nog niet in de Krant-app hebt gezien?
 export const nieuwNieuws = () => { const k = ((S && S.nieuws) || [])[0]; return !!(k && k.kop && telefoon().krantKop !== k.kop); };

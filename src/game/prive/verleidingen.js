@@ -5,6 +5,7 @@ import { krantMelding, roddel } from '../media/roddel.js';
 import { uitgaanKrant } from '../media/uitgaan-krant.js';
 import { isProf } from './sponsors.js';
 import { kroegEvent, kroegKans } from '../speler/kalmte.js';
+import { verleidingEvent, verleidingKans } from './vreemdgaan.js';
 import { statusPunten } from '../speler/status.js';
 import { TUCHT_LABEL, ergernis, tucht } from '../team/tucht.js';
 import { focusBoost, kans } from '../wedstrijd/momenten.js';
@@ -39,7 +40,9 @@ export function feesten(){
   } else { w.tekst.push(pick([`Je gaat met vrienden de stad in en danst tot de zon opkomt. Geweldige avond, maar je benen voelen als lood.`, `Een VIP-tafel, harde muziek en veel te weinig slaap. Je moraal is top, je fitheid niet.`, `Een huisfeest bij een teamgenoot loopt uit tot diep in de nacht. Volgende keer toch wat eerder naar huis?`]));
     uitgaanKrant('feest'); }
   ergernis(8);
-  if (rnd() < kroegKans()){ S.ev = kroegEvent(); S.fase = 'event'; }
+  // met een relatie: soms flirt iemand met je (vreemdgaan.js); anders misschien een kroegruzie
+  if (rnd() < verleidingKans()){ S.ev = verleidingEvent(); S.fase = 'event'; }
+  else if (rnd() < kroegKans()){ S.ev = kroegEvent(); S.fase = 'event'; }
 }
 export function hulpZoeken(){
   const sp = S.sp, w = S.week, v = verleiding(), prijs = HULP_PRIJS(); if (v.meter < 30 || v.hulp > 0 || sp.geld < prijs) return;
