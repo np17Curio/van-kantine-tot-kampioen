@@ -17,6 +17,7 @@ import { scoutEvent } from './transfers/buitenland.js';
 import { toonEffect, toonEvents, vriendEvents } from './speler/journey.js';
 import { buitenlandEvents, buitenlandKans, inBuitenland, thuis, vluchtPrijs } from './prive/buitenland-leven.js';
 import { ik, pa, partnerVrouw, team } from '../core/geslacht.js';
+import { kinderenNaBreuk } from './prive/kinderen.js';
 
 /* ===================== Gebeurtenissen ===================== */
 export function eindRelatie(tekst){
@@ -25,10 +26,10 @@ export function eindRelatie(tekst){
   if (r.getrouwd){ const k = scheidingKosten(); sp.geld -= k; extra.push(`Jullie scheiden. ${naam} krijgt de helft van je spaargeld (${geldTxt(k)}).`); S.car.hist.push(`${seizoenLabel()}: gescheiden van ${naam}`); }
   if (r.samen && sp.woning === 'huurhuis'){ sp.woning = 'ouders'; extra.push('Jullie zeggen het huurhuis op. Je trekt tijdelijk weer bij je ouders in.'); }
   else if (r.samen) extra.push(`${naam} verhuist.`);
-  if (sp.kinderen && sp.kinderen.length) extra.push(`Je ziet ${sp.kinderen.length === 1 ? sp.kinderen[0].naam : 'de kinderen'} voortaan om het weekend.`);
+  { const z = kinderenNaBreuk(naam); if (z) extra.push(z); } // (de kinderen blijven bij je ex wonen: prive/kinderen.js)
   if (r.zwanger > 0){ sp.exZw = {weken:r.zwanger, naam}; extra.push(`${naam} is nog wel zwanger van jullie kindje. Jullie gaan er samen goed voor zorgen.`); }
   tekst = [tekst, ...extra].join(' ');
-  sp.relatie = null; mod('moraal', -15 - (r.getrouwd ? 10 : 0)); mod('focus', -10);
+  sp.relatie = null; sp.alleenSinds = {jaar:S.jaar, ronde:S.ronde}; mod('moraal', -15 - (r.getrouwd ? 10 : 0)); // (alleenSinds: even rust na een breuk, affaire-einde.js) mod('focus', -10);
   if (club().t <= 2){ mod('rep', -3); return `${tekst} De roddelbladen smullen ervan: "Het is uit tussen ${sp.naam} en ${naam}".`; }
   return tekst;
 }

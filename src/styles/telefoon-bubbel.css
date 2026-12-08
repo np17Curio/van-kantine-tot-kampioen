@@ -1,0 +1,30 @@
+/* ===================== Chatbubbels: media, vinkjes, typt… (render/views/telefoon-bubbel.js) ===================== */
+.bubbel small .bub-vink{margin-left:6px;letter-spacing:-3px;font-weight:700;color:var(--mist)}
+.bubbel.uit small{color:var(--op-lamp);opacity:.75}
+.bubbel.uit small .bub-vink{color:var(--op-lamp);opacity:.6}
+.bubbel.uit small .bub-vink.gelezen{color:#1d6fd8;opacity:1}
+
+/* foto: een kadertje met icoon en beschrijving */
+.bub-foto{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;margin:-1px -3px 4px;padding:8px;
+  background:var(--diep);border:2px solid var(--lijn);box-shadow:inset 0 0 0 2px rgba(255,255,255,.04)}
+.bub-foto-icoon{font-size:1.6rem;line-height:1}
+.bub-foto i{font-size:.74rem;color:var(--mist)}
+.bubbel.uit .bub-foto{border-color:rgba(0,0,0,.25)}
+
+/* spraakbericht: ▶ met een golfje en de duur */
+.bub-spraak{display:flex;align-items:center;gap:6px;min-width:150px;margin-bottom:2px}
+.bub-play{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--lamp);color:var(--op-lamp);font-size:.65rem}
+.bub-golf{display:flex;align-items:center;gap:2px;flex:1;height:16px}
+.bub-golf i{display:block;width:3px;background:var(--mist);border-radius:1px;height:40%}
+.bub-golf i:nth-child(3n){height:85%}.bub-golf i:nth-child(4n+1){height:60%}.bub-golf i:nth-child(5n+2){height:100%}
+.bub-spraak small{margin:0;font:500 .6rem var(--f-mono);color:var(--mist)}
+.bub-transcript{display:block;font-size:.72rem;color:var(--mist);margin:2px 0 4px}
+
+/* typt… */
+.bub-typt{display:flex;align-items:center;gap:6px}
+.bub-typt small{margin:0}
+.bub-puntjes{display:inline-flex;gap:3px}
+.bub-puntjes i{width:5px;height:5px;border-radius:50%;background:var(--mist);animation:bubPunt 1.2s infinite ease-in-out}
+.bub-puntjes i:nth-child(2){animation-delay:.2s}.bub-puntjes i:nth-child(3){animation-delay:.4s}
+@keyframes bubPunt{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.bub-puntjes i{animation:none;opacity:.7}}

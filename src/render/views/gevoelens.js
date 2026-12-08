@@ -1,5 +1,6 @@
 import { clamp, esc } from '../../core/utils.js';
 import { gevoelens } from '../../game/prive/flirt.js';
+import { argwaan } from '../../game/prive/argwaan.js';
 import '../../styles/gevoelens.css';
 
 /* ===================== Gevoelensmeter ===================== */
@@ -13,6 +14,8 @@ const FASE = {appen:'jullie appen', afspreken:'jullie spreken af', affaire:'affa
 
 const partnerTekst = (v, naam) => v >= 80 ? 'Smoorverliefd' : v >= 60 ? `Je houdt van ${naam}` : v >= 40 ? 'Het is gewoon' : v >= 20 ? 'De vonk is weg' : 'Je voelt bijna niks meer';
 const flirtTekst = (v, naam) => v >= 70 ? `Je denkt de hele dag aan ${naam}` : v >= 45 ? 'Vlinders' : v >= 20 ? 'Spannend' : 'Een leuk contact';
+
+const argwaanTekst = (v, naam) => v >= 80 ? `${naam} vertrouwt je voor geen meter` : v >= 50 ? `${naam} begint iets te vermoeden` : v >= 20 ? `${naam} kijkt soms even raar` : `${naam} heeft niks door`;
 
 const waarde = v => Math.round(clamp(+v || 0, 0, 100));
 
@@ -43,6 +46,7 @@ export function vGevoelensMeter(opties = {}){
   const fase = f && FASE[f.fase] ? ` <span class="gv-fase">${FASE[f.fase]}</span>` : '';
   return `<div class="${klas}">
     ${p ? balk('partner', '❤️', pn, pv, partnerTekst(pv, pn)) : ''}
+    ${p && alle.length ? (a => balk('argwaan', '🔍', `Argwaan`, a, argwaanTekst(a, pn)))(waarde(argwaan())) : ''}
     ${alle.map(x => { const n = esc(x.naam), v = waarde(x.v); return balk('flirt', '💋', n, v, flirtTekst(v, n), FASE[x.fase] ? ` <span class="gv-fase">${FASE[x.fase]}</span>` : ''); }).join('')}
     ${alle.length > 1 ? `<p class="gv-meer muted klein-tekst">${alle.length} geheime contacten tegelijk. Spannend, maar het kan zo misgaan.</p>` : ''}
     ${verliefd ? `<p class="gv-waarschuwing" role="status"><span class="gv-hart" aria-hidden="true">💘</span> Je voelt meer voor <b>${fn}</b> dan voor <b>${pn}</b>.</p>` : ''}

@@ -23,7 +23,7 @@ import { fixture } from '../../game/competitie/competitie.js';
 import { kiesEvent } from '../../game/gebeurtenissen.js';
 import { metVoorletter, vKrant } from '../../game/media/nieuws.js';
 import { DIEREN, DIER_ACTIES, MAX_DIEREN, dierActie, dieren, herplaats, neemDier } from '../../game/prive/dieren.js';
-import { kindActie, ouderActie, ouderCadeau, ouderVliegPrijs, ouders } from '../../game/prive/familie.js';
+import { ouderActie, ouderCadeau, ouderVliegPrijs, ouders } from '../../game/prive/familie.js';
 import { ZAKEN, geldZaken, haalSpaar, koopAandelen, spaar, startZaak, verkoopAandelen, verkoopZaak } from '../../game/prive/geld.js';
 import { RING, aanzoek, geefNaam, kindLeeftijd, overKinderen, relatieEisen, samenwonen, scheidingKosten, trouwen } from '../../game/prive/gezin.js';
 import { STICHTING_PRIJS, goedDoel } from '../../game/prive/goede-doelen.js';
@@ -81,6 +81,9 @@ import { fmtPunt, goudenBalStand } from '../../game/seizoen/gouden-bal.js';
 import { BUITENLAND_ACTIES, TAAL, doeBuitenlandActie, inBuitenland, kanBuitenlandActie, lesPrijs, taalLabel, taalNiveau, taalStraf, vluchtPrijs } from '../../game/prive/buitenland-leven.js';
 import { ik, partnerVrouw, team, vr } from '../../core/geslacht.js';
 import { eventKaart } from '../pixel/eventbeeld.js'; // (het pixelplaatje bij een event)
+import { vKinderen } from './kinderen.js';
+import { kanTijdSamen } from '../../game/prive/kinderen.js';
+import { vDateHistorie } from './dates.js';
 
 // Het weekscherm is een hub met tabbladen; elke nieuwe week begint op "Deze week"
 const WEEK_TABS = [['week', 'Deze week'], ['team', 'Team'], ['carriere', 'Carrière'], ['prive', 'Privé'], ['winkel', 'Winkel']];
@@ -564,6 +567,7 @@ function vBuitenBasis(){
     liefde = `<p>Je bent single. ${w.liefde ? '<span class="muted">Deze week heb je het al geprobeerd. Volgende week weer een kans.</span>' : '<span class="muted">Ga stappen of probeer een datingapp om iemand te ontmoeten.</span>'}</p>
       <div class="rij">${knop(`Stappen in de stad · ${geldTxt(STAPPEN_PRIJS)}`, gaStappen, 'klein', `data-blijf ${w.liefde || sp.geld < STAPPEN_PRIJS ? 'disabled' : ''}`)}${knop('Datingapp proberen', datingApp, 'klein', `data-blijf ${w.liefde ? 'disabled' : ''}`)}</div>`;
   }
+  liefde += vDateHistorie(); // (al je dates: dates.js)
   const kids = sp.kinderen || [];
   if (kids.length) liefde += `<p>${kids.length === 1 ? 'Je kind' : 'Je kinderen'}: ${kids.map(k => `<b>${esc(k.naam)}</b> (${kindLeeftijd(k)})`).join(', ')}</p>`;
   if (sp.ons && sp.ons.alimentatie) liefde += `<p class="muted klein-tekst">Alimentatie voor ${esc(sp.ons.alimentatie.naam)}: ${geldTxt(sp.ons.alimentatie.perWeek)} per week</p>`;
@@ -602,7 +606,7 @@ function vBuitenBasis(){
     <div class="keuzes">${(ver ? [['eten', 'Videobellen met je ouders', 'band +4 · moraal +2'], ['bellen', 'Je moeder bellen', 'band +3'], ['wedstrijd', `Ze overvliegen voor je wedstrijd · ${geldTxt(ouderVliegPrijs())}`, 'band +9 · moraal +4']]
       : [['eten', sp.leeftijd < 18 ? 'Samen koken en eten' : 'Zondag bij je ouders eten', 'band +6 · moraal +3 · focus +2'], ...(sp.leeftijd < 18 ? [['helpen', 'Helpen in huis', `band +6${ou.boos ? ' · kans dat ze niet meer boos zijn' : ''}`]] : [['bellen', 'Je moeder bellen', 'band +3']]), ['wedstrijd', 'Ze uitnodigen voor je wedstrijd', 'band +7 · moraal +3']]).concat([['cadeau', `Ze verrassen met een cadeau · ${geldTxt(ouderCadeau())}`, 'band +10']])
       .map(([id, l, d]) => keuzeKnop(l, d, () => ouderActie(id), `data-blijf ${w.ouder || (id === 'cadeau' && sp.geld < ouderCadeau()) || (ver && id === 'wedstrijd' && sp.geld < ouderVliegPrijs()) ? 'disabled' : ''}`)).join('')}</div>
-    ${kinds.length ? `<span class="label winkelkop">Je kinderen</span><p>${kinds.map(k => `<b>${esc(k.naam)}</b> (${kindLeeftijd(k)})`).join(', ')}</p>${vKindVoetbal(kinds, w)}<div class="keuzes">${keuzeKnop('Tijd met je kinderen', 'moraal +5 · focus +2', kindActie, `data-blijf ${w.kind ? 'disabled' : ''}`)}</div>` : ''}`;
+    ${kinds.length ? vKinderen(vKindVoetbal(kinds, w)) : ''}`;
   // Je jeugdvriend: elke week iets samen doen (zo blijven jullie vrienden), of het uitpraten als hij je rivaal werd
   const v = sp.vriend, vb = v ? Math.round(v.band) : 0, R = sp.rivaal;
   const vriendHtml = !v ? '' : vVriendVergelijk() + (!v.weg ? `<p>${esc(v.voornaam)} ${esc(v.n)} · ${v.gestopt ? `${oudVoetballer()}, nu ${esc(vriendNaRol().n)} ${vriendNaRol().i} <span class="muted">(gestopt op ${v.gestopt.lft}-jarige leeftijd${v.gestopt.club ? `, laatste club: ${esc(v.gestopt.club)}` : ''})</span>` : bijJou() ? `speelt bij jou, bij ${esc(club().n)}` : vriendClubNaam() ? `speelt bij ${esc(vriendClubNaam())}${vriendHier() ? '' : ` (${esc(vriendLand())})`}` : 'nog zonder club'}</p>
@@ -714,6 +718,6 @@ export function vKindVoetbal(kinds, w){
     return `<div class="kindvb"><p><b>${esc(k.naam)}</b> (${kindLeeftijd(k)}) · <b>${esc(sz.team)}</b> van ${esc(sz.club)}${V.prof ? ' <span class="tag">jeugdopleiding</span>' : ''}${V.bond ? ' <span class="tag">jeugdinternational</span>' : ''} · ${POS_KIND[sz.pos]}</p>
       <div class="feiten"><div><span class="label">Wedstrijden</span><b>${sz.wed}</b></div><div><span class="label">Goals</span><b>${sz.g}</b></div><div><span class="label">Assists</span><b>${sz.a}</b></div><div><span class="label">W-G-V</span><b>${sz.w}-${sz.gl}-${sz.v}</b></div><div><span class="label">Plek</span><b>${r ? r + 'e van 12' : '–'}</b></div></div>
       ${uitslag ? `<p class="klein-tekst muted">Laatste wedstrijd: ${uitslag}</p>` : `<p class="klein-tekst muted">Het seizoen moet nog beginnen.</p>`}
-      ${sz.wed < 22 ? `<div class="keuzes">${keuzeKnop(`Kijken bij de wedstrijd van ${esc(k.naam)}`, `moraal +4 · ${info.hij} speelt net wat beter`, () => kijkBijKind(k.naam), `data-blijf ${w.kindKijk ? 'disabled' : ''}`)}</div>` : ''}${hist}</div>`;
+      ${sz.wed < 22 ? `<div class="keuzes">${keuzeKnop(`Kijken bij de wedstrijd van ${esc(k.naam)}`, `moraal +4 · ${info.hij} speelt net wat beter`, () => kijkBijKind(k.naam), `data-blijf ${w.kindKijk || !kanTijdSamen(k) ? 'disabled' : ''}`)}</div>` : ''}${hist}</div>`;
   }).join('');
 }

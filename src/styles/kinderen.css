@@ -1,0 +1,17 @@
+/* ===================== Je kinderen (render/views/kinderen.js) ===================== */
+/* relatiebalk in de pixelstijl van de gevoelensmeter (.gv-balk) */
+.kk{display:grid;gap:10px;margin:6px 0}
+.kk-kind{background:var(--paneel);border:1px solid var(--lijn);border-radius:10px;padding:8px 12px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.kk-kop{margin:0 0 6px}
+.kk-icoon{display:inline-block;width:1.4em;font-size:1rem}
+.kb-rij{display:grid;grid-template-columns:minmax(0,1fr) 26px;grid-template-areas:"b g" "t t";gap:2px 8px;align-items:center;font-family:var(--f-mono);font-size:.74rem;color:var(--mist);margin-bottom:6px}
+.kb-balk{grid-area:b;position:relative;display:block;height:9px;background:var(--diep);border-radius:2px;overflow:hidden;
+  background-image:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(255,255,255,.06) calc(10% - 1px) 10%)}
+.kb-balk i{position:absolute;top:0;bottom:0;left:0;display:block;transition:width .4s steps(8)}
+.kb-getal{grid-area:g;text-align:right;color:var(--krijt);font-variant-numeric:tabular-nums}
+.kb-tekst{grid-area:t;font-size:.7rem}
+.kb-goed .kb-balk i{background:var(--goed,#4ade80)}
+.kb-gem .kb-balk i{background:#e8a23a}
+.kb-slecht .kb-balk i{background:var(--fout)}
+.kb-slecht .kb-tekst{color:var(--fout)}
+@media (prefers-reduced-motion:reduce){ .kb-balk i{transition:none} }

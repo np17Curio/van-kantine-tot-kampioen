@@ -24,7 +24,8 @@ const STOP = {venster:'de transferperiode is open', oproep:'de bondscoach roept 
 // Appjes beantwoorden zoals een gewone speler: bij vrienden, familie en je partner het warmste antwoord; bij een flirt meestal
 // meegaan, soms kort, af en toe afspreken (dat opent de afspraak als gebeurtenis). Nooit zomaar blokkeren of het uitmaken.
 function kiesAntwoord(b){
-  const a = b.antw;
+  const a = b.antw, sim = a.findIndex(x => x.sim); // (een gesprek of je partner die iets merkt: het antwoord dat een gewone speler kiest)
+  if (sim >= 0) return sim;
   if (b.soort === 'flirt'){
     const i = d => a.findIndex(x => x.doe === d), af = i('afspreken'), fl = i('flirt'), k = i('kort'), h = i('afhouden'), r = rnd();
     if (af >= 0 && r < .15) return af;
@@ -35,11 +36,17 @@ function kiesAntwoord(b){
   a.forEach((x, i) => { if (x.actie) return; const s = (x.band ? x.band.n || 0 : 0) + (x.moraal || 0); if (s > score){ score = s; beste = i; } });
   return beste;
 }
+// (een antwoord kan een nieuw appje opleveren, zoals het volgende bericht in een gesprek: daarom een paar rondes, anders voelt de ander zich genegeerd)
 function appjesBeantwoorden(){
-  const open = telefoon().berichten.filter(b => b.antw && b.beantwoord == null && !b.eigen && b.soort !== 'media');
-  for (const b of open){
-    if (S.fase !== 'week') break; // (een afspraak opent een gebeurtenis: eerst die)
-    const i = kiesAntwoord(b); if (i >= 0) telAntwoord(b.id, i);
+  for (let ronde = 0; ronde < 8; ronde++){
+    const open = telefoon().berichten.filter(b => b.antw && b.beantwoord == null && !b.eigen && b.soort !== 'media');
+    if (!open.length) return;
+    let gedaan = 0;
+    for (const b of open){
+      if (S.fase !== 'week') return; // (een afspraak opent een gebeurtenis: eerst die)
+      const i = kiesAntwoord(b); if (i >= 0){ telAntwoord(b.id, i); gedaan++; }
+    }
+    if (!gedaan) return;
   }
 }
 function weekKeuzes(){
@@ -111,7 +118,8 @@ function simuleerDoor(){
     if (f === 'matchEnd'){ telWed(S.M); naEind(S.M); continue; }
     if (f === 'event'){
       if (S.ev && S.ev.soort === 'transfer'){ reden = 'er ligt een bod op je'; break; }
-      const o = (S.ev && S.ev.opts) || []; let i = o.findIndex(x => x.toon === 'bal'); if (i < 0) i = 0;
+      // (sim:true = de keuze die alles bij het oude laat, zoals bij een affaire: niet meteen opbiechten of je partner verlaten)
+      const o = (S.ev && S.ev.opts) || []; let i = o.findIndex(x => x.sim); if (i < 0) i = o.findIndex(x => x.toon === 'bal'); if (i < 0) i = 0;
       const ev = S.ev, wk = S.ronde + 1, voor = S.week ? S.week.tekst.length : 0;
       kiesEvent(i);
       if (ev && ev.tekst && o[i]) VERSLAG.ev.push({w:wk, tekst:ev.tekst, keuze:o[i].l, uit:S.week && S.week.tekst.length > voor ? S.week.tekst[voor] : ''});

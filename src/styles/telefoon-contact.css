@@ -1,0 +1,5 @@
+/* Telefoon: zelf appen en bellen naar je contacten (render/views/telefoon-contact.js) */
+.tel-contact-knoppen{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
+.tel-beluit{margin:6px 0 0;padding:6px 8px;border-left:3px solid var(--lamp);background:var(--diep);font-style:italic}
+.tel-contact-nieuw{opacity:.85}
+.tel-contact-nieuw:hover{opacity:1}

@@ -7,6 +7,11 @@ import { POSTS, post, social, volgersTxt } from '../../game/prive/social.js';
 import { beantwoord, gesprekken, krantGezien, markeerGelezen, nieuwNieuws, ongelezen, telefoon } from '../../game/telefoon.js';
 import { exFlirt, flirt, flirts, gevoelens, hervatBlok, hervatFlirt, zelfAppen, zelfAppenOver, zelfAppOpties } from '../../game/prive/flirt.js';
 import { vGevoelensMeter } from './gevoelens.js';
+import { vBubbel, vTypt } from './telefoon-bubbel.js';
+import { vContactSchrijf, vNieuweContacten, vLegeContactChat } from './telefoon-contact.js';
+import { isContact } from '../../game/telefoon-contact.js';
+import { karakterInfo } from '../../game/prive/flirt-karakter.js';
+import { verhaalTekst } from '../../game/prive/affaire-einde.js';
 import '../../styles/telefoon.css';
 
 /* ===================== Telefoon ===================== */
@@ -33,6 +38,8 @@ const metGevoel = van => { try { const g = gevoelens(); return (g.partner && g.p
 // Zelf een appje sturen (nu alleen naar je flirt): een knop, en dan een keuze wat je stuurt
 function vSchrijf(van){
   const f = flirt(van);
+  // iedereen in je telefoon (vriend, partner, ouders, kinderen, zaakwaarnemer, maten): appen en bellen (telefoon-contact.js)
+  if (!(f && f.naam === van) && isContact(van)) return vContactSchrijf(van);
   // een oud contact (de flirt of affaire is voorbij): je kunt weer contact zoeken
   if ((!f || f.naam !== van) && exFlirt(van)){ const blok = hervatBlok(van);
     return `<div class="tel-schrijf">${blok ? `<p class="muted klein-tekst">${esc(blok)}</p>` : knop('💬 Weer contact zoeken', () => hervatFlirt(van), 'klein')}</div>`; }
@@ -42,6 +49,13 @@ function vSchrijf(van){
   if (!tmp.telSchrijf) return `<div class="tel-schrijf">${knop('✏️ Appje sturen', () => { tmp.telSchrijf = true; }, 'klein')}</div>`;
   return `<div class="tel-schrijf"><span class="muted klein-tekst">Wat stuur je? (nog ${over} deze week)</span><div class="tel-antw">${zelfAppOpties(van).map(o => `<button class="tel-optie" data-i="${act(() => { tmp.telSchrijf = false; zelfAppen(o.k, van); })}">${esc(o.l)}</button>`).join('')}<button class="tel-optie" data-i="${act(() => { tmp.telSchrijf = false; })}">Annuleren</button></div></div>`;
 }
+// Onder de kop van een chat met een flirt: wat voor type het is, en hoe het verhaal ervoor staat (affaire-einde.js)
+function vFlirtInfo(van){
+  const f = flirt(van); if (!f) return '';
+  let k = null, v = ''; try { k = karakterInfo(f); } catch {} try { v = verhaalTekst(f); } catch {}
+  const delen = [k && k.naam ? `${k.icoon || ''} ${k.naam}` : '', v].filter(Boolean);
+  return delen.length ? `<p class="tel-flirtinfo muted klein-tekst">${delen.map(esc).join(' · ')}</p>` : '';
+}
 function vBerichten(){
   const g = gesprekken();
   if (tmp.telChat){
@@ -50,22 +64,26 @@ function vBerichten(){
     const fl = flirt(tmp.telChat);
     if (!gs && fl) return `<div class="tel-kop"><button class="tel-terug" data-i="${act(() => { tmp.telChat = null; })}" aria-label="Terug">‹</button><span class="tel-avatar">😏</span><b>${esc(fl.naam)}</b>${vGevoelensMeter({compact:true, naam:fl.naam})}</div>
       <p class="tel-leeg">Nog geen berichten. Stuur jij het eerste appje?</p>${vSchrijf(fl.naam)}`;
+    if (!gs && isContact(tmp.telChat)) return vLegeContactChat(tmp.telChat);
     if (!gs){ tmp.telChat = null; return vBerichten(); }
     markeerGelezen(gs.van);
-    const bubbels = gs.lijst.slice(-12).map(b => {
-      if (b.eigen) return `<div class="bubbel uit"><p>${esc(b.tekst)}</p><small>wk ${b.ronde + 1}</small></div>`; // (een appje dat jij zelf stuurde)
-      const in_ = `<div class="bubbel in"><p>${esc(b.tekst)}</p><small>wk ${b.ronde + 1}</small></div>`;
+    // (vinkjes: blauw als de ander daarna nog iets stuurde; "typt…" als een flirt nog moet reageren op jouw laatste appje)
+    const lijst = gs.lijst.slice(-12), laatsteIn = lijst.reduce((m, b, i) => b.eigen ? m : i, -1);
+    const bubbels = lijst.map((b, i) => {
+      if (b.eigen) return vBubbel(b, {laatsteEigen:i > laatsteIn}); // (een appje dat jij zelf stuurde)
+      const in_ = vBubbel(b);
       if (!b.antw) return in_;
-      if (b.beantwoord != null) return in_ + `<div class="bubbel uit"><p>${esc(b.antw[b.beantwoord].l)}</p></div>`;
+      if (b.beantwoord != null) return in_ + vBubbel({eigen:true, tekst:b.antw[b.beantwoord].l, ronde:b.ronde}, {laatsteEigen:i === lijst.length - 1});
       return in_ + `<div class="tel-antw">${b.antw.map((a, i) => `<button class="tel-optie" data-i="${act(() => beantwoord(b.id, i))}">${esc(a.l)}</button>`).join('')}</div>`;
     }).join('');
-    return `<div class="tel-kop"><button class="tel-terug" data-i="${act(() => { tmp.telChat = null; })}" aria-label="Terug">‹</button><span class="tel-avatar">${gs.laatste.icoon || '👤'}</span><b>${esc(gs.van)}</b>${metGevoel(gs.van) ? vGevoelensMeter({compact:true, naam:gs.van}) : ''}</div>
-      <div class="tel-chat">${bubbels}</div>${vSchrijf(gs.van)}`;
+    return `<div class="tel-kop"><button class="tel-terug" data-i="${act(() => { tmp.telChat = null; })}" aria-label="Terug">‹</button><span class="tel-avatar">${gs.laatste.icoon || '👤'}</span><b>${esc(gs.van)}</b>${metGevoel(gs.van) ? vGevoelensMeter({compact:true, naam:gs.van}) : ''}</div>${vFlirtInfo(gs.van)}
+      <div class="tel-chat">${bubbels}${flirt(gs.van) && lijst.length && lijst[lijst.length - 1].eigen ? vTypt(gs.van) : ''}</div>${vSchrijf(gs.van)}`;
   }
   const nieuwGesprek = flirts().filter(fl => !g.some(x => x.van === fl.naam)).map(fl => `<li><button class="tel-gesprek" data-i="${act(() => { tmp.telChat = fl.naam; })}"><span class="tel-avatar">😏</span><span class="tel-naam"><b>${esc(fl.naam)}</b><small>Nieuw nummer · stuur een appje</small></span></button></li>`).join('');
-  if (!g.length && !nieuwGesprek) return `<p class="tel-leeg">Nog geen berichten.</p>`;
+  const nieuwContact = vNieuweContacten(g.map(x => x.van));
+  if (!g.length && !nieuwGesprek && !nieuwContact) return `<p class="tel-leeg">Nog geen berichten.</p>`;
   return `<ul class="tel-lijst">${nieuwGesprek}${g.map(x => `<li><button class="tel-gesprek${x.nieuw ? ' nieuw' : ''}" data-i="${act(() => { tmp.telChat = x.van; })}">
-    <span class="tel-avatar">${x.laatste.icoon || '👤'}</span><span class="tel-naam"><b>${esc(x.van)}</b><small>${esc(x.laatste.tekst)}</small></span>${x.nieuw ? `<span class="telbadge">${x.nieuw}</span>` : ''}</button></li>`).join('')}</ul>`;
+    <span class="tel-avatar">${x.laatste.icoon || '👤'}</span><span class="tel-naam"><b>${esc(x.van)}</b><small>${esc(x.laatste.tekst)}</small></span>${x.nieuw ? `<span class="telbadge">${x.nieuw}</span>` : ''}</button></li>`).join('')}${nieuwContact}</ul>`;
 }
 
 function vKrantApp(){

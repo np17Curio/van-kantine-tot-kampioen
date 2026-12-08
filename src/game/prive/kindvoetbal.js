@@ -1,9 +1,10 @@
 import { S, mod } from '../../core/state.js';
 import { clamp, pick, randInt, rnd } from '../../core/utils.js';
-import { CLUBS } from '../../data/gegevens.js';
+import { CLUBS, NL_CLUBS, clubNaam } from '../../data/gegevens.js';
 import { kinderen, kindLeeftijd } from './gezin.js';
-import { thuisLand } from '../../data/landen.js';
+import { LAND_DATA, thuisLand } from '../../data/landen.js';
 import { ck, vreemdeClub } from '../transfers/buitenland.js';
+import { kanTijdSamen, kindInfo as kindWoon } from './kinderen.js';
 
 /* ===================== Je kinderen in de jeugd: team, positie, goals en de stand ===================== */
 // Vanaf 6 jaar voetballen je kinderen (in het jeugdvoetbal heet een team naar de leeftijdsgrens: wie 14 is, speelt in de JO15).
@@ -11,6 +12,20 @@ import { ck, vreemdeClub } from '../transfers/buitenland.js';
 // en elke week een wedstrijd met goals, assists en een stand. Bijzondere momenten (hattrick, kampioen, gescout) hoor je direct.
 export const KIND_MIN = 6, KIND_MAX = 18;
 const AMATEUR = ['VV De Zwaluwen', 'SV Oranje Boys', 'VV Voorwaarts', 'SC Buitenveld', 'RKVV De Meeuwen', 'VV Sparta \'28', 'SV Het Dorp', 'VV Rood-Wit'];
+// Je kind speelt in het land waar het woont (bij jou, of bij de andere ouder: kinderen.js), niet altijd in Nederland
+const AMATEUR_LAND = {Nederland:AMATEUR,
+  'België':['KFC Eendracht', 'VK Sint-Jozef', 'SK Rapid Dorp', 'KVV Zwarte Leeuw', 'FC Heidebloem', 'KSV Ardennen', 'Racing Polder', 'KSK Wildert'],
+  Engeland:['Riverside Juniors', 'Oakfield Colts', 'St. Mary\'s Youth', 'Kingsway Rangers JFC', 'Hollow Lane FC', 'Meadowbank Juniors', 'Ashgrove Youth', 'Millfield Colts'],
+  Duitsland:['SV Blau-Weiß', 'TSV Eintracht', 'FC Germania', 'SpVgg Waldheim', 'SC Rot-Weiß', 'VfR Neustadt'],
+  Frankrijk:['US Saint-Martin', 'AS Les Tilleuls', 'FC Bel-Air', 'ES du Lac', 'JS Montclair'],
+  Spanje:['CD San Roque', 'UD Los Pinos', 'CF La Ribera', 'Atlético Barrio Alto', 'CD El Olivar'],
+  'Italië':['ASD San Giorgio', 'US Virtus', 'Polisportiva Aurora', 'ASD Borgo Nuovo', 'US Fortitudo'],
+  Portugal:['GD Os Pinhais', 'CF Estrela do Norte', 'SC Vila Nova', 'GD Ribeirinha']};
+const kindLand = k => { try { return kindWoon(k).land || thuisLand(); } catch { return thuisLand(); } };
+const clubsVan = land => land === 'Nederland' ? NL_CLUBS : LAND_DATA[land] && LAND_DATA[land].clubs;
+function amateurIn(land){ const l = AMATEUR_LAND[land]; if (l) return pick(l); const c = clubsVan(land); return c ? `Jeugd ${clubNaam(pick(c.slice(-10)))}` : pick(AMATEUR); }
+// De jeugdopleiding van een profclub: jouw club als je kind in jouw land woont, anders een club uit het land van je kind
+function profJeugdIn(land){ const pc = profClub(); if (pc && land === thuisLand()) return pc.n; const c = clubsVan(land); return c ? clubNaam(pick(c.slice(0, 10))) : 'de jeugdopleiding van de club in de buurt'; }
 export const POS_KIND = {K:'keeper', V:'verdediger', M:'middenvelder', A:'aanvaller'};
 const KANS = {K:[0, .01], V:[.05, .07], M:[.14, .2], A:[.3, .15]}; // per goal van zijn team: de kans dat jouw kind scoort of de assist geeft
 export const teamNaam = k => `${k.jongen ? 'JO' : 'MO'}${Math.min(19, kindLeeftijd(k) + 1)}`;
@@ -39,9 +54,14 @@ export function kindVoetbal(k){
   if (kindLeeftijd(k) < KIND_MIN || k.geenVoetbal) return null;
   if (!k.vb){
     const jij = ((S.car && S.car.maxOvr) || 65) - 65;
-    k.vb = {talent:clamp(Math.round(48 + jij * .6 + randInt(-14, 18)), 20, 95), pos:pick(['K', 'V', 'V', 'M', 'M', 'M', 'A', 'A']), club:pick(AMATEUR), prof:false, hist:[], sz:null};
+    const land = kindLand(k);
+    k.vb = {talent:clamp(Math.round(48 + jij * .6 + randInt(-14, 18)), 20, 95), pos:pick(['K', 'V', 'V', 'M', 'M', 'M', 'A', 'A']), club:amateurIn(land), land, prof:false, hist:[], sz:null};
   }
-  const V = k.vb; if (!V.sz || V.sz.jaar !== S.jaar) nieuwSeizoen(k);
+  const V = k.vb;
+  // verhuisd (of een oude save waarin alles in Nederland speelde): een club in het land waar je kind nu woont
+  const land = kindLand(k);
+  if (V.land !== land){ V.land = land; V.club = V.prof ? profJeugdIn(land) : amateurIn(land); if (V.sz) V.sz.club = V.club; }
+  if (!V.sz || V.sz.jaar !== S.jaar) nieuwSeizoen(k);
   return V;
 }
 // Een nieuw seizoen: het vorige in de geschiedenis, een jaar ouder (een nieuw team), wat beter, misschien een andere club
@@ -53,8 +73,9 @@ function nieuwSeizoen(k){
   if (oud && rnd() < .12 && V.pos !== 'K'){ V.pos = pick(['V', 'M', 'A'].filter(p => p !== V.pos)); V.wissel = true; } else V.wissel = false;
   // Goed genoeg (en vanaf 9 jaar): de jeugdopleiding van een profclub. Een laatbloeier wordt later gescout
   const prof = lft >= 9 && V.talent >= 66;
-  if (prof && !V.prof){ V.prof = true; V.gescout = S.jaar; V.club = pc ? pc.n : pick(['de jeugdopleiding van de club in de buurt']); }
-  else if (prof && pc && rnd() < .5) V.club = pc.n;
+  const land = V.land || kindLand(k);
+  if (prof && !V.prof){ V.prof = true; V.gescout = S.jaar; V.club = profJeugdIn(land); }
+  else if (prof && pc && land === thuisLand() && rnd() < .5) V.club = pc.n; // (alleen bij jouw club als je kind in jouw land woont)
   // Teamsterkte en een stand van 12 ploegen
   V.sz = {jaar:S.jaar, team:teamNaam(k), club:V.club, pos:V.pos, wed:0, g:0, a:0, w:0, gl:0, v:0, pnt:0, dv:0, dt:0, sterk:clamp(50 + randInt(-12, 14) + (V.prof ? 4 : 0), 30, 75), laatste:null, kamp:false};
 }
@@ -103,7 +124,7 @@ function speelJeugd(k, V, sz){
 }
 // Kijken bij de wedstrijd van je kind (1 per week): moraal voor jou, en je kind speelt net wat beter
 export function kijkBijKind(naam){
-  const w = S.week, k = kinderen().find(x => x.naam === naam), V = k && kindVoetbal(k); if (!V || !w || w.kindKijk) return;
+  const w = S.week, k = kinderen().find(x => x.naam === naam), V = k && kindVoetbal(k); if (!V || !w || w.kindKijk || !kanTijdSamen(k)) return; // (alleen als je in hetzelfde land woont)
   w.kindKijk = true; V.kijk = true; mod('moraal', 4);
   (w.tekst = w.tekst || []).push(`Je staat zaterdag langs de lijn bij de ${V.sz.team} van ${k.naam}. ${Hij(k)} zwaait als ${hij(k)} je ziet staan. Een paar ouders willen met je op de foto.`);
 }

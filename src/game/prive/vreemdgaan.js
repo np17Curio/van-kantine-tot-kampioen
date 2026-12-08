@@ -6,7 +6,8 @@ import { roddel } from '../media/roddel.js';
 import { isProf } from './sponsors.js';
 import { meeNaarHuis, ons } from './onenightstand.js';
 import { nieuweNaam } from './liefde.js';
-import { flirt, startFlirt, stopFlirt } from './flirt.js';
+import { flirt, flirts, startFlirt, stopFlirt } from './flirt.js';
+import { kansFactor, modArgwaan } from './argwaan.js';
 
 /* ===================== Vreemdgaan ===================== */
 // Heb je een relatie en ga je feesten (verleidingen.js feesten), dan kan iemand met je flirten: verleidingEvent().
@@ -25,7 +26,18 @@ export function zetGeheim(naam, ernst, affaire = false){
 }
 
 // Kans dat iemand je benadert tijdens het feesten (vaker als je bekend bent, minder als het thuis heel goed gaat)
-export const verleidingKans = () => { const sp = S.sp, r = sp.relatie; if (!r || r.uit || sp.leeftijd < 18) return 0; return clamp(.6 + (isProf() ? .1 : 0) - ((r.band ?? 50) - 50) / 400, .45, .8); };
+// Hoe groot is de kans dat iemand met je flirt als je uitgaat? Gaat het goed thuis, dan zelden. Ruzie, een lange relatie,
+// vaak uitgaan en bekend zijn maken het vaker. Net verliefd (de eerste weken) of al geheime contacten: minder.
+export const verleidingKans = () => {
+  const sp = S.sp, r = sp.relatie; if (!r || r.uit || sp.leeftijd < 18) return 0;
+  const band = r.band ?? 50, w = r.weken || 0, uit = (sp.verl && sp.verl.meter) || 0;
+  let k = .15 + (60 - band) / 150;                    // goed thuis: kleiner, ruzie: groter
+  k += w > 150 ? .1 : w > 52 ? .05 : w < 10 ? -.1 : 0; // lang samen: de sleur / net samen: verliefd
+  k += (isProf() ? .05 : 0) + ((sp.rep || 0) > 70 ? .05 : 0); // bekend: iedereen wil bij je staan
+  k += uit / 400;                                      // vaak uitgaan
+  k -= flirts().length * .06;                          // je hebt het al druk genoeg
+  return clamp(k, .03, .55);
+};
 
 export function verleidingEvent(){
   const sp = S.sp, r = sp.relatie, naam = nieuweNaam(), lief = r.naam, bekend = isProf();
@@ -56,7 +68,8 @@ export function vreemdWeek(eerste){
   if (g.affaire){ mod('moraal', 1); mod('focus', -2); }
   // oude opslag: "de ander appt je over een paar weken" werd een flirt via de telefoon (flirt.js)
   if (g.app !== undefined){ if (g.app != null && !flirt(g.naam)) startFlirt(g.naam); delete g.app; }
-  const kans = clamp((.03 + g.ernst * .03 + (g.affaire ? .06 : 0) + (g.foto ? .12 : 0) + (isProf() ? .03 : 0)) * (g.weken > 10 ? .4 : 1), 0, .4);
+  // (hoe meer argwaan je partner heeft, hoe groter de kans: argwaan.js. Zonder argwaan blijft een affaire best een tijd geheim)
+  const kans = clamp((.003 + g.ernst * .003 + (g.affaire ? .006 : 0) + (g.foto ? .08 : 0) + (isProf() ? .003 : 0)) * (g.weken > 10 ? .6 : 1) * kansFactor(), 0, .3);
   if (rnd() < kans){ S.wachtEv = betraptEvent(g); return; }
   if (rnd() < .08 + g.ernst * .03){ S.wachtEv = schuldEvent(g); return; }
   // lang niks gemerkt (en geen affaire meer): het zakt weg
@@ -68,7 +81,7 @@ function schuldEvent(g){
   mod('focus', -3);
   const opts = [
     {l:`Het opbiechten aan ${n}`, f(){ return opbiechten(g); }},
-    {l:'Je mond houden', f(){ mod('focus', -3); g.weken = Math.max(0, g.weken - 2);
+    {sim:true, l:'Je mond houden', f(){ mod('focus', -3); g.weken = Math.max(0, g.weken - 2);
       return `Je zegt niks. ${n} vraagt of er iets is. "Nee hoor, gewoon moe." Het voelt als een steen in je maag.`; }}];
   if (g.affaire) opts.splice(1, 0, {l:`Stoppen met ${g.naam}, maar niks zeggen`, f(){ g.affaire = false; g.weken = 0; mod('moraal', -2); if (flirt(g.naam)) stopFlirt(null, g.naam);
     return `Je zegt ${g.naam} dat het voorbij is. ${pa.Ze} is boos, maar laat je met rust. Nu moet het geheim alleen nog geheim blijven.`; }});
@@ -92,11 +105,12 @@ export function betraptEvent(g, hoe){
   if (isProf() && !g.foto && rnd() < .5) roddel(`Relatiecrisis bij ${sp.naam}`, `${sp.naam} zou zijn vreemdgegaan. ${n} is woedend.`);
   return {soort:'prive', beeld:'berichten', tekst:`${hoe}. ${pa.Ze} staat met rode ogen in de kamer. "Is het waar?"`, opts:[
     {l:'Alles eerlijk toegeven', f(){ return opbiechten(g); }},
-    {l:'Keihard ontkennen', f(){
-      if (!g.foto && g.ernst === 1 && rnd() < .45){ band(-8); r.geheim.weken = 0;
+    {sim:true, l:'Keihard ontkennen', f(){
+      // (een zoen kun je makkelijker wegpraten dan een affaire, en met foto's lukt het bijna nooit)
+      if (rnd() < (g.foto ? .08 : [0, .5, .35, .25][g.ernst] || .25)){ band(-8); r.geheim.weken = 0; modArgwaan(15);
         return `"Je ziet spoken." ${n} twijfelt, maar laat het voor nu rusten. Je komt er nog net mee weg. Voor nu.`; }
-      r.geheim = null; band(-45); mod('moraal', -4);
-      if ((r.band ?? 50) < 25) return eindRelatie(`${n} gelooft je niet. Liegen maakt het alleen maar erger. ${pa.Ze} pakt een tas en vertrekt.`);
+      r.geheim = null; band(-30); mod('moraal', -4); modArgwaan(25);
+      if ((r.band ?? 50) < 20) return eindRelatie(`${n} gelooft je niet. Liegen maakt het alleen maar erger. ${pa.Ze} pakt een tas en vertrekt.`);
       return `${n} prikt er meteen doorheen. Dat je ook nog liegt, maakt het nog erger. Het blijft wekenlang ijzig stil in huis.`; }},
     {l:r.getrouwd ? 'Zelf de scheiding aanvragen' : 'Het zelf uitmaken', f(){ return eindRelatie(`Je zegt niks terug. Je pakt je spullen. Het is voorbij met ${n}.`); }}]};
 }

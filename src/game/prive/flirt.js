@@ -2,12 +2,15 @@ import { S, mod, tmp } from '../../core/state.js';
 import { clamp, pick, randInt, rnd } from '../../core/utils.js';
 import { pa } from '../../core/geslacht.js';
 import { stuurBericht, telefoon, registreerActie } from '../telefoon.js';
-import { eindRelatie } from '../gebeurtenissen.js';
 import { roddel } from '../media/roddel.js';
 import { isProf } from './sponsors.js';
 import { zetGeheim, betraptEvent } from './vreemdgaan.js';
 import { afspraakEvent } from './flirt-afspraak.js';
 import { kanIntiem, vraagIntiem } from './intiem.js';
+import { kansFactor } from './argwaan.js';
+import { genegeerd, karakterInfo, kiesKarakter } from './flirt-karakter.js';
+import { gesprekBezig, startGesprek, zetGesprekEinde } from './flirt-gesprek.js';
+import { eindeWeek } from './affaire-einde.js';
 
 /* ===================== Flirten via de telefoon ===================== */
 // Heb je bij het feesten nummers uitgewisseld (vreemdgaan.js), dan appt die persoon je: S.sp.flirt.
@@ -20,7 +23,7 @@ import { kanIntiem, vraagIntiem } from './intiem.js';
 // Meerdere contacten tegelijk: S.sp.flirts = [flirt, ...] (oude opslag: één S.sp.flirt, die wordt omgezet).
 // "Focus" (S.sp.flirtFocus) = met wie je nu bezig bent (de chat, een afspraak): flirt() zonder naam geeft die,
 // of anders het contact met het meeste gevoel. flirt(naam) geeft een bepaald contact.
-export const MAX_FLIRTS = 4;
+export const MAX_FLIRTS = 2;
 const sp = () => S.sp;
 function lijst(){
   const s = S && S.sp; if (!s) return [];
@@ -59,7 +62,7 @@ export function startFlirt(naam, warmte = 0){
   // Meerdere tegelijk kan (tot MAX_FLIRTS). Vol? Dan maakt alleen een los appcontact met weinig gevoel plaats.
   if (flirts().length >= MAX_FLIRTS){ const zwak = flirts().filter(x => x.fase === 'appen' && x.gevoel < 30).sort((a, b) => a.gevoel - b.gevoel)[0]; if (!zwak) return null; stopFlirt(null, zwak.naam); }
   const nieuw = {naam, gevoel:clamp(randInt(15, 25) + warmte, 0, 100), fase:'appen', weken:0, afspraken:0, sinds:{jaar:S.jaar, ronde:S.ronde},
-    wacht:randInt(1, 2), open:null, stil:0, recent:[], vraag:0, afgehouden:0};
+    wacht:randInt(1, 2), open:null, stil:0, recent:[], vraag:0, afgehouden:0, karakter:kiesKarakter()};
   lijst().push(nieuw);
   return nieuw;
 }
@@ -68,7 +71,7 @@ export function startFlirt(naam, warmte = 0){
 export function stopFlirt(tekst, naam){
   const f = flirt(naam); if (!f) return tekst;
   // (onthouden: later kun je in de chat weer contact zoeken, zie hervatFlirt)
-  (sp().flirtOud || (sp().flirtOud = {}))[f.naam] = {gevoel:f.gevoel, fase:f.fase, afspraken:f.afspraken || 0, nachten:f.nachten || 0, gezoend:!!f.gezoend};
+  (sp().flirtOud || (sp().flirtOud = {}))[f.naam] = {gevoel:f.gevoel, fase:f.fase, afspraken:f.afspraken || 0, nachten:f.nachten || 0, gezoend:!!f.gezoend, karakter:f.karakter};
   f.fase = 'voorbij'; f.open = null;
   for (const b of telefoon().berichten) if (b.van === f.naam && b.soort === 'flirt' && b.beantwoord == null) delete b.antw;
   const g = sp().relatie && sp().relatie.geheim;
@@ -141,7 +144,7 @@ function appjes(soort, n){
     [`Ik laat je maar even met rust dan.`, F('Nee, niet doen! Sorry 🙈', 4), K('Ja, misschien is dat beter.', -4), BL('Blokkeren')]];
 }
 
-const icoon = f => f.fase === 'appen' ? '😏' : '💋';
+const icoon = f => { try { return karakterInfo(f).icoon || '💋'; } catch { return f.fase === 'appen' ? '😏' : '💋'; } };
 // Een appje van de flirt (zonder antwoorden: een korte reactie)
 const zeg = (f, tekst, antw = null) => stuurBericht({van:f.naam, tekst, soort:'flirt', icoon:icoon(f), antw});
 
@@ -157,6 +160,15 @@ function stuurAppje(f){
   const b = zeg(f, tekst, antw);
   f.open = b ? b.id : null;
 }
+
+// Een gesprek (flirt-gesprek.js) loopt uit op een afspraak, de vraag om intiem te worden, of het einde
+zetGesprekEinde((f, e) => {
+  if (!flirt(f.naam)) return;
+  zetFocus(f.naam);
+  if (e === 'afspreken') afspreken(f);
+  else if (e === 'intiem'){ if (kanIntiem('flirt')) vraagIntiem('flirt'); }
+  else if (e === 'stop'){ stopFlirt(null, f.naam); if (sp().relatie) modGevoel('partner', 3); mod('focus', 2); }
+});
 
 /* ---------- je antwoord (vanuit de Berichten-app) ---------- */
 const REACTIES = ['😘', 'Hihi 🙈', 'Stop, ik zit te blozen 😳', 'Jij bent echt erg 😏', '❤️', 'Je weet precies wat je moet zeggen hè 😌'];
@@ -214,9 +226,10 @@ export function flirtWeek(eerste){
   if (S.wachtEv) return;
   // je partner kijkt op je telefoon: hoe meer contacten, hoe groter de kans
   if (r){
-    const kansen = l.filter(f => f.stil === 0).map(f => [f, .015 + (f.fase === 'afspreken' ? .015 : 0) + (f.fase === 'affaire' ? .03 : 0) + (f.dubbel ? .04 : 0)]);
+    const kansen = l.filter(f => f.stil === 0).map(f => [f, .003 + (f.fase === 'afspreken' ? .003 : 0) + (f.fase === 'affaire' ? .006 : 0) + (f.dubbel ? .01 : 0)]);
+    for (const x of kansen) x[1] *= 1 + (l.length - 1) * .8; // (twee affaires tegelijk: veel meer kans dat het uitkomt)
     const tot = kansen.reduce((t, [, k]) => t + k, 0);
-    if (rnd() < tot){
+    if (rnd() < tot * kansFactor()){
       let x = rnd() * tot, f = kansen[0][0]; for (const [ff, k] of kansen){ if ((x -= k) <= 0){ f = ff; break; } }
       zetGeheim(f.naam, r.geheim && r.geheim.naam === f.naam ? r.geheim.ernst : 1, f.fase === 'affaire');
       const extra = l.length > 1 ? ` En niet alleen met ${f.naam}...` : '';
@@ -226,12 +239,8 @@ export function flirtWeek(eerste){
   }
   // twee (of meer) tegelijk: het kan botsen (zie botsEvent)
   if (serieus.length >= 2 && rnd() < .15 + serieus.length * .06){ S.wachtEv = botsEvent(serieus); return; }
-  // verliefd: het gevoel voor iemand is groter dan voor je partner (het contact met het meeste gevoel)
-  const f = l.slice().sort((x, y) => y.gevoel - x.gevoel)[0];
-  if (f.vraag > 0) return;
-  zetFocus(f.naam);
-  if (r && f.gevoel >= 40 && f.gevoel > partnerGevoel()) S.wachtEv = verliefdEvent(f);
-  else if (!r && f.gevoel >= 50 && f.fase !== 'appen') S.wachtEv = samenEvent(f);
+  // verliefd worden, een nieuwe relatie (niet meteen: eerst een pad) en hoe een affaire afloopt: affaire-einde.js
+  eindeWeek(l, r);
 }
 // Eén contact, één week
 function flirtWeekEen(f, r){
@@ -239,9 +248,10 @@ function flirtWeekEen(f, r){
   // niet gereageerd op het vorige appje: het koelt af, en na drie weken stopt het vanzelf
   if (f.open != null){
     const b = telefoon().berichten.find(x => x.id === f.open);
-    if (b && b.beantwoord == null){ f.stil++; modGevoel('flirt', -3); }
     f.open = null;
-    if (f.stil >= 3){ zeg(f, 'Oké. Ik snap het wel. Succes met alles 👋'); stopFlirt(null, f.naam); return; }
+    if (b && b.beantwoord == null && b.antw){ f.stil++; f.gesprek = null; // (het karakter bepaalt hoe ze reageert: boos, verdrietig, of juist nieuwsgierig)
+      const g = genegeerd(f); if (g.tekst) zeg(f, g.tekst); modGevoel('flirt', g.gevoel || 0);
+      if (g.stop){ stopFlirt(null, f.naam); return; } }
   }
   // de fase volgt de afspraken (flirt-afspraak.js: na een paar afspraken en een nacht samen wordt het een affaire)
   const g = r && r.geheim;
@@ -257,7 +267,7 @@ function flirtWeekEen(f, r){
   }
   if (f.vraag > 0) f.vraag--;
   // een appje van de flirt
-  if (--f.wacht <= 0){ stuurAppje(f); f.wacht = f.gevoel >= 50 ? 1 : randInt(1, 2); }
+  if (--f.wacht <= 0 && !gesprekBezig(f)){ if (f.stil > 0 || !startGesprek(f)) stuurAppje(f); f.wacht = f.gevoel >= 50 ? 1 : randInt(1, 2); }
 }
 
 /* ---------- meerdere tegelijk: dat kan goed gaan, en slecht ---------- */
@@ -292,36 +302,6 @@ function botsEvent(l){
   return {soort:'prive', tekst:`Een rustige week. ${a.naam} en ${b.naam} hebben geen idee van elkaar. Je plant alles tot op de minuut. Twee levens, perfect op elkaar afgestemd.`, opts:[
     {l:'Lekker zo doorgaan', f(){ gv(a, 2); gv(b, 2); mod('moraal', 5); mod('focus', -3); return 'Je voelt je de koning van de wereld. Niemand weet iets. Nog niet.'; }},
     {l:`Toch maar stoppen met ${b.naam}`, f(){ stop(b, 'Oké... jammer. Het was leuk.'); mod('focus', 3); return `Je zegt ${b.naam} vriendelijk gedag. Eén geheim minder om bij te houden.`; }}]};
-}
-
-function verliefdEvent(f){
-  const s = sp(), r = s.relatie, n = f.naam, lief = r.naam;
-  return {soort:'prive', beeld:'berichten', tekst:`Als je telefoon trilt, hoop je dat het ${n} is. Bij ${lief} voel je dat niet meer zo. Je kunt er niet meer omheen: je bent verliefd op ${n}.`, opts:[
-    {l:`${lief} verlaten voor ${n}`, f(){
-      if (isProf()) roddel(`${s.naam} verlaat ${lief} voor ${n}`, `${s.naam} en ${lief} zijn uit elkaar. ${s.naam} zou al een tijdje iets hebben met ${n}.`);
-      const t = eindRelatie(`Je vertelt ${lief} dat je verliefd bent op iemand anders. ${lief} huilt, schreeuwt en gooit je spullen in een tas.`);
-      s.relatie = {naam:n, band:clamp(40 + Math.round(f.gevoel / 4), 0, 100), weken:0, gevoel:f.gevoel};
-      weg(f); mod('moraal', 10);
-      return `${t} Een week later ben je officieel samen met ${n}.`; }},
-    {l:`Stoppen met ${n}`, f(){
-      zeg(f, 'Ik snap het. Maar ik ga je missen. 💔'); stopFlirt(null, f.naam); modGevoel('partner', 6); mod('moraal', -5); mod('focus', 3);
-      return `Je belt ${n} en zegt dat het voorbij is. Het doet meer pijn dan je dacht. Die avond kook je voor ${lief}. Je gaat ervoor.`; }},
-    {l:'Allebei houden: een dubbelleven', f(){
-      f.dubbel = true; f.fase = 'affaire'; f.vraag = 10; zetGeheim(n, 3, true); modGevoel('flirt', 3); mod('moraal', 2); mod('focus', -5);
-      return `Je kiest niet. Overdag ben je bij ${lief}, 's avonds app je met ${n}. Twee telefoons, twee levens. Hoe lang houd je dit vol?`; }}]};
-}
-
-// Geen partner (meer): wordt het iets serieus?
-function samenEvent(f){
-  const s = sp(), n = f.naam;
-  return {soort:'prive', beeld:'berichten', tekst:`Je ziet ${n} nu bijna elke week. Op een avond vraagt ${pa.ze}: "Wat zijn wij eigenlijk?"`, opts:[
-    {l:`${n} vragen of ${pa.ze} je ${pa.vriend} wil zijn`, f(){
-      s.relatie = {naam:n, band:clamp(45 + Math.round(f.gevoel / 5), 0, 100), weken:0, gevoel:f.gevoel}; weg(f); mod('moraal', 10);
-      return `${n} begint te stralen. "Ik dacht dat je het nooit zou vragen." Jullie zijn officieel samen.`; }},
-    {l:'Het luchtig houden', f(){ f.vraag = 8; modGevoel('flirt', -3);
-      return `"Laten we gewoon kijken hoe het loopt." ${n} knikt, maar je ziet dat ${pa.ze} op iets anders hoopte.`; }},
-    {l:`Stoppen met ${n}`, f(){ stopFlirt(null, n); mod('moraal', -3);
-      return `Je zegt eerlijk dat je niks serieus zoekt. ${n} is teleurgesteld en verwijdert je nummer.`; }}]};
 }
 
 /* ---------- zelf appen (vanuit de chat in de Berichten-app) ---------- */
@@ -407,7 +387,7 @@ export function hervatFlirt(naam){
   if (gevoel < 20 && rnd() < .6){ stuurBericht({van:naam, tekst:pick(['Nee. Het is klaar. Laat me met rust.', 'Ik ben eroverheen. Succes.']), soort:'flirt', icoon:'💔'}); if (s.flirtOud) s.flirtOud[naam].gevoel = Math.max(0, gevoel - 10); return; }
   const fase = oud.fase === 'voorbij' || !oud.fase ? 'afspreken' : oud.fase;
   const nieuw = {naam, gevoel, fase, weken:0, afspraken:oud.afspraken || 0, nachten:oud.nachten || 0, gezoend:!!oud.gezoend, sinds:{jaar:S.jaar, ronde:S.ronde},
-    wacht:randInt(1, 2), open:null, stil:0, recent:[], vraag:2, afgehouden:0};
+    wacht:randInt(1, 2), open:null, stil:0, recent:[], vraag:2, afgehouden:0, karakter:oud.karakter || kiesKarakter()};
   lijst().push(nieuw);
   if (s.relatie && fase === 'affaire') zetGeheim(naam, 3, true);
   zeg(nieuw, pick(gevoel >= 45 ? ['Eindelijk. Ik heb je zo gemist 🥺', 'Ik dacht dat ik nooit meer iets van je zou horen ❤️', 'Ik ook aan jou. Elke dag.'] : ['Hm. Oké. Je mag het proberen.', 'Ik weet niet of dit slim is... maar ik mis je ook.', 'Wauw, jij durft. Oké, vertel.']));

@@ -9,12 +9,15 @@ import { ergernis } from '../team/tucht.js';
 import { focusBoost } from '../wedstrijd/momenten.js';
 import { pa, partnerVrouw } from '../../core/geslacht.js';
 import { meeNaarHuis } from './onenightstand.js';
+import { rustNaBreuk } from './affaire-einde.js';
+import { metHistorie, noteerDate } from './dates.js';
 
 /* ===================== Liefde (vanaf 18) ===================== */
 export const STAPPEN_PRIJS = 40, DATE_PRIJS = 50;
 export const HOBBY = ['houdt van festivals', 'studeert geneeskunde', 'voetbalt zelf ook', 'werkt in een dierenasiel', 'kan heel goed koken', 'reist graag', 'is gek op films', 'zit op dansles', 'studeert rechten', 'heeft een eigen kapsalon'];
 // Kans dat het klikt: beter humeur en bekender helpt een beetje, maar je keuze telt het meest
-export const liefdeKans = basis => clamp(basis + (S.sp.moraal - 60) / 300 + Math.min(S.sp.rep, 60) / 400, .05, .9);
+// (net uit elkaar: je hoofd staat er nog niet naar, de eerste weken minder kans, affaire-einde.js)
+export const liefdeKans = basis => clamp(basis + (S.sp.moraal - 60) / 300 + Math.min(S.sp.rep, 60) / 400 - (rustNaBreuk() ? .25 : 0), .05, .9);
 // (niet de naam van je partner of van iemand met wie je al appt: anders lopen de chats op je telefoon door elkaar)
 export function nieuweNaam(){ const sp = S.sp, ex = sp.exen || [], N = liefNamen(partnerVrouw()), bezet = [sp.relatie && sp.relatie.naam, ...(sp.flirts || []).map(f => f.naam), sp.flirt && sp.flirt.naam]; const vrij = N.filter(m => !ex.includes(m) && m !== sp.naam && !bezet.includes(m)); return pick(vrij.length ? vrij : N); }
 // Stap 3: vragen of ze/hij je vriendin/vriend wil zijn
@@ -28,12 +31,12 @@ export function vraagEvent(naam){
 export function dateEvent(naam, extra){
   const sp = S.sp, prof = isProf();
   const uitkomst = (p, goed, slecht) => { if (rnd() < liefdeKans(p + (extra || 0))){ mod('moraal', 4); S.volgEv = vraagEvent(naam); return goed; } mod('moraal', -3); return slecht; };
-  return {soort:'prive', tekst:`${naam} wil wel met je afspreken! Waar neem je ${pa.hem} mee naartoe?`, opts:[
+  return metHistorie({soort:'prive', tekst:`${naam} wil wel met je afspreken! Waar neem je ${pa.hem} mee naartoe?`, opts:[
     {l:'Naar de bioscoop', f(){ sp.geld = Math.max(0, sp.geld - 25); return uitkomst(.55, 'Jullie lachen allebei op de verkeerde momenten. Het klikt!', 'De film is saai en jullie zeggen bijna niks tegen elkaar. Het klikt niet.'); }},
     {l:'Uit eten', f(){ sp.geld = Math.max(0, sp.geld - 60); return uitkomst(.62, 'Jullie praten uren door. Het restaurant gaat al dicht als jullie opstaan.', 'Je morst saus op je shirt en het gesprek komt niet echt op gang.'); }},
     {l:'Wandelen en een ijsje halen', f(){ sp.geld = Math.max(0, sp.geld - 5); return uitkomst(.55, 'Een simpele middag, maar het voelt goed. Jullie lopen veel te ver door.', 'Het begint te regenen en jullie schuilen zwijgend onder een afdakje.'); }},
     {l:'' + pa.Ze + ' mag komen kijken bij je wedstrijd', f(){ return uitkomst(.42 + (prof ? .15 : 0), `${naam} staat langs de lijn en vindt het geweldig. Na afloop gaan jullie samen nog wat drinken.`, `${naam} vindt voetbal toch niet zo leuk en vertrekt in de rust.`); }},
-    {l:'Gamen bij jou thuis', f(){ return uitkomst(.25, `${naam} wint van je met FIFA en lacht je uit. Het klikt toch!`, `${naam} verveelt zich en gaat vroeg naar huis.`); }}]};
+    {l:'Gamen bij jou thuis', f(){ return uitkomst(.25, `${naam} wint van je met FIFA en lacht je uit. Het klikt toch!`, `${naam} verveelt zich en gaat vroeg naar huis.`); }}]}, naam, 'eerste');
 }
 // Stap 1a: stappen in de stad
 export function gaStappen(){
@@ -80,7 +83,7 @@ export function relatieActie(id){
 export function dateMetLief(){
   const sp = S.sp, w = S.week, r = sp.relatie; if (!r || w.date || sp.geld < DATE_PRIJS) return;
   sp.geld -= DATE_PRIJS; w.date = true; r.band = clamp(r.band + 10, 0, 100); mod('moraal', 4); mod('focus', -2);
-  w.tekst.push(pick([`Je gaat met ${r.naam} uit eten. Jullie hebben het heel gezellig.`, `Jij en ${r.naam} gaan een dagje naar het strand.`, `${r.naam} en jij koken samen. Nou ja, ${pa.hij} kookt, jij snijdt de uien.`, `Je neemt ${r.naam} mee naar de film. ${pa.Ze} valt halverwege in slaap op je schouder.`]));
+  const dt = pick([`Je gaat met ${r.naam} uit eten. Jullie hebben het heel gezellig.`, `Jij en ${r.naam} gaan een dagje naar het strand.`, `${r.naam} en jij koken samen. Nou ja, ${pa.hij} kookt, jij snijdt de uien.`, `Je neemt ${r.naam} mee naar de film. ${pa.Ze} valt halverwege in slaap op je schouder.`]); w.tekst.push(dt); noteerDate(r.naam, 'Een avond samen', dt, 'partner');
 }
 export function uitElkaar(){
   const sp = S.sp; if (!sp.relatie) return;

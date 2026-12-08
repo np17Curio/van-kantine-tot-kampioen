@@ -125,7 +125,7 @@ function flirtZwangerEvent(naam){
     ...(r ? [{l:`Bij ${r.naam} weggaan en met ${naam} verder`, f(){ sp.zwanger = weken; const t = eindRelatie(`Je kiest voor ${naam} en het kindje. ${r.naam} is er kapot van.`); if (f) f.fase = 'voorbij';
       sp.relatie = {naam, band:55, weken:0, gevoel:70}; return `${t} Je bent nu samen met ${naam}. Over ongeveer ${weken} weken wordt het kindje geboren.`; }}] : [])]};
   return {soort:'prive', beeld:'test', tekst:`${naam} belt je, met trillende stem. "Ik moet je iets vertellen. Ik ben zwanger. Het is van jou."${r ? ` ${r.naam} zit in de kamer ernaast.` : ''}`, opts:[
-    {l:'Je verantwoordelijkheid nemen', f(){ sp.exZw = {weken, naam}; ons().alimentatie = {naam, perWeek:alimentatiePerWeek()}; mod('focus', -6);
+    {sim:true, l:'Je verantwoordelijkheid nemen', f(){ sp.exZw = {weken, naam}; ons().alimentatie = {naam, perWeek:alimentatiePerWeek()}; mod('focus', -6);
       if (isProf()) roddel(`${sp.naam} wordt vader, maar niet met ${r ? r.naam : 'een vaste partner'}`, `De moeder is ${naam}. Het kindje wordt over een paar maanden verwacht.`);
       if (r){ bandPartner(-40); r.geheim = null; if ((r.band ?? 50) < 20) return eindRelatie(`Je vertelt ${r.naam} alles. Over ${naam}, over het kindje. ${r.naam} vertrekt die avond nog.`) + ` Je betaalt ${geldTxt(alimentatiePerWeek())} per week voor het kindje.`;
         return `Je vertelt ${r.naam} alles. Het wordt de zwaarste nacht van jullie leven, maar ${pa.ze} blijft. Voor nu. Je betaalt ${geldTxt(alimentatiePerWeek())} per week voor het kindje.`; }

@@ -42,3 +42,10 @@
   .gv,.gv-balk i{transition:none}
   .gv-hart,.gv-compact.gv-verliefd .gv-partner > span:first-child{animation:none}
 }
+.gv-argwaan .gv-balk i{background:#e8a23a}
+
+/* Datehistorie (render/views/dates.js) */
+.dh-lijst{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;max-height:320px;overflow:auto}
+.dh-rij{display:grid;grid-template-columns:22px 1fr;gap:6px;align-items:start}
+.dh-ic{text-align:center}
+.dh-nu b{color:var(--roze, #f48fb1)}
