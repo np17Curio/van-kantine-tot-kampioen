@@ -1,6 +1,8 @@
-import { S } from '../../core/state.js';
+import { S, tmp } from '../../core/state.js';
+import { pa } from '../../core/geslacht.js';
+import { contactBand, isContact } from '../../game/telefoon-contact.js';
 import { clamp, esc, geldTxt } from '../../core/utils.js';
-import { keuzeKnop } from '../../core/ui.js';
+import { keuzeKnop, knop } from '../../core/ui.js';
 import { kindLeeftijd } from '../../game/prive/gezin.js';
 import { bandTekst, belKind, bezoekKind, bezoekMetWedstrijd, bezoekPrijs, kindIcoon, kindInfo, kinderenDichtbij, laatOverkomen, overkomPrijs,
   tijdSamen, tijdSamenAlle, waaromNiet, waarTekst } from '../../game/prive/kinderen.js';
@@ -34,9 +36,17 @@ function vKind(k){
   const gedaan = ((S.week && S.week.kids) || {})[k.naam];
   return `<div class="kk-kind">
     <p class="kk-kop"><span class="kk-icoon" aria-hidden="true">${kindIcoon(k)}</span><b>${n}</b> <span class="muted">· ${lft} jaar · ${esc(waarTekst(k))}${i.afstand === 'buitenland' ? ' 🌍' : ''}</span></p>
-    ${vKindBalk(k)}
+    ${vOuder(k)}${vKindBalk(k)}
     ${gedaan ? `<p class="muted klein-tekst">Deze week al contact gehad.</p>` : ''}
     <div class="keuzes">${knoppen.join('')}</div></div>`;
+}
+
+// Wie de andere ouder is (je partner, je ex of iemand van een affaire), jullie band en een knop om te appen
+function vOuder(k){
+  const o = k.ouder; if (!o) return '';
+  const sp = S.sp, r = sp.relatie, wie = r && !r.uit && r.naam === o ? (r.getrouwd ? `je ${pa.man}` : `je ${pa.vriend}`) : (sp.exen || []).includes(o) ? 'je ex' : 'jullie hadden een affaire';
+  const b = contactBand(o), app = isContact(o) ? knop('💬 Appen', () => { tmp.telefoon = true; tmp.telChat = o; }, 'klein kk-app') : '';
+  return `<p class="kk-ouder muted klein-tekst">${pa.Vader}: <b>${esc(o)}</b> · ${esc(wie)}${b != null ? ` · jullie band ${b}` : ''} ${app}</p>`;
 }
 
 export function vKinderen(tussen = ''){

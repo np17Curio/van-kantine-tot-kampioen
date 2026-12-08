@@ -47,6 +47,7 @@ export function rustNaBreuk(){
 function verlaat(tekst, f){
   const s = S.sp, lief = s.relatie.naam;
   if (isProf()) roddel(`${s.naam} verlaat ${lief} voor ${f.naam}`, `${s.naam} en ${lief} zijn uit elkaar. ${s.naam} zou al een tijdje iets hebben met ${f.naam}.`);
+  s.relatie.verlatenVoor = f.naam; s.relatie.weetVreemd = true; s.relatie.vreemdMet = f.naam; // (je ex weet waarom: exen.js)
   const t = eindRelatie(tekst); markeerBreuk(); f.dubbel = false;
   return t;
 }

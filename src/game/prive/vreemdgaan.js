@@ -90,6 +90,7 @@ function schuldEvent(g){
 
 function opbiechten(g){
   const r = S.sp.relatie, n = r.naam;
+  r.weetVreemd = true; r.vreemdMet = g.naam;
   band(-(10 + g.ernst * 12)); mod('moraal', -6); r.geheim = null;
   if ((r.band ?? 50) < 20 || (g.ernst === 3 && rnd() < .5)) return eindRelatie(`Je vertelt ${n} alles. ${pa.Ze} zegt een hele tijd niks. Dan: "Ga weg." Het is voorbij.`);
   mod('focus', 4);
@@ -100,6 +101,7 @@ function opbiechten(g){
 // hoe (optioneel): hoe het uitkomt (flirt.js: je partner leest je appjes)
 export function betraptEvent(g, hoe){
   const sp = S.sp, r = sp.relatie, n = r.naam;
+  r.weetVreemd = true; r.vreemdMet = g.naam; // (nu weet je partner het: exen.js)
   hoe = hoe || (g.foto ? `${n} heeft de foto's in een roddelblad gezien` : pick([`${n} heeft de berichten van ${g.naam} op je telefoon gelezen`, `Een vriend van ${n} heeft je gezien met ${g.naam}`, `${n} vond een bonnetje van een hotel in je jaszak`]));
   mod('moraal', -8); mod('focus', -8);
   if (isProf() && !g.foto && rnd() < .5) roddel(`Relatiecrisis bij ${sp.naam}`, `${sp.naam} zou zijn vreemdgegaan. ${n} is woedend.`);

@@ -7,6 +7,7 @@ import { isProf } from './sponsors.js';
 import { zetGeheim, betraptEvent } from './vreemdgaan.js';
 import { afspraakEvent } from './flirt-afspraak.js';
 import { kanIntiem, vraagIntiem } from './intiem.js';
+import { exVerleden, exWrok, exReactie } from './exen.js';
 import { kansFactor } from './argwaan.js';
 import { genegeerd, karakterInfo, kiesKarakter } from './flirt-karakter.js';
 import { gesprekBezig, startGesprek, zetGesprekEinde } from './flirt-gesprek.js';
@@ -378,13 +379,18 @@ export function hervatBlok(van){
   if (sp().relatie && sp().relatie.naam === van) return 'Jullie zijn nu samen.';
   return null;
 }
-export function hervatFlirt(naam){
-  const s = sp(); if (!s || hervatBlok(naam)) return;
+// basis (optioneel): {gevoel} = de band die je nu met een ex hebt (telefoon-contact.js); dan telt die in plaats van het gevoel van toen
+export function hervatFlirt(naam, basis){
+  const s = sp(); if (!s || hervatBlok(naam) || flirt(naam)) return;
   const oud = (s.flirtOud && s.flirtOud[naam]) || {gevoel:40, fase:'afspreken', afspraken:1}; // (oude save: niks onthouden)
   const mijn = stuurBericht({van:naam, tekst:pick(['Hé... ik moest ineens aan je denken. Hoe is het?', 'Ik mis je. Kunnen we praten?', 'Sorry voor alles. Mag ik je weer eens zien?']), soort:'flirt', icoon:'💋'});
   if (mijn){ mijn.eigen = true; mijn.gelezen = true; }
-  const gevoel = clamp((oud.gevoel ?? 40) - 8, 0, 100);
-  if (gevoel < 20 && rnd() < .6){ stuurBericht({van:naam, tekst:pick(['Nee. Het is klaar. Laat me met rust.', 'Ik ben eroverheen. Succes.']), soort:'flirt', icoon:'💔'}); if (s.flirtOud) s.flirtOud[naam].gevoel = Math.max(0, gevoel - 10); return; }
+  // een ex-partner vergeet niet wat er gebeurde (exen.js): wrok drukt het gevoel, en wie je bedroog zegt eerst wat ervan
+  const ver = exVerleden(naam), wrok = ver ? exWrok(naam) : 0;
+  const nu = basis && basis.gevoel != null;
+  const gevoel = clamp((nu ? basis.gevoel : oud.gevoel ?? 40) - 8 - Math.round(wrok * (nu ? .3 : .8)), 0, 100);
+  if (ver && ver.vreemd && wrok >= 40){ stuurBericht({van:naam, tekst:exReactie(naam, 'terug') || 'Na wat je hebt gedaan? Nee.', soort:'flirt', icoon:'💔'}); return; }
+  if (gevoel < 20 && (ver || rnd() < .6)){ stuurBericht({van:naam, tekst:pick(['Nee. Het is klaar. Laat me met rust.', 'Ik ben eroverheen. Succes.']), soort:'flirt', icoon:'💔'}); if (s.flirtOud && s.flirtOud[naam]) s.flirtOud[naam].gevoel = Math.max(0, gevoel - 10); return; }
   const fase = oud.fase === 'voorbij' || !oud.fase ? 'afspreken' : oud.fase;
   const nieuw = {naam, gevoel, fase, weken:0, afspraken:oud.afspraken || 0, nachten:oud.nachten || 0, gezoend:!!oud.gezoend, sinds:{jaar:S.jaar, ronde:S.ronde},
     wacht:randInt(1, 2), open:null, stil:0, recent:[], vraag:2, afgehouden:0, karakter:oud.karakter || kiesKarakter()};

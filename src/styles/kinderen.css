@@ -15,3 +15,6 @@
 .kb-slecht .kb-balk i{background:var(--fout)}
 .kb-slecht .kb-tekst{color:var(--fout)}
 @media (prefers-reduced-motion:reduce){ .kb-balk i{transition:none} }
+/* de andere ouder van je kind (vOuder) */
+.kk-ouder{margin:0 0 6px}
+.kk-ouder .kk-app{margin-left:6px;padding:2px 10px}

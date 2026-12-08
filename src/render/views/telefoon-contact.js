@@ -10,6 +10,7 @@ import '../../styles/telefoon-contact.css';
 
 export function vContactSchrijf(van){
   const c = contact(van); if (!c) return '';
+  if (c.blok) return `<p class="tel-schrijf muted klein-tekst">🚫 ${esc(van)} heeft je geblokkeerd.</p>`;
   if (tmp.telContactVan !== van){ tmp.telContact = null; tmp.telContactVan = van; }
   const nApp = c.app ? appOver(van) : 0, nBel = c.bel ? belOver(van) : 0;
   const uit = tmp.telBelUit && tmp.telBelUit.van === van ? `<p class="tel-beluit muted klein-tekst">${esc(tmp.telBelUit.tekst)}</p>` : '';

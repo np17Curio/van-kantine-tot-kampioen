@@ -231,6 +231,7 @@ function confrontatieEvent(){
 // Opbiechten (zoals in vreemdgaan.js): het geheim en al je contacten komen op tafel
 function biecht(r){
   const n = r.naam, g = geheimVoor(r), ernst = g ? g.ernst : 1, namen = flirts().map(f => f.naam);
+  r.weetVreemd = true; if (g) r.vreemdMet = g.naam;
   band(-(10 + ernst * 12)); mod('moraal', -6); r.geheim = null;
   if ((r.band ?? 50) < 20 || (ernst === 3 && rnd() < .5) || namen.length >= 2 && rnd() < .5) return eindRelatie(`Je vertelt ${n} alles. ${namen.length >= 2 ? 'Over iedereen. ' : ''}${pa.Ze} pakt de tas zonder nog iets te zeggen. Het is voorbij.`);
   for (const x of namen) stopFlirt(null, x);
