@@ -34,10 +34,37 @@ function woontBijJou(k){
   const r = S.sp.relatie;
   return !!(r && r.samen && k.ouder && r.naam === k.ouder);
 }
+// Wie is de andere ouder van een kind uit een oude opslag? Met wie had je een relatie toen het geboren werd (liefdesgeschiedenis: dates.js),
+// anders je huidige partner (als jullie toen al samen waren), een affaire uit die tijd, of je enige ex. Niks te vinden: null (dan kies je zelf).
+function afleidenOuder(k){
+  const sp = S.sp, r = sp.relatie, l = sp.liefdes || [], j = k.jaar;
+  if (j == null) return null;
+  const actief = x => x.start && x.start.jaar != null && x.start.jaar <= j && (!x.eind || x.eind.jaar == null || x.eind.jaar >= j - 1);
+  const rel = l.filter(x => x.soort === 'relatie' && actief(x)).sort((a, b) => b.start.jaar - a.start.jaar);
+  if (rel.length) return rel[0].naam;
+  if (r && r.naam && S.jaar - (r.weken || 0) / AANTAL_RONDES <= j + .5) return r.naam;
+  const aff = l.filter(x => x.soort !== 'relatie' && actief(x));
+  if (aff.length === 1) return aff[0].naam;
+  const ons = sp.ons && sp.ons.alimentatie && sp.ons.alimentatie.naam;
+  if (ons && !kinderen().some(x => x !== k && x.ouder === ons)) return ons;
+  const exen = sp.exen || []; if (exen.length === 1 && !(r && r.naam)) return exen[0];
+  return null;
+}
+// Wie kan de andere ouder zijn? (om zelf te kiezen als het spel het niet weet)
+export function mogelijkeOuders(){
+  const sp = S.sp, l = new Set();
+  if (sp.relatie && sp.relatie.naam) l.add(sp.relatie.naam);
+  for (const n of sp.exen || []) l.add(n);
+  for (const x of sp.liefdes || []) if (x.naam) l.add(x.naam);
+  for (const n of Object.keys(sp.flirtOud || {})) l.add(n);
+  return [...l];
+}
+export function zetOuderZelf(naam, ouder){ const k = vind(naam); if (k && ouder) k.ouder = ouder; }
 // Oude opslag: ontbrekende velden aanvullen
 function vul(k){
   const sp = S.sp, r = sp.relatie;
   if (k.ouder === undefined) k.ouder = r && r.samen ? r.naam : null;
+  if (!k.ouder){ const o = afleidenOuder(k); if (o) k.ouder = o; }
   const bij = woontBijJou(k);
   if (k.land === undefined) k.land = bij ? thuisLand() : thuis();
   if (k.band === undefined) k.band = bij ? 72 : kindLeeftijd(k) >= VOLWASSEN ? 55 : k.land === thuisLand() ? 60 : 48;

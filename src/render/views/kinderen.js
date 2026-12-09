@@ -5,7 +5,7 @@ import { clamp, esc, geldTxt } from '../../core/utils.js';
 import { keuzeKnop, knop } from '../../core/ui.js';
 import { kindLeeftijd } from '../../game/prive/gezin.js';
 import { bandTekst, belKind, bezoekKind, bezoekMetWedstrijd, bezoekPrijs, kindIcoon, kindInfo, kinderenDichtbij, laatOverkomen, overkomPrijs,
-  tijdSamen, tijdSamenAlle, waaromNiet, waarTekst } from '../../game/prive/kinderen.js';
+  tijdSamen, tijdSamenAlle, waaromNiet, waarTekst, mogelijkeOuders, zetOuderZelf } from '../../game/prive/kinderen.js';
 import '../../styles/kinderen.css';
 
 /* ===================== Je kinderen (Privé-tabblad) ===================== */
@@ -43,7 +43,9 @@ function vKind(k){
 
 // Wie de andere ouder is (je partner, je ex of iemand van een affaire), jullie band en een knop om te appen
 function vOuder(k){
-  const o = k.ouder; if (!o) return '';
+  const o = k.ouder;
+  // onbekend (oude opslag): zelf kiezen wie de andere ouder is
+  if (!o){ const l = mogelijkeOuders(); return `<p class="kk-ouder muted klein-tekst">${pa.Vader}: <b>onbekend</b>${l.length ? ` · wie is het? ${l.slice(0, 6).map(n => knop(esc(n), () => zetOuderZelf(k.naam, n), 'klein kk-app', 'data-blijf')).join(' ')}` : ''}</p>`; }
   const sp = S.sp, r = sp.relatie, wie = r && !r.uit && r.naam === o ? (r.getrouwd ? `je ${pa.man}` : `je ${pa.vriend}`) : (sp.exen || []).includes(o) ? 'je ex' : 'jullie hadden een affaire';
   const b = contactBand(o), app = isContact(o) ? knop('💬 Appen', () => { tmp.telefoon = true; tmp.telChat = o; }, 'klein kk-app') : '';
   return `<p class="kk-ouder muted klein-tekst">${pa.Vader}: <b>${esc(o)}</b> · ${esc(wie)}${b != null ? ` · jullie band ${b}` : ''} ${app}</p>`;

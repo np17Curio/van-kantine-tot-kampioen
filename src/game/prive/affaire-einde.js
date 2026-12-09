@@ -2,12 +2,12 @@ import { S, mod } from '../../core/state.js';
 import { clamp, pick, randInt, rnd, shuffle } from '../../core/utils.js';
 import { pa } from '../../core/geslacht.js';
 import { AANTAL_RONDES } from '../../data/gegevens.js';
-import { stuurBericht, telefoon } from '../telefoon.js';
+import { registreerActie, stuurBericht, telefoon } from '../telefoon.js';
 import { eindRelatie } from '../gebeurtenissen.js';
 import { roddel } from '../media/roddel.js';
 import { isProf } from './sponsors.js';
 import { zetGeheim, betraptEvent } from './vreemdgaan.js';
-import { flirts, stopFlirt, modGevoel } from './flirt.js';
+import { flirt, flirts, startFlirt, stopFlirt, modGevoel } from './flirt.js';
 import { karakterInfo } from './flirt-karakter.js';
 
 /* ===================== Hoe een affaire afloopt ===================== */
@@ -64,20 +64,24 @@ function startPad(f, ex = false, exNaam = null){
 }
 // Hoe reageert ze als je voor haar kiest? ja (maar eerst bewijzen), even afstand, of helemaal niet
 function reactie(f, ex, exNaam){
-  const k = kar(f), n = f.naam;
-  const kans = clamp(k.wilSerieus * .65 + f.gevoel / 100 * .35 - (k.getrouwd ? .25 : 0) - (rustNaBreuk() ? .05 : 0), .08, .9);
+  const k = kar(f), n = f.naam, single = !S.sp.relatie || S.sp.relatie.uit;
+  // (ben je single, dan staat er niks meer tussen jullie in: meer kans dat ze ja zegt)
+  const kans = clamp(k.wilSerieus * .65 + f.gevoel / 100 * .35 - (k.getrouwd ? .25 : 0) - (rustNaBreuk() ? .05 : 0) + (single ? .15 : 0), .08, .9);
   const x = rnd();
   if (x < kans){ startPad(f, ex, exNaam); zeg(f, 'Geen haast. Laat me maar zien dat je het meent ❤️');
     return `${n} is stil aan de telefoon. Dan: "Ik wil het ook. Echt. Maar ik wil eerst zien dat je het meent. Stap voor stap." Geen officieel stel. Nog niet.`; }
   if (x < kans + .18 + Math.min(4, k.geduld) * .03){
     f.pad = {stap:'afstand', afstand:randInt(2, 4), ex, exNaam}; f.wacht = f.pad.afstand + 1; f.open = null;
+    if (single) zeg(f, 'Dit gaat me te snel. Ik moet even nadenken. Ik laat wel van me horen.');
     return `"Dit gaat me te snel," zegt ${n}. "Ik moet even nadenken. Bel me niet. Ik laat wel van me horen." En dan is het stil.`; }
   // ze wil helemaal geen relatie
   if (k.getrouwd || rnd() < .5){
     stop(f, k.getrouwd ? 'Ik ga mijn eigen leven niet omgooien. Dat wist je toch? Sorry.' : 'Ik wilde alleen de spanning. Niet dit. Sorry 💔');
     mod('moraal', -6);
+    if (single) return `${n} schrikt. "Een relatie? Ik dacht dat dit gewoon iets leuks was." ${pa.Ze} wil niks serieus. Een dag later reageert ${pa.ze} niet meer op je appjes.`;
     return `${n} schrikt. "Wacht, je hebt het écht gedaan? Voor mij?" ${pa.Ze} wilde alleen de spanning, geen relatie. Een dag later is ${pa.zijn} nummer geblokkeerd.`; }
   f.los = true; f.vraag = 12; f.verhaalGehad = false; mod('moraal', -3);
+  if (single) zeg(f, 'Ik vind je echt leuk. Maar een relatie... nee. Laten we het gewoon leuk houden 😘');
   return `"Ik vind je leuk, echt. Maar ik wil geen relatie." ${n} wil het los houden: af en toe zien, niks beloven. Daar sta je dan.`;
 }
 
@@ -164,6 +168,28 @@ function maakPartner(f){
   roddel(`${s.naam} en ${f.naam} officieel samen`, `Het is officieel: ${s.naam} heeft een relatie met ${f.naam}.`);
   return '';
 }
+
+// Een ex wil het opnieuw proberen en jij zegt ja (antwoord-actie 'exTerug' in de chat, of vanuit telefoon-contact.js).
+// Veel gevoel: meteen weer samen. Redelijk: een korte periode laten zien dat je het meent (een pad van 2-4 weken), dan officieel.
+// Te weinig gevoel: eerst maar weer eens afspreken. Heb je nu een partner, dan kan het niet.
+export function exTerugJa(naam, gevoel){
+  const s = S.sp; if (!s || !naam) return;
+  if (s.relatie && !s.relatie.uit){ stuurBericht({van:naam, tekst:'Eerst je eigen relatie maar regelen, hè.', soort:'flirt', icoon:'💔'}); return; }
+  let f = flirt(naam);
+  if (!f){ f = startFlirt(naam, 0); if (!f) return; f.fase = 'afspreken'; if (gevoel != null) f.gevoel = clamp(gevoel, 0, 100); }
+  if (f.pad) return;
+  f.verhaal = null; f.los = false; f.dubbel = false;
+  if (f.gevoel >= 60 && rnd() < .5){ zeg(f, pick(['Ik heb hier zo lang op gehoopt ❤️', 'Echt? Ja. Ja! Ik wil niks liever ❤️'])); maakPartner(f);
+    if (S.week && S.week.tekst) S.week.tekst.push(`Jij en ${naam} zijn weer samen!`); return; }
+  if (f.gevoel >= 25){ startPad(f, false, null); f.pad.weken = randInt(2, 4); gv(f, 5); zeg(f, pick(['Oké. Rustig aan dan. Maar ik wil het ook ❤️', 'Laten we het goed doen dit keer. Stap voor stap 🥹']));
+    if (S.week && S.week.tekst) S.week.tekst.push(`Jij en ${naam} gaan het opnieuw proberen. Rustig aan: over een paar weken zien jullie of het echt weer goed zit.`); return; }
+  gv(f, 5); zeg(f, 'Ho, niet zo snel. Laten we eerst maar weer eens afspreken.');
+}
+registreerActie('exTerug', (b, a) => exTerugJa(b.van, a.gevoel));
+
+// Zelf vragen of ze een relatie wil (in de chat: flirt.js). Alleen als je single bent en er nog niks loopt.
+export const kanRelatieVragen = f => !!(f && S.sp && !(S.sp.relatie && !S.sp.relatie.uit) && !f.pad && !f.verhaal && (f.fase !== 'appen' || (S.sp.exen || []).includes(f.naam)) && f.gevoel >= ((S.sp.exen || []).includes(f.naam) ? 20 : 30) && !paden().length);
+export function vraagRelatie(f){ if (!kanRelatieVragen(f)) return null; f.vraag = 6; f.los = false; return reactie(f, false, null); }
 
 /* ---------- het verliefd-moment (vervangt verliefdEvent/samenEvent) ---------- */
 function verliefdEvent(f){
@@ -354,11 +380,15 @@ export function eindeWeek(l, r){
       startVerhaal(f, r, kiesVerhaal(f, r)); return;
     }
   }
+  if (paden().some(x => x.pad.stap === 'opbouw')) return;
+  // single: "Wat zijn wij eigenlijk?" (een dubbelleven telt niet meer, en ook iets losses kan soms toch meer worden)
+  if (!r){ const g = nu.filter(x => x.fase !== 'appen' && !(x.vraag > 0) && x.gevoel >= 45 && (!x.los || rnd() < .1)).sort((x, y) => y.gevoel - x.gevoel)[0];
+    if (g && rnd() < .35 + (g.gevoel - 45) / 100){ g.vraag = 4; g.dubbel = false; S.wachtEv = samenEvent(g); }
+    return; }
   // verliefd: het gevoel voor iemand is groter dan voor je partner
   const f = nu.filter(x => !x.los && !x.dubbel).sort((x, y) => y.gevoel - x.gevoel)[0];
-  if (!f || f.vraag > 0 || paden().some(x => x.pad.stap === 'opbouw')) return;
-  if (r && f.gevoel >= 40 && f.gevoel > partnerGevoel(r)){ f.vraag = 4; S.wachtEv = verliefdEvent(f); }
-  else if (!r && f.gevoel >= 50 && f.fase !== 'appen'){ f.vraag = 4; S.wachtEv = samenEvent(f); }
+  if (!f || f.vraag > 0) return;
+  if (f.gevoel >= 40 && f.gevoel > partnerGevoel(r)){ f.vraag = 4; S.wachtEv = verliefdEvent(f); }
 }
 
 /* ---------- voor de UI ---------- */

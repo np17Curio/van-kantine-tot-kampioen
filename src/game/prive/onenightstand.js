@@ -21,6 +21,14 @@ export const alimentatiePerWeek = () => Math.max(40, Math.min(8000, Math.round(S
 export function meeNaarHuis(naam){
   const sp = S.sp, o = ons();
   if (rnd() > kans()) { mod('moraal', -2); return `Je vraagt of ${naam} nog mee wil naar jouw huis. ${pa.Ze} lacht: "Leuk geprobeerd." ${pa.Ze} gaat met ${pa.vriendinnen} naar huis.`; }
+  nachtGevolg(naam);
+  if (isProf() && rnd() < .35) roddel(`${sp.naam} verlaat club met onbekende schone`, `Om 3 uur 's nachts stapten ${sp.naam} en een onbekende samen in een taxi.`);
+  return pick([`Jullie dansen tot sluitingstijd en ${naam} gaat mee naar jouw huis. De volgende ochtend drinken jullie nog een kop koffie, dan gaat ${pa.ze} weer.`,
+    `Het klikt meteen. ${naam} gaat mee naar huis. 's Ochtends is ${pa.ze} al weg, met een briefje op tafel: "Was leuk! x"`]);
+}
+// Een nacht met iemand (ook buiten de club: relatie-spanning.js): moraal, en misschien een vervolg (stalker, zwangerschap, chantage)
+export function nachtGevolg(naam){
+  const o = ons();
   o.keer++; mod('moraal', 6); mod('fit', -4); mod('focus', -2);
   // wat gebeurt er nog? (alleen als er nog niks loopt)
   if (!o.gevolg){
@@ -28,9 +36,6 @@ export function meeNaarHuis(naam){
     const soort = r < .14 ? 'stalker' : r < .14 + (zwangerMogelijk() ? .12 : 0) ? 'zwanger' : r < .3 + (bekend ? .12 : 0) && bekend ? 'chantage' : null;
     if (soort) o.gevolg = {soort, naam, over:randInt(2, 5), stap:0};
   }
-  if (isProf() && rnd() < .35) roddel(`${sp.naam} verlaat club met onbekende schone`, `Om 3 uur 's nachts stapten ${sp.naam} en een onbekende samen in een taxi.`);
-  return pick([`Jullie dansen tot sluitingstijd en ${naam} gaat mee naar jouw huis. De volgende ochtend drinken jullie nog een kop koffie, dan gaat ${pa.ze} weer.`,
-    `Het klikt meteen. ${naam} gaat mee naar huis. 's Ochtends is ${pa.ze} al weg, met een briefje op tafel: "Was leuk! x"`]);
 }
 
 // Elke week (game/week.js): het vervolg aftellen, en de alimentatie betalen

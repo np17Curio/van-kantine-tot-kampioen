@@ -12,6 +12,7 @@ import { familieWeek } from './prive/familie.js';
 import { relatieWeek } from './prive/gezin.js';
 import { onsWeek } from './prive/onenightstand.js';
 import { vreemdWeek } from './prive/vreemdgaan.js';
+import { spanningWeek } from './prive/relatie-spanning.js';
 import { flirtWeek } from './prive/flirt.js';
 import { argwaanWeek } from './prive/argwaan.js';
 import { liefdesBijwerken } from './prive/dates.js';
@@ -47,6 +48,7 @@ import { kampTalentWeek } from './prive/voetbalschool.js';
 import { doelenWeek } from './seizoen/doelen.js';
 import { meldGroei } from './speler/groei-melding.js'; // (de pop-up bij groei: render/groeipopup.js)
 import { kinderenWeek } from './prive/kinderen.js';
+import { stilteWeek } from './telefoon-contact.js';
 
 /* ===================== Week ===================== */
 export function nieuweWeek(eerste){
@@ -83,13 +85,13 @@ export function nieuweWeek(eerste){
   if (!eerste) agentAanbod(); // goed genoeg geworden voor een betere zaakwaarnemer?
   kalmWeek(eerste);
   if (!sp.clubloos) tuchtWeek(eerste);
-  relatieWeek(eerste); partnerWeek(eerste); onsWeek(eerste); vreemdWeek(eerste); try { flirtWeek(eerste); argwaanWeek(eerste); liefdesBijwerken(); intiemWeek(eerste); } catch (e){ console.error('flirt', e); } erfgenaamWeek(eerste); try { matenWeek(eerste); } catch (e){ console.error('maten', e); } // (one night stand: een stalker, een zwangerschap of chantage)
+  relatieWeek(eerste); partnerWeek(eerste); onsWeek(eerste); vreemdWeek(eerste); try { spanningWeek(eerste); } catch (e){ console.error('spanning', e); } try { flirtWeek(eerste); argwaanWeek(eerste); liefdesBijwerken(); intiemWeek(eerste); } catch (e){ console.error('flirt', e); } erfgenaamWeek(eerste); try { matenWeek(eerste); } catch (e){ console.error('maten', e); } // (one night stand: een stalker, een zwangerschap of chantage)
   raceWeek(eerste); // je rivaal: de race en zijn blessure
   buitenlandWeek(eerste); // in het buitenland: taal en heimwee
   if (!eerste) gbMoment(); // Gouden Bal: wat veranderde er sinds vorige week
   buitenWeek(eerste);
   if (!sp.clubloos) kleedWeek(eerste);
-  familieWeek(eerste); kinderenWeek(eerste); // (je kinderen: band, waar ze wonen, verjaardagen: prive/kinderen.js)
+  familieWeek(eerste); kinderenWeek(eerste); try { stilteWeek(eerste); } catch (e){ console.error('stilte', e); } // (je kinderen: band, waar ze wonen, verjaardagen: prive/kinderen.js)
   if (!eerste) kindVoetbalWeek(); // (je kinderen in de jeugd: hun wedstrijden)
   S.fase = sp.clubloos ? 'clubloos' : 'week';
   clubloosWeek(eerste); // zonder club: weken tellen, moraal en fitheid zakken

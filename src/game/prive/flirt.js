@@ -11,7 +11,7 @@ import { exVerleden, exWrok, exReactie } from './exen.js';
 import { kansFactor } from './argwaan.js';
 import { genegeerd, karakterInfo, kiesKarakter } from './flirt-karakter.js';
 import { gesprekBezig, startGesprek, zetGesprekEinde } from './flirt-gesprek.js';
-import { eindeWeek } from './affaire-einde.js';
+import { eindeWeek, kanRelatieVragen, vraagRelatie } from './affaire-einde.js';
 
 /* ===================== Flirten via de telefoon ===================== */
 // Heb je bij het feesten nummers uitgewisseld (vreemdgaan.js), dan appt die persoon je: S.sp.flirt.
@@ -148,6 +148,26 @@ function appjes(soort, n){
 const icoon = f => { try { return karakterInfo(f).icoon || '💋'; } catch { return f.fase === 'appen' ? '😏' : '💋'; } };
 // Een appje van de flirt (zonder antwoorden: een korte reactie)
 const zeg = (f, tekst, antw = null) => stuurBericht({van:f.naam, tekst, soort:'flirt', icoon:icoon(f), antw});
+
+// Je relatie is voorbij (eindRelatie in gebeurtenissen.js): je geheime contacten praten niet meer over je ex-partner alsof die er nog is.
+// Open appjes over je ex kun je niet meer beantwoorden, een gesprek over je partner stopt, en je affaire reageert op het nieuws.
+export function naBreukFlirts(r){
+  if (!r || !r.naam || !sp()) return;
+  const ex = r.naam;
+  for (const f of [...lijst()]){
+    if (f.naam === r.verlatenVoor) continue; // (die wordt je nieuwe partner)
+    for (const b of telefoon().berichten) if (b.van === f.naam && b.antw && b.beantwoord == null && (b.tekst || '').includes(ex)){ delete b.antw; if (f.open === b.id) f.open = null; }
+    if (f.gesprek && !gesprekBezig(f)) f.gesprek = null;
+    if (f.gesprek){ const b = telefoon().berichten.find(x => x.id === f.gesprek.b); if (b && (b.tekst || '').includes(ex)){ delete b.antw; f.gesprek = null; f.open = null; } }
+    if (f.verhaal && f.verhaal.lief === ex && f.verhaal.k !== 'ultimatum') f.verhaal = null;
+    f.dubbel = false; if (!f.pad) f.vraag = randInt(2, 4); // (een dubbelleven is voorbij; over een paar weken kan "Wat zijn wij eigenlijk?" komen)
+    if (f.fase === 'appen' && f.gevoel < 40) continue;
+    const door = r.vreemdMet === f.naam;
+    zeg(f, door ? pick([`${ex} weet het van ons, hè? En nu is het uit... 😔`, `Ik hoorde het. Het is uit met ${ex}. Door mij, of niet? 😟`])
+      : pick([`Ik hoorde dat het uit is met ${ex}. Gaat het wel met je? 🥺`, `Is het echt voorbij met ${ex}? Dus... je bent vrij? 😳`, `Ik zag het online. Jij en ${ex} zijn uit elkaar? 😮`]),
+      [F(pick(['Ja. Het is voorbij. Misschien is dat goed zo.', 'Ja. En eerlijk? Ik dacht meteen aan jou.']), 6), K('Ik wil er even niet over praten.', 0), H('Ik heb even tijd voor mezelf nodig.')]);
+  }
+}
 
 function stuurAppje(f){
   const soort = f.stil > 0 ? 'negeer' : !f.recent.length ? 'eerste' : f.fase;
@@ -332,6 +352,9 @@ const ZELF = {
     reactie:[['Hmm, ik weet niet of dat slim is 😅 Misschien later.', 'Deze week lukt niet, sorry!'], ['Ja! Ik dacht al dat je het nooit zou vragen 😍', 'Graag! Zeg maar waar 😊']]},
   intiem:{get l(){ return '🔥 Zeggen dat je met ' + pa.hem + ' naar bed wilt'; }, tekst:{
     appen:['Ik wil je. Niet alleen appen.'], afspreken:['Ik wil met je naar bed. Daar, ik zeg het gewoon 🙈'], affaire:['Ik wil je. Vannacht. 🔥']}},
+  relatie:{get l(){ return `💞 Vragen of ${pa.ze} een relatie met je wil`; }, tekst:{
+    appen:['Ik wil meer dan dit. Wil je met me gaan?'], afspreken:['Ik moet je iets vragen. Zullen we het gewoon proberen, wij samen? ❤️'],
+    affaire:['Ik ben vrij. Er is niemand meer. Ik wil jou. Echt, officieel ❤️', 'Niks meer stiekem. Wil je met me samen zijn?']}},
   stop:{l:'✋ Zeggen dat je wilt stoppen', tekst:{
     appen:['Sorry, ik denk dat we dit niet moeten doen. Ik heb een relatie.'],
     afspreken:['Ik denk dat we moeten stoppen. Het is niet eerlijk.'],
@@ -342,7 +365,7 @@ const zelfSleutel = () => `${S.jaar}-${S.ronde}`;
 export function zelfAppenOver(naam){ const f = flirt(naam); if (!f) return 0; if (f.zelfWeek !== zelfSleutel()) return ZELF_MAX; return Math.max(0, ZELF_MAX - (f.zelfN || 0)); }
 // De keuzes in de chat: [{k, l}]
 export function zelfAppOpties(naam){ const f = flirt(naam); if (!f || zelfAppenOver(naam) <= 0) return []; zetFocus(f.naam); // (kanIntiem kijkt naar de focus)
-  return Object.entries(ZELF).filter(([k]) => (k !== 'stop' || sp().relatie) && (k !== 'intiem' || kanIntiem('flirt'))).map(([k, z]) => ({k, l:z.l})); }
+  return Object.entries(ZELF).filter(([k]) => (k !== 'stop' || sp().relatie) && (k !== 'intiem' || kanIntiem('flirt')) && (k !== 'relatie' || kanRelatieVragen(f))).map(([k, z]) => ({k, l:z.l})); }
 // Jouw appje: als bericht in het gesprek (eigen: rechts in de chat), daarna de reactie van de ander
 export function zelfAppen(k, naam){
   const f = flirt(naam), z = ZELF[k]; if (!f || !z || zelfAppenOver(f.naam) <= 0) return;
@@ -356,6 +379,7 @@ export function zelfAppen(k, naam){
   for (const b of telefoon().berichten) if (b.van === f.naam && b.soort === 'flirt' && b.beantwoord == null && b.antw) delete b.antw;
   f.stil = 0; f.open = null;
   if (k === 'intiem'){ vraagIntiem('flirt'); return; } // (ja of nee: intiem.js)
+  if (k === 'relatie'){ const t = vraagRelatie(f); if (t && S.week && S.week.tekst) S.week.tekst.push(t); return; } // (affaire-einde.js: ja, eerst bewijzen, even afstand of nee)
   if (k === 'stop'){ zeg(f, pick(['Echt? Na alles? 💔', 'Oké. Ik had het kunnen weten. 💔', 'Oké. Ik snap het wel. Succes met alles 👋'])); stopFlirt(null, f.naam); modGevoel('partner', 4); mod('focus', 3); return; }
   const warm = f.gevoel >= 35;
   if (k === 'afspreken'){
@@ -396,5 +420,11 @@ export function hervatFlirt(naam, basis){
     wacht:randInt(1, 2), open:null, stil:0, recent:[], vraag:2, afgehouden:0, karakter:oud.karakter || kiesKarakter()};
   lijst().push(nieuw);
   if (s.relatie && fase === 'affaire') zetGeheim(naam, 3, true);
+  // een ex-partner terwijl je single bent: het gaat over opnieuw proberen, en dat kun je meteen beantwoorden (affaire-einde.js: exTerugJa)
+  if (ver && !(s.relatie && !s.relatie.uit)){
+    zeg(nieuw, pick(gevoel >= 45 ? ['Ik mis je ook. Zullen we het nog een keer proberen, wij samen? ❤️', 'Ik denk nog elke dag aan ons. Wil jij het ook opnieuw proberen?'] : ['Ik weet niet of dit slim is... maar ik mis je ook. Wil je het echt opnieuw proberen?', 'Hm. Als je het echt meent, wil ik het misschien wel weer proberen.']),
+      [{l:'Ja. Laten we het opnieuw proberen ❤️', actie:'exTerug'}, F('Laten we eerst maar eens afspreken 😊', 3), {...K('Rustig aan. We zien wel.', 0), sim:true}]);
+    return;
+  }
   zeg(nieuw, pick(gevoel >= 45 ? ['Eindelijk. Ik heb je zo gemist 🥺', 'Ik dacht dat ik nooit meer iets van je zou horen ❤️', 'Ik ook aan jou. Elke dag.'] : ['Hm. Oké. Je mag het proberen.', 'Ik weet niet of dit slim is... maar ik mis je ook.', 'Wauw, jij durft. Oké, vertel.']));
 }

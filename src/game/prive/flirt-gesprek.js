@@ -434,7 +434,8 @@ registreerActie('gesprek', (b, antw) => {
   if (e.p) modGevoel('partner', e.p);
   if (e.lek) f.lek = (f.lek || 0) + e.lek;
   // vervolg
-  if (typeof x.v === 'string' && x.v[0] === '>' && g.n[x.v.slice(1)]){ stuurKnoop(f, g, x.v.slice(1), c); return; }
+  // (past het gesprek niet meer, bijvoorbeeld omdat je relatie voorbij is? Dan stopt het hier)
+  if (typeof x.v === 'string' && x.v[0] === '>' && g.n[x.v.slice(1)]){ if (g.als && !g.als(c)){ f.gesprek = null; return; } stuurKnoop(f, g, x.v.slice(1), c); return; }
   if (x.v) stuurBericht({van:f.naam, tekst:waarde(x.v, c), soort:'flirt', icoon:kar.icoon});
   f.gesprek = null;
   if (e.eind){

@@ -42,7 +42,7 @@
 .tel-social{display:grid;gap:12px;justify-items:center;padding-top:16px}
 .tel-profiel{display:grid;justify-items:center;gap:6px}
 .tel-tellers{display:flex;gap:24px}.tel-tellers span{display:grid;justify-items:center;color:var(--mist);font-size:.75rem}.tel-tellers b{color:var(--krijt);font-size:1.1rem}
-.tel-apps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tel-apps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
 .tel-app{position:relative;display:grid;justify-items:center;gap:2px;background:var(--paneel);border:1px solid var(--lijn);border-radius:4px;padding:6px 2px;color:var(--krijt);cursor:pointer}
 .tel-app span:first-child{font-size:1.15rem}.tel-app small{font-size:.62rem;color:var(--mist)}
 .tel-app.aan{border-color:var(--lamp);background:var(--hover)}
@@ -59,3 +59,12 @@
 .telbadge.stip{min-width:10px;width:10px;height:10px;padding:0;top:-3px;right:-3px}
 .tel-schrijf{display:grid;gap:6px;justify-items:end;margin-top:8px;padding-top:8px;border-top:1px dashed var(--lijn)}
 .tel-flirtinfo{margin:2px 0 6px;padding:0 10px;text-align:center}
+/* gesprekken verwijderen en opruimen */
+.tel-prullenbak{margin-left:auto;background:none;border:0;font-size:1rem;cursor:pointer;opacity:.7;padding:2px 4px}
+.tel-prullenbak:hover,.tel-prullenbak:focus-visible{opacity:1}
+.tel-weg{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;margin-bottom:6px;border:1px solid var(--fout);border-radius:8px;font-size:.8rem}
+.tel-weg-knoppen{display:flex;gap:6px}
+.tel-opruim{display:flex;justify-content:flex-end;margin-bottom:6px}
+/* Contacten-app */
+.tel-groep{margin:8px 0 4px;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--lamp)}
+.tel-contacten .tel-groep:first-child{margin-top:0}

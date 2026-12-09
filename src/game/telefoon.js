@@ -13,6 +13,7 @@ export function stuurBericht({van, tekst, soort = 'overig', icoon = '', antw = n
   const t = telefoon();
   const b = {van:van || 'Onbekend', tekst, soort, icoon, jaar:S.jaar, ronde:S.ronde, id:(t.teller = (t.teller || 0) + 1)};
   if (antw && antw.length) b.antw = antw;
+  if (t.verborgen && t.verborgen[b.van]) delete t.verborgen[b.van]; // (verwijderd gesprek: een nieuw appje zet de naam weer in je telefoon)
   t.berichten.push(b);
   if (t.berichten.length > MAX_BERICHTEN) t.berichten.splice(0, t.berichten.length - MAX_BERICHTEN);
   return b;
@@ -26,6 +27,23 @@ export function markeerGelezen(van){
   if (van == null){ t.gelezen = t.teller || 0; return; }
   for (const b of t.berichten) if (b.van === van) b.gelezen = true;
 }
+// Een gesprek verwijderen, zoals bij WhatsApp: alle berichten weg (ook vragen die nog openstonden) en de naam verdwijnt uit Berichten.
+// Stuurt die persoon later weer iets (of app jij zelf), dan staat de naam er weer, met alleen het nieuwe gesprek (stuurBericht).
+// Was het een geheim contact? Dan onthoudt flirt.js (flirtOud) dat je die persoon kende, zodat je later nog contact kunt zoeken.
+export const verborgen = van => !!(S && S.telefoon && S.telefoon.verborgen && S.telefoon.verborgen[van]);
+export function verwijderGesprek(van){
+  const t = telefoon();
+  const weg = t.berichten.filter(b => b.van === van);
+  (t.verborgen || (t.verborgen = {}))[van] = true;
+  if (!weg.length) return 1;
+  const sp = S.sp;
+  if (sp && weg.some(b => b.soort === 'flirt') && !(sp.flirts || []).some(f => f.naam === van)){ const fo = sp.flirtOud || (sp.flirtOud = {}); if (!fo[van]) fo[van] = {gevoel:40, fase:'voorbij'}; }
+  t.berichten = t.berichten.filter(b => !weg.includes(b));
+  return weg.length;
+}
+// Alle gesprekken die helemaal gelezen zijn en waar niks meer openstaat
+export function opruimbaar(){ return gesprekken().filter(g => !g.nieuw && !g.lijst.some(b => b.antw && b.beantwoord == null)); }
+export function verwijderGelezen(){ let n = 0; for (const g of opruimbaar()) n += verwijderGesprek(g.van) ? 1 : 0; return n; }
 // Gesprekken: per afzender de berichten (oud → nieuw), het nieuwste gesprek bovenaan
 export function gesprekken(){
   const t = telefoon(), per = new Map();

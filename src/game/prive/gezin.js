@@ -21,7 +21,8 @@ export function relatieEisen(){
     samen: r.samen ? null : r.weken < 10 ? `Samenwonen kan als jullie 10 weken samen zijn (nu ${r.weken}).` : r.band < 50 ? 'Samenwonen: het moet eerst beter gaan tussen jullie.' : '',
     aanzoek: r.verloofd || r.getrouwd ? null : r.weken < 20 ? `Een aanzoek kan na 20 weken samen (nu ${r.weken}).` : r.band < 60 ? 'Aanzoek: het moet eerst nog beter gaan tussen jullie.' : '',
     trouwen: !r.verloofd || r.getrouwd ? null : r.weken - (r.verloofdOp || 0) < 6 ? `Een bruiloft regel je niet zomaar: nog ${6 - (r.weken - (r.verloofdOp || 0))} weken voorbereiden.` : '',
-    kind: r.zwanger || r.adoptie || sp.zwanger ? null : kinderen().length >= 4 ? null : !r.samen ? 'Kinderen: eerst samenwonen.' : sp.leeftijd < 21 ? 'Kinderen: daar zijn jullie nog wat jong voor (vanaf 21).' : r.band < 55 ? 'Kinderen: het moet eerst beter gaan tussen jullie.' : r.babyRust > 0 ? 'Jullie willen eerst even genieten van de kleine.' : '',
+    // (een man en een vrouw: geen knop, dat gebeurt gewoon na samen naar bed: intiem.js. Twee mannen of twee vrouwen: adoptie of een donor via deze knop)
+    kind: isVrouw() !== partnerVrouw() || r.zwanger || r.adoptie || sp.zwanger ? null : kinderen().length >= 4 ? null : !r.samen ? 'Kinderen: eerst samenwonen.' : sp.leeftijd < 21 ? 'Kinderen: daar zijn jullie nog wat jong voor (vanaf 21).' : r.band < 55 ? 'Kinderen: het moet eerst beter gaan tussen jullie.' : r.babyRust > 0 ? 'Jullie willen eerst even genieten van de kleine.' : '',
     eigen
   };
 }

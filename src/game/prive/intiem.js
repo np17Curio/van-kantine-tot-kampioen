@@ -15,7 +15,13 @@ import { zetGeheim } from './vreemdgaan.js';
 // bescherming; zonder is de kans op een zwangerschap veel groter (alleen bij een man en een vrouw). Nooit expliciet: de deur gaat dicht.
 // Een zwangerschap van je partner of van jezelf merk je een paar weken later (intiemWeek, vanuit game/week.js).
 
-const KANS_MET = .03, KANS_ZONDER = .25; // kans op een zwangerschap per keer
+const KANS_MET = .03, KANS_ZONDER = .5; // kans op een zwangerschap per keer (flirt)
+// Met je partner: gewoon samen naar bed kan een kindje geven. Hoe groot de kans is hangt af van jullie situatie (samenwonen, net een baby, al veel kinderen)
+function kansPartner(){
+  const sp = S.sp, r = sp.relatie, n = (sp.kinderen || []).length;
+  if (sp.leeftijd < 20 || n >= 5) return KANS_MET;
+  return r.babyRust > 0 ? .15 : n >= 3 ? .3 : r.samen ? .5 : .35;
+}
 const zwangerMogelijk = () => isVrouw() !== partnerVrouw();
 export const intiemGedaan = wie => !!(S.week && S.week.intiem && S.week.intiem[wie]);
 // Kan het nu? wie = 'partner' | 'flirt'
@@ -25,7 +31,7 @@ export function kanIntiem(wie){
   const f = flirt(); return !!(f && (f.fase !== 'appen' || f.gevoel >= 40));
 }
 // Al zwanger (van wie dan ook): dan geen nieuwe zwangerschap
-const alZwanger = wie => { const sp = S.sp, r = sp.relatie; return !!(sp.zwanger > 0 || (wie === 'partner' && r && (r.zwanger > 0 || r.zwangerTest > 0)) || (wie === 'flirt' && ons().gevolg)); };
+const alZwanger = wie => { const sp = S.sp, r = sp.relatie; return !!(sp.zwanger > 0 || (wie === 'partner' && r && (r.zwanger > 0 || r.zwangerTest > 0)) || (wie === 'flirt' && (sp.exZw || sp.flirtZw || (ons().gevolg && /zwanger/i.test(ons().gevolg.soort))))); };
 
 // Hoe groot is de kans dat hij/zij ja zegt?
 function jaKans(wie){
@@ -66,7 +72,9 @@ function jaEvent(wie, naam){
     : pick([`Je appt ${naam} dat je met ${pa.hem} naar bed wilt. Binnen een minuut: "Ik ook. Kom naar mij toe." 🔥`,
       `Je zegt ${naam} wat je wilt. ${pa.Ze} bijt op ${pa.zijn} lip. "Ik zit al weken op die vraag te wachten."`,
       `"Ik wil je." ${naam} stuurt een adres en één woord terug: "Nu."`]);
-  const opts = zwangerMogelijk() && !alZwanger(wie) ? [
+  const opts = zwangerMogelijk() && !alZwanger(wie) ? wie === 'partner' ? [
+    {sim:true, l:'Samen naar bed gaan', f(){ return samen(wie, naam, kansPartner()); }},
+    {l:'Samen naar bed, met bescherming', f(){ return samen(wie, naam, KANS_MET); }}] : [
     {l:'Met bescherming', f(){ return samen(wie, naam, KANS_MET); }},
     {l:'Zonder bescherming', f(){ return samen(wie, naam, KANS_ZONDER) + ' Achteraf schiet het even door je hoofd: zonder bescherming...'; }}]
     : [{l:'Samen naar bed gaan', f(){ return samen(wie, naam, 0); }}];
@@ -93,15 +101,27 @@ function samen(wie, naam, kans){
 const bandPartner = n => { const r = S.sp.relatie; if (r) r.band = clamp((r.band ?? 50) + n, 0, 100); };
 
 // Na een nacht samen in een afspraak (flirt-afspraak.js): je weet niet of jullie voorzichtig waren
-export function misschienZwangerFlirt(naam){ if (zwangerMogelijk() && !alZwanger('flirt') && rnd() < .06) flirtZwanger(naam); }
-function flirtZwanger(naam){ const o = ons(); if (o.gevolg) return; o.gevolg = {soort:'flirtZwanger', naam, over:randInt(3, 5), stap:0}; }
+// Na een afspraak vraagt het spel (als volgende event) of jullie voorzichtig zijn. Staat er al een ander event klaar, dan een kleine kans.
+export function misschienZwangerFlirt(naam){
+  if (!zwangerMogelijk() || alZwanger('flirt')) return;
+  if (!S.volgEv){ S.volgEv = beschermingEvent(naam); return; }
+  if (rnd() < .15) flirtZwanger(naam);
+}
+function beschermingEvent(naam){
+  return {soort:'prive', tekst:pick([`Het is laat, de kleren liggen al op de grond. ${naam} fluistert: "Heb jij iets bij je?"`, `Midden in de nacht, half in slaap, trekt ${naam} je weer naar zich toe. Er ligt niks meer op het nachtkastje.`, `${naam} kijkt je aan. "Moeten we niet voorzichtig zijn?"`]), opts:[
+    {sim:true, l:'Met bescherming', f(){ if (rnd() < KANS_MET) flirtZwanger(naam); return 'Jullie zijn voorzichtig. Je hoofd is er gerust op. Bijna helemaal.'; }},
+    {l:'Zonder bescherming', f(){ if (rnd() < KANS_ZONDER) flirtZwanger(naam); mod('moraal', 1); return `Jullie denken er niet over na. Pas als je 's ochtends naar huis rijdt, schiet het door je hoofd: zonder bescherming. Met ${naam}.`; }}]};
+}
+// (een eigen plek, los van de andere gevolgen van een one night stand in onenightstand.js)
+function flirtZwanger(naam){ const sp = S.sp; if (sp.flirtZw || sp.exZw) return; sp.flirtZw = {naam, over:randInt(3, 5)}; }
 
 /* ---------- elke week (game/week.js) ---------- */
 export function intiemWeek(eerste){
   const sp = S.sp; if (eerste || !sp || S.wachtEv) return;
   const r = sp.relatie;
   if (r && r.zwangerTest > 0 && --r.zwangerTest === 0){ S.wachtEv = partnerZwangerEvent(r); return; }
-  const g = sp.ons && sp.ons.gevolg;
+  if (sp.flirtZw && --sp.flirtZw.over <= 0){ const n = sp.flirtZw.naam; sp.flirtZw = null; S.wachtEv = flirtZwangerEvent(n); return; }
+  const g = sp.ons && sp.ons.gevolg; // (oude opslag)
   if (g && g.soort === 'flirtZwanger' && --g.over <= 0){ sp.ons.gevolg = null; S.wachtEv = flirtZwangerEvent(g.naam); }
 }
 

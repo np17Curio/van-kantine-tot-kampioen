@@ -1,7 +1,9 @@
-import { tmp } from '../../core/state.js';
+import { S, tmp } from '../../core/state.js';
 import { act, knop } from '../../core/ui.js';
 import { esc } from '../../core/utils.js';
-import { appOpties, appOver, bel, belOpties, belOver, contact, contactLabel, contacten, stuurAan } from '../../game/telefoon-contact.js';
+import { appOpties, appOver, bel, belOpties, belOver, contact, contactBand, contactLabel, contacten, stuurAan } from '../../game/telefoon-contact.js';
+import { telefoon, verborgen } from '../../game/telefoon.js';
+import { flirts } from '../../game/prive/flirt.js';
 import '../../styles/telefoon-contact.css';
 
 /* ===================== Telefoon: zelf appen en bellen naar je contacten ===================== */
@@ -31,7 +33,7 @@ export function vContactSchrijf(van){
 // Rijen voor Berichten: contacten met wie je nog geen gesprek hebt (klik: lege chat openen)
 export function vNieuweContacten(bestaandeVan = []){
   const al = bestaandeVan instanceof Set ? bestaandeVan : new Set(bestaandeVan);
-  return contacten().filter(c => !al.has(c.van)).map(c => `<li><button class="tel-gesprek tel-contact-nieuw" data-i="${act(() => { tmp.telChat = c.van; })}"><span class="tel-avatar">${c.icoon || '👤'}</span><span class="tel-naam"><b>${esc(c.van)}</b><small>${esc(contactLabel(c))} · ${c.app ? 'stuur een appje' : 'bellen'}</small></span></button></li>`).join('');
+  return contacten().filter(c => !al.has(c.van) && !verborgen(c.van)).map(c => `<li><button class="tel-gesprek tel-contact-nieuw" data-i="${act(() => { tmp.telChat = c.van; })}"><span class="tel-avatar">${c.icoon || '👤'}</span><span class="tel-naam"><b>${esc(c.van)}</b><small>${esc(contactLabel(c))} · ${c.app ? 'stuur een appje' : 'bellen'}</small></span></button></li>`).join('');
 }
 
 // Een lege chat met een contact (nog geen berichten): kop, melding en de knoppen
@@ -39,4 +41,26 @@ export function vLegeContactChat(van){
   const c = contact(van); if (!c) return '';
   return `<div class="tel-kop"><button class="tel-terug" data-i="${act(() => { tmp.telChat = null; })}" aria-label="Terug">‹</button><span class="tel-avatar">${c.icoon || '👤'}</span><b>${esc(c.van)}</b></div>
     <p class="tel-leeg">Nog geen berichten. ${c.app ? 'Stuur jij het eerste appje?' : 'Bel even?'}</p>${vContactSchrijf(van)}`;
+}
+
+/* ---------- de Contacten-app ---------- */
+// Iedereen in je telefoon, per groep: ook mensen van wie je het gesprek verwijderde. Klik: het gesprek openen (of een lege chat).
+// Geheime contacten (flirts en affaires, ook van vroeger) staan in een eigen groepje onderaan.
+const GROEPEN = [['Familie', ['partner', 'ouders', 'kind']], ['Vrienden', ['vriend', 'maat']], ['Werk', ['agent']], ['Exen en ouders van je kinderen', ['ex']]];
+export function vContactenApp(){
+  const l = contacten(), rij = (van, icoon, label, b) => `<li><button class="tel-gesprek" data-i="${act(() => { tmp.telApp = 'berichten'; tmp.telChat = van; })}">
+    <span class="tel-avatar">${icoon || '👤'}</span><span class="tel-naam"><b>${esc(van)}</b><small>${esc(label)}${b != null ? ` · band ${b}` : ''}</small></span></button></li>`;
+  const sorteer = a => a.slice().sort((x, y) => x.van.localeCompare(y.van));
+  const delen = GROEPEN.map(([kop, soorten]) => {
+    const g = sorteer(l.filter(c => soorten.includes(c.soort)));
+    return g.length ? `<p class="tel-groep">${esc(kop)} <span class="muted">(${g.length})</span></p><ul class="tel-lijst">${g.map(c => rij(c.van, c.icoon, contactLabel(c), contactBand(c.van))).join('')}</ul>` : '';
+  });
+  // geheim: wie je nu stiekem appt, en oude flirts/affaires (daar kun je weer contact zoeken)
+  const al = new Set(l.map(c => c.van));
+  const nu = flirts().filter(f => !al.has(f.naam)).map(f => f.naam);
+  const oud = Object.keys(S.sp.flirtOud || {}).concat(telefoon().berichten.filter(b => b.soort === 'flirt').map(b => b.van))
+    .filter((n, i, a) => a.indexOf(n) === i && !al.has(n) && !nu.includes(n) && !(S.sp.relatie && S.sp.relatie.naam === n));
+  if (nu.length || oud.length) delen.push(`<p class="tel-groep">Geheim <span class="muted">(${nu.length + oud.length})</span></p><ul class="tel-lijst">${nu.sort().map(n => rij(n, '😏', 'Geheim contact')).join('')}${oud.sort().map(n => rij(n, '💭', 'Van vroeger')).join('')}</ul>`);
+  const html = delen.join('');
+  return html ? `<div class="tel-contacten">${html}</div>` : '<p class="tel-leeg">Nog geen contacten.</p>';
 }

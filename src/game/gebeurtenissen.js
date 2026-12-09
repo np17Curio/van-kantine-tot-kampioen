@@ -19,12 +19,13 @@ import { buitenlandEvents, buitenlandKans, inBuitenland, thuis, vluchtPrijs } fr
 import { ik, pa, partnerVrouw, team } from '../core/geslacht.js';
 import { kinderenNaBreuk } from './prive/kinderen.js';
 import { onthoudBreuk } from './prive/exen.js';
+import { naBreukFlirts } from './prive/flirt.js';
 
 /* ===================== Gebeurtenissen ===================== */
 export function eindRelatie(tekst){
   const sp = S.sp, r = sp.relatie, naam = r.naam, extra = [];
   (sp.exen = sp.exen || []).includes(naam) || sp.exen.push(naam);
-  onthoudBreuk(r); // (wat er gebeurde: vreemdgaan, verlaten voor een ander. Je ex vergeet het niet: prive/exen.js)
+  onthoudBreuk(r); try { naBreukFlirts(r); } catch (e){ console.error('naBreukFlirts', e); } // (wat er gebeurde: vreemdgaan, verlaten voor een ander. Je ex vergeet het niet: prive/exen.js)
   if (r.getrouwd){ const k = scheidingKosten(); sp.geld -= k; extra.push(`Jullie scheiden. ${naam} krijgt de helft van je spaargeld (${geldTxt(k)}).`); S.car.hist.push(`${seizoenLabel()}: gescheiden van ${naam}`); }
   if (r.samen && sp.woning === 'huurhuis'){ sp.woning = 'ouders'; extra.push('Jullie zeggen het huurhuis op. Je trekt tijdelijk weer bij je ouders in.'); }
   else if (r.samen) extra.push(`${naam} verhuist.`);
