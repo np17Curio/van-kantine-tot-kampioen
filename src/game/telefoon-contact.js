@@ -5,7 +5,7 @@ import { stuurBericht, telefoon, registreerActie } from './telefoon.js';
 import { bijJou as vriendBijJou, vriendActief, vriendClubNaam, vriendContact, vriendGestopt, zetBand as zetVriendBand } from './speler/journey.js';
 import { mijnAgent } from './transfers/zaakwaarnemer.js';
 import { kandidaatClubs } from './transfers/transfers.js';
-import { naamVan, samen } from './team/maten.js';
+import { isActief, naamVan, samen } from './team/maten.js';
 import { band as kkBand, zetBand as kkZetBand } from './team/kleedkamer.js';
 import { selectie } from './competitie/spelers.js';
 import { ouders } from './prive/familie.js';
@@ -67,6 +67,13 @@ export const contact = van => contacten().find(c => c.van === van) || null;
 export const isContact = van => !!contact(van);
 
 /* ---------- de band met iemand ---------- */
+// Een maat: nog in jouw team (samen), bij een andere club (elders), of gestopt (met een nieuwe rol). Teamgenoten die je ooit appten (zonder maat-id) tellen als "in je team".
+const metJou = c => { const m = maatVan(c); return isSpeler() && (m ? samen(m) : true); };
+const maatElders = c => { const m = maatVan(c); return !!(m && isActief(m) && !(isSpeler() && samen(m))); };
+const maatGestopt = c => { const m = maatVan(c); return !!(m && !isActief(m)); };
+const maatClub = c => { const m = maatVan(c); return (m && m.clubNaam) || 'je nieuwe club'; };
+const maatClubWoord = c => { const m = maatVan(c); return m && m.clubNaam ? m.clubNaam : 'jullie'; };
+const maatRol = c => { const m = maatVan(c); return !m ? '' : m.rol === 'trainer' ? `trainer van ${m.rolClubNaam || 'een club'}` : m.rol === 'jeugdtrainer' ? 'jeugdtrainer' : m.rol === 'analist' ? 'analist op tv' : m.rol === 'assistent' ? 'assistent-trainer' : 'oud-voetballer'; };
 const maatVan = c => c.maat != null ? ((S.maten && S.maten.lijst) || []).find(m => m.id === c.maat) || null : null;
 const kindVan = c => (S.sp.kinderen || []).find(k => k.naam === c.van) || null;
 const teamSleutel = van => van.replace(/^\S+\.\s+/, '');
@@ -258,11 +265,23 @@ const OPTIES = {
       na(c, w){ const n = S.sp.contract ?? 1; if (n <= 0) return 'Je contract loopt af. Nu moeten we beslissen: blijven of vertrekken.'; if (n === 1) return 'Nog één jaar. Dit is ons moment: goed spelen, dan stijgt je prijs.'; return w && rnd() < .5 ? `Je hebt nog ${n} jaar. Geen haast, maar ik denk al vooruit.` : null; }},
   },
   maat:{
-    drinken:{get l(){ return isSpeler() ? '🍻 Na de training wat drinken' : '🍻 Een biertje drinken'; }, jij:['Na de training een biertje? 🍻', 'Zin om straks wat te drinken? Ik trakteer.', 'Terrasje na de training? ☀️'],
+    drinken:{l:'🍻 Na de training wat drinken', als:c => metJou(c), jij:['Na de training een biertje? 🍻', 'Zin om straks wat te drinken? Ik trakteer.', 'Terrasje na de training? ☀️'],
       re:[['Kan niet vandaag, sorry.', 'Misschien een andere keer.', 'Hm, ik ben moe.'], ['Altijd! 🍻', 'Ik ben erbij. Jij betaalt 😏', 'Goed plan, ik heb dorst 😂']], band:[1, 4], moraal:2},
     gamen:{l:'🎮 Gamen', jij:['Vanavond online? 🎮', 'Ik heb het nieuwe spel. Zin om mee te doen?', 'Even een potje vanavond?'],
       re:[['Vanavond niet, sorry.', 'Weet niet of ik tijd heb.', 'Misschien later.'], ['Ik log om 9 uur in 🎮', 'Jij gaat eraan 😎', 'Deal! Headset op 🎧']], band:[1, 3], moraal:1},
-    trainer:{l:'🙊 Grap over de trainer', als:() => isSpeler(), jij:['Zag je het hoofd van de trainer bij die oefening? 😂', 'Trainer heeft weer zijn lievelingsjas aan 🙈', 'Nog één keer "intensiteit" en ik ga gillen 😂'],
+    // ---- een maat die naar een andere club ging ----
+    bijpraten:{l:'🍻 Een biertje drinken', als:c => !metJou(c), jij:['Zin in een biertje deze week? Even bijpraten 🍻', 'We hebben elkaar veel te lang niet gezien. Terrasje? ☀️', 'Ik trakteer. Zeg maar wanneer 🍻'],
+      re:[['Druk, druk. Later?', 'Misschien volgende week.', 'Hm, weet ik nog niet.'], ['Ja! Ik heb zoveel te vertellen 😄', 'Altijd. Jij betaalt wel 😏', 'Eindelijk! Ik mis jullie gezeik 😂']], band:[1, 4], moraal:2},
+    nieuweClub:{get l(){ return '🏟️ Vragen hoe het bij de nieuwe club gaat'; }, als:c => maatElders(c), jij:c => [`Hoe bevalt het bij ${maatClub(c)}? Speel je een beetje?`, `Hoe is de kleedkamer bij ${maatClub(c)}? Beter dan bij ons? 😏`, 'Al een beetje gewend bij je nieuwe club?'],
+      re:c => [['Gaat wel. Ik zit veel op de bank.', 'Wennen. Ik mis het oude team.', 'Wisselend.'], [`Top! ${maatClub(c)} is een mooie club. Ik speel bijna alles 💪`, "Goed! Maar zo'n gezellige kleedkamer als bij ons vind je nergens 😄", 'Lekker! Ik heb vorige week gescoord, zag je dat? 😎']], band:[1, 3]},
+    trainerElders:{l:'🙊 Vragen hoe zijn nieuwe trainer is', als:c => maatElders(c), jij:['En, hoe is je nieuwe trainer? Net zo gestoord als die van ons? 😂', 'Laat jullie trainer jullie ook zoveel rennen? 🏃', 'Jullie trainer zag er op tv wel streng uit 😬'],
+      re:[['Gaat wel. Ik zeg er liever niks over.', 'Hij is oké.', 'Daar wil ik het niet over hebben.'], ['Erger! Hij laat ons om 7 uur in het ijsbad zitten 🥶', "Haha, hij heeft ook zo'n lievelingsjas 😂", 'Valt mee. Hij geeft me tenminste een kans 😏']], band:[1, 3], moraal:1},
+    duel:{l:'😏 Plagen over jullie volgende duel', als:c => maatElders(c) && isSpeler(), jij:['Als we tegen jullie spelen, ga ik je poorten 😏', 'Geen genade als we elkaar tegenkomen hè 😈', 'Ik heb jouw zwakke plekken al aan onze verdediging verteld 😂'],
+      re:[['We zien wel.', 'Dat zeg je nu.', 'Haha, droom maar.'], ['Kom maar op! Na afloop ruilen we shirts 😄', 'Ik ken al jouw trucjes, vergeet dat niet 😎', 'Haha, die gaan we zien 🔥']], band:[1, 3], moraal:1},
+    // ---- een maat die gestopt is ----
+    nieuwLeven:{l:'💼 Vragen hoe zijn leven na het voetbal is', als:c => maatGestopt(c), jij:c => [`Hoe bevalt het als ${maatRol(c)}? 😄`, 'Mis je het voetbal niet?', 'Hoe is het leven zonder trainingen? Lekker uitslapen zeker 😴'],
+      re:[['Wennen. Ik mis het meer dan ik dacht.', 'Gaat wel.', 'Lang verhaal.'], ['Heerlijk! Geen ijsbaden meer 😂', 'Goed! Maar ik mis de kleedkamer wel, eerlijk is eerlijk.', 'Top. Kom een keer langs, dan vertel ik je alles 🍻']], band:[1, 3]},
+    trainer:{l:'🙊 Grap over de trainer', als:c => metJou(c), jij:['Zag je het hoofd van de trainer bij die oefening? 😂', 'Trainer heeft weer zijn lievelingsjas aan 🙈', 'Nog één keer "intensiteit" en ik ga gillen 😂'],
       re:[['Haha. Pas maar op wat je zegt.', 'Lol, zeg dat maar niet hardop.', 'Hm, ik weet niet hoor.'], ['HAHAHA ik lig dubbel 😂', 'Ik kon me niet inhouden op de training 💀', 'Stop, straks hoort hij het 😂']], band:[1, 3], moraal:1,
       na(c){ const m = maatVan(c); if ((m ? samen(m) : true) && rnd() < .06){ mod('vert', -1); if (S.week && S.week.tekst) S.week.tekst.push('Je grap over de trainer gaat rond in de groepsapp. De trainer krijgt het te horen (vertrouwen −1).'); } return null; }},
   },
@@ -344,7 +363,7 @@ const VRAAG = {
   ouders:[['Kom je zondag eten? Ik maak je lievelingseten 🍲', 'Ik kom! Ik neem een toetje mee 😋', 'Ik weet nog niet of het lukt.'], ['Eet je wel genoeg groente?', 'Ja, elke dag 🥦❤️', 'Ja ja...'], ['Opa wil je graag weer eens zien. Bel je hem?', 'Ik bel hem vanavond, beloofd!', 'Misschien later.']],
   get agent(){ return isSpeler() ? this.agentSpeler : [['Hoe bevalt het leven na je spelerscarrière?', 'Heerlijk! Ik had het eerder moeten doen 😄', 'Wennen.'], ['Zin in een interview over je nieuwe rol?', 'Prima, regel het maar.', 'Liever niet.']]; },
   agentSpeler:[['Even tussendoor: hoe voel je je bij de club?', 'Goed! Ik zit hier op mijn plek.', 'Wisselend. Hou je ogen open.'], ['Zin in een interview volgende week? Goed voor je naam.', 'Prima, regel het maar.', 'Liever niet.'], ['Blijf je fit? Clubs kijken ook naar je fitheid.', 'Ik werk elke dag extra 💪', 'Ja ja, ik weet het.']],
-  get maat(){ return [['Trouwens, kom je zaterdag op mijn verjaardag? 🎂', 'Natuurlijk! Ik neem iets lekkers mee 🎁', 'Ik zie nog even.'], ['Hoe is het met je blessuregevoel? Alles goed?', 'Prima, top fit 💪 Dank je!', 'Gaat wel.'], ['Samen extra schieten morgen?', 'Ja! Om 9 uur op het veld ⚽', 'Morgen niet.']].filter(v => isSpeler() || !/blessure|training|trainer|wedstrijd/i.test(v[0])); },
+  get maat(){ return [['Trouwens, kom je zaterdag op mijn verjaardag? 🎂', 'Natuurlijk! Ik neem iets lekkers mee 🎁', 'Ik zie nog even.'], ['Hoe is het met je blessuregevoel? Alles goed?', 'Prima, top fit 💪 Dank je!', 'Gaat wel.'], ['Samen extra schieten morgen?', 'Ja! Om 9 uur op het veld ⚽', 'Morgen niet.']].filter(v => (isSpeler() && !this.nietSamen) || !/blessure|training|trainer|wedstrijd/i.test(v[0])); },
   kind:[['Kom je kijken bij mijn wedstrijd? 🥺', 'Ik ben er! Ik sta vooraan te juichen 📣', 'Ik weet niet of het lukt...'], ['Mag ik een nieuwe voetbal? 😇', 'Natuurlijk, kanjer ⚽', 'We zien wel.'], ['Wanneer kom je weer?', 'Dit weekend! Ik beloof het 🤗', 'Binnenkort.']],
   get ex(){ return [['Gaat het wel goed met je? Echt?', 'Ja, het gaat goed. Dank je dat je het vraagt.', 'Prima.'], [perRol('Ik zag je laatst op tv. Je speelde goed.', 'Ik zag je laatst op tv, langs de lijn. Het staat je, trainer zijn.', 'Ik las over je club in de krant. Goed bezig.'), 'Dank je, dat is lief 😊', 'Oké.'], ['Zullen we een keer koffie drinken? Gewoon als vrienden.', 'Is goed. Gewoon als vrienden ☕', 'Liever niet.']]; }, // (een getter: de tekst hangt af van je rol nu)
 };
@@ -379,6 +398,7 @@ export function stuurAan(van, k){
   const re = boos || anders || pick((typeof o.re === 'function' ? o.re(c) : o.re)[w]);
   zeg(c, re);
   // soms een vraag terug (bij een warme band vaker)
+  if (c.soort === 'maat') VRAAG.nietSamen = !metJou(c); // (een oud-ploegmaat vraagt niet naar jullie training)
   const vr = VRAAG[c.soort];
   if (vr && !boos && rnd() < (w ? .35 : .15)){
     const [t, wa, kort] = pick(vr);
@@ -450,6 +470,8 @@ export function contactLabel(c){
   if (c.soort === 'ouders') return c.van === 'Pap' ? 'Je vader' : 'Je moeder';
   if (c.soort === 'ex' && c.kids && c.kids.length) return `${pa.Vader} van ${c.kids.length <= 2 ? c.kids.join(' en ') : 'je kinderen'}${(S.sp.exen || []).includes(c.van) ? ' · je ex' : ''}${exVriend(c.van) ? ' · vrienden' : ''}`;
   if (c.soort === 'ex' && exVriend(c.van)) return 'Je ex · vrienden';
+  if (c.soort === 'maat' && maatElders(c)) return `Oud-ploegmaat · ${maatClub(c)}`;
+  if (c.soort === 'maat' && maatGestopt(c)) return `Oud-ploegmaat · ${maatRol(c)}`;
   return {vriend:'Je beste vriend', agent:'Je zaakwaarnemer', maat:'Ploegmaat', kind:'Je kind', ex:'Je ex'}[c.soort] || '';
 }
 // De band met iemand in je telefoon (0-100), of null als het geen contact is

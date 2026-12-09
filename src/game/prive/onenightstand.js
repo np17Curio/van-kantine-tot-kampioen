@@ -79,7 +79,7 @@ function zwangerEvent(g){
     {l:'Een relatie proberen met ' + n, f(){ sp.zwanger = weken; if (!sp.relatie){ sp.relatie = {naam:n, band:40, weken:0}; return `Jullie besluiten het een kans te geven. Een vreemd begin, maar ${n} doet zijn best.`; } return 'Je hebt al een relatie. Dat wordt een moeilijk gesprek...'; }}]};
   return {soort:'prive', beeld:'test', tekst:`${n} belt je, met trillende stem. "Ik moet je iets vertellen. Ik ben zwanger. En het is van jou."`, opts:[
     {l:'Je verantwoordelijkheid nemen: je wordt vader', f(){ sp.exZw = {weken, naam:n}; ons().alimentatie = {naam:n, perWeek:alimentatiePerWeek()}; mod('moraal', 2); mod('focus', -5);
-      if (isProf()) roddel(`${sp.naam} wordt vader`, `De moeder is ${n}. "Ze zijn geen stel," zegt een bron, "maar hij neemt zijn verantwoordelijkheid."`);
+      // (de pers weet van niks: pas als de moeder het vertelt, staat het in de krant: geheim-kind.js)
       return `Je schrikt, maar je gaat ervoor. Jij en ${n} voeden het kindje samen op, ook al zijn jullie geen stel. Je betaalt ${geldTxt(alimentatiePerWeek())} per week alimentatie.`; }},
     {l:'Een relatie proberen met ' + n, f(){ sp.exZw = {weken, naam:n}; if (!sp.relatie){ sp.relatie = {naam:n, band:40, weken:0}; mod('moraal', 4); return `Jullie besluiten het een kans te geven, voor het kindje. Een vreemd begin, maar wie weet.`; }
       ons().alimentatie = {naam:n, perWeek:alimentatiePerWeek()}; if (sp.relatie) sp.relatie.band = clamp(sp.relatie.band - 30, 0, 100); return `Je hebt al een relatie. ${sp.relatie.naam} is er kapot van. Je betaalt ${geldTxt(alimentatiePerWeek())} per week voor het kindje.`; }},

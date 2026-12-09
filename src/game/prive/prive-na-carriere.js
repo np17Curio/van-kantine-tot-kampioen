@@ -11,6 +11,7 @@ import { liefdesBijwerken } from './dates.js';
 import { intiemWeek } from './intiem.js';
 import { partnerWeek } from './partner.js';
 import { kinderenWeek } from './kinderen.js';
+import { geheimKindWeek } from './geheim-kind.js';
 import { stilteWeek } from '../telefoon-contact.js';
 import { priveTelefoonWeek } from '../telefoon-bronnen.js';
 
@@ -28,7 +29,7 @@ export function priveWeekNaCarriere(alles = false){
   probeer('spanning', () => spanningWeek(false));
   probeer('exvriend', () => exVriendWeek(false));
   probeer('flirt', () => { flirtWeek(false); argwaanWeek(false); liefdesBijwerken(); intiemWeek(false); });
-  probeer('kinderen', () => kinderenWeek(false));
+  probeer('kinderen', () => { kinderenWeek(false); geheimKindWeek(false); });
   probeer('stilte', () => stilteWeek(false));
   probeer('telefoon', () => priveTelefoonWeek());
 }

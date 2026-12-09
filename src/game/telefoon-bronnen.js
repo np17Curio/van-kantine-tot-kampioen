@@ -2,7 +2,7 @@ import { S, club } from '../core/state.js';
 import { pick, rnd } from '../core/utils.js';
 import { AANTAL_RONDES, CLUBS, WINTER } from '../data/gegevens.js';
 import { fixture } from './competitie/competitie.js';
-import { vriendContact } from './speler/journey.js';
+import { vriendActief, vriendClubNaam, vriendContact, vriendGestopt } from './speler/journey.js';
 import { mijnAgent } from './transfers/zaakwaarnemer.js';
 import { stuurBericht, telefoon } from './telefoon.js';
 import { rol } from './prive/rol.js';
@@ -35,6 +35,25 @@ const kies = (lijst, van) => {
 };
 const antwoorden = (x, wie, warm = [2, 3], kort = [0, -2]) => [{l:x.warm, moraal:warm[0], band:{wie, n:warm[1]}}, {l:x.kort, moraal:kort[0], band:{wie, n:kort[1]}}];
 
+// Je beste vriend is zelf ook voetballer (journey.js): dan appt hij als collega en maat over zijn eigen club, niet als fan.
+// Is hij gestopt, dan over zijn leven daarna.
+function vriendProf(){
+  let actief = false, gestopt = false, club = null;
+  try { actief = vriendActief() && !vriendGestopt(); gestopt = vriendGestopt(); club = vriendClubNaam(); } catch {}
+  if (gestopt) return [
+    ['Sinds ik gestopt ben, doet mijn knie elke ochtend nog pijn. Geniet ervan zolang het kan 😅', 'Haha, ik zal eraan denken als ik oud ben 😂', 'Gaat wel over.'],
+    ['Ik geef nu training aan de jeugd van onze oude club. De kids vragen of jij een keer langskomt 😄', 'Zeker! Zeg maar wanneer, dan neem ik ballen mee ⚽', 'Als ik tijd heb.'],
+    ['Soms mis ik de kleedkamer. Het gezeik, de grappen. Mis jij dat ook als je eraan denkt?', 'Ik zit er nog middenin 😄 Maar ik snap je. Kom een keer kijken?', 'Nee.']];
+  if (!actief) return [];
+  const bij = club ? ` bij ${club}` : '';
+  return [
+    [`Trainer${bij} liet ons vandaag ${pick(['rondjes rennen tot we erbij neervielen', 'een uur afwerken', 'alleen maar positiespel doen'])}. Hoe gaat het bij jou?`, 'Haha herkenbaar 😅 Hier gaat het goed, ik vertel je snel meer!', 'Gaat wel.'],
+    ['Ik zit al drie weken op de bank. Zeg eens eerlijk: ben ik slechter geworden? 😩', 'Nee joh! Blijf knallen op de training, je kans komt 💪', 'Weet ik niet, ik zie je nooit spelen.'],
+    ['Ik heb gescoord!! Zag je hem? Natuurlijk niet, jij kijkt alleen naar je eigen samenvattingen 😂', 'Haha ik heb hem tien keer gekeken! Mooie goal 🔥', 'Nee, gemist.'],
+    ['Mijn zaakwaarnemer zegt dat er een andere club belt. Wat zou jij doen?', 'Doen als je meer speelt. Maar bel me eerst, dan lopen we het door 📞', 'Moet je zelf weten.'],
+    ['Als we ooit tegen elkaar spelen: geen genade hè 😏', 'Ik ga je poorten en daarna geef ik je een knuffel 😂', 'We zien wel.'],
+    [`Onze kleedkamer${bij} is een gekkenhuis. Eentje heeft z'n kapsel van jou gekopieerd 😂`, 'Haha, dat kapsel is van mij! Ik eis royalty\'s 😂', 'Prima.']];
+}
 function vriendBericht(w){
   const sp = S.sp, v = sp.vriend; if (!v || !vriendContact()) return null;
   const n = v.voornaam, warm = (v.band ?? 60) >= 50;
@@ -57,7 +76,7 @@ function vriendBericht(w){
   else x = kies([
     ['Zin om na het seizoen weer eens ouderwets te gamen?', 'Zeker! Jij gaat weer verliezen 😎', 'Misschien, ik zie wel.'],
     ['Weet je nog dat we op het veldje achter school speelden? Kijk ons nu.', 'Wie had dat gedacht hè 😄 Mooie tijd was dat.', 'Haha ja.'],
-    [`Trainer liet ons vandaag ${pick(['rondjes rennen tot we erbij neervielen', 'een uur afwerken', 'alleen maar positiespel doen'])}. Hoe gaat het bij jou?`, 'Haha herkenbaar 😅 Hier gaat het goed, ik vertel je snel meer!', 'Gaat wel.'],
+    ...vriendProf(),
     ...VRIEND_NORMAAL,
   ], n);
   return {van:n, soort:'vriend', icoon:'🤝', tekst:x.tekst, antw:antwoorden(x, 'vriend')};

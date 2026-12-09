@@ -151,8 +151,8 @@ function flirtZwangerEvent(naam){
       sp.relatie = {naam, band:55, weken:0, gevoel:70}; return `${t} Je bent nu samen met ${naam}. Over ongeveer ${weken} weken wordt het kindje geboren.`; }}] : [])]};
   return {soort:'prive', beeld:'test', tekst:`${naam} belt je, met trillende stem. "Ik moet je iets vertellen. Ik ben zwanger. Het is van jou."${r ? ` ${r.naam} zit in de kamer ernaast.` : ''}`, opts:[
     {sim:true, l:'Je verantwoordelijkheid nemen', f(){ sp.exZw = {weken, naam}; ons().alimentatie = {naam, perWeek:alimentatiePerWeek()}; mod('focus', -6);
-      if (isProf()) roddel(`${sp.naam} wordt vader, maar niet met ${r ? r.naam : 'een vaste partner'}`, `De moeder is ${naam}. Het kindje wordt over een paar maanden verwacht.`);
-      if (r){ bandPartner(-40); r.geheim = null; if ((r.band ?? 50) < 20) return eindRelatie(`Je vertelt ${r.naam} alles. Over ${naam}, over het kindje. ${r.naam} vertrekt die avond nog.`) + ` Je betaalt ${geldTxt(alimentatiePerWeek())} per week voor het kindje.`;
+      // (de pers weet van niks: pas als de moeder het vertelt, staat het in de krant: geheim-kind.js)
+      if (r){ bandPartner(-40); r.geheim = null; r.weetKind = naam; if ((r.band ?? 50) < 20) return eindRelatie(`Je vertelt ${r.naam} alles. Over ${naam}, over het kindje. ${r.naam} vertrekt die avond nog.`) + ` Je betaalt ${geldTxt(alimentatiePerWeek())} per week voor het kindje.`;
         return `Je vertelt ${r.naam} alles. Het wordt de zwaarste nacht van jullie leven, maar ${pa.ze} blijft. Voor nu. Je betaalt ${geldTxt(alimentatiePerWeek())} per week voor het kindje.`; }
       return `Je schrikt, maar je gaat ervoor. Je betaalt ${geldTxt(alimentatiePerWeek())} per week voor het kindje.`; }},
     ...(r ? [{l:`${r.naam} verlaten en met ${naam} verder`, f(){ const t = eindRelatie(`Je kiest voor ${naam} en jullie kindje. ${r.naam} is er kapot van.`); if (f) f.fase = 'voorbij';
@@ -160,6 +160,6 @@ function flirtZwangerEvent(naam){
       return `${t} Je trekt in bij ${naam}. Over ongeveer ${weken} weken wordt jullie kindje geboren.`; }}] : []),
     {l:'Om een DNA-test vragen', f(){ if (rnd() < .25){ mod('moraal', 6); if (f) stopFlirt(null, naam); return `De test is duidelijk: het kindje is niet van jou. ${naam} schaamt zich. Jullie contact is voorbij.`; }
       sp.exZw = {weken, naam}; ons().alimentatie = {naam, perWeek:alimentatiePerWeek()}; zetFocus(naam); modGevoel('flirt', -10);
-      if (r){ bandPartner(-40); r.geheim = null; }
+      if (r){ bandPartner(-40); r.geheim = null; r.weetKind = naam; }
       return `De test is duidelijk: het is van jou. ${naam} is gekwetst dat je twijfelde.${r ? ` En ${r.naam} weet nu alles.` : ''} Je betaalt ${geldTxt(alimentatiePerWeek())} per week voor het kindje.`; }}]};
 }

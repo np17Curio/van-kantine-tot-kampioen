@@ -4,32 +4,31 @@
 export const VRIEND_NORMAAL = [
   ["Ik heb eindelijk dat nieuwe spel gekocht. Wanneer kom je spelen?", "Dit weekend! Zet de controllers maar klaar 🎮", "Geen tijd, sorry."],
   ["Mijn moeder vroeg of je weer eens komt eten. Ze maakt lasagne 🍝", "Zeg maar dat ik kom! Voor haar lasagne laat ik alles staan 😋", "Misschien een andere keer."],
-  ["Ik ben gezakt voor mijn rijexamen 🙈", "Ah balen! Volgende keer haal je het zeker, je bent er bijna 💪", "Haha, sukkel."],
-  ["Ik heb een nieuwe baan! Begin volgende maand 🎉", "Wat goed! Dat moeten we vieren, ik trakteer 🥳", "Mooi."],
-  ["Ik zat gisteren in de kroeg en iedereen had het over jou 😎", "Haha, ik hoop alleen maar goeie dingen 😅", "Boeiend."],
-  ["Ik heb een hond! Hij heet Bram en hij sloopt alles 🐶", "Stuur foto's! Ik wil hem zien 😍", "Oké, leuk."],
-  ["Zaterdag zaalvoetbal met de oude ploeg. Doe je mee? Of mag dat niet van je club 😂", "Haha, ik kom kijken en neem chips mee 😄", "Nee, geen zin."],
+  ["Mijn neefje heeft een poster van jou boven zijn bed. Ik heb hem verteld dat je vroeger in je broek plaste op schoolreis 😂", "NEE. Dat was één keer en het was jouw schuld 😂", "Haha, lekker."],
+  ["Ik heb een hond! Hij heet Bolle en hij sloopt alles 🐶", "Stuur foto's! Ik wil hem zien 😍", "Oké, leuk."],
+  ["Ik heb ruzie met mijn vriendin. Mag ik even bij je uithuilen? 😩", "Altijd, maat. Bel me maar, ik heb tijd 📞", "Komt wel goed."],
   ["Ik ben verhuisd! Eindelijk een eigen huisje 🏠", "Gefeliciteerd! Ik kom snel langs met een plantje 🪴", "Fijn voor je."],
   ["Heb je die wedstrijd van gisteravond gezien? Wat een drama in de laatste minuut!", "Ja man! Ik zat te schreeuwen op de bank 😂", "Nee, niet gezien."],
-  ["Ik ga eindelijk die studie afmaken. Wens me succes 📚", "Super! Jij gaat dat halen, ik geloof in je 💪", "Succes."],
+  ["Ik heb die oude foto van ons gevonden. Die met die beugel 😂 Zal ik hem posten?", "Als jij hem post, post ik die van jou met dat kapsel 😂", "Doe maar niet."],
   ["Mijn opa is in het ziekenhuis. Hij vroeg nog naar jou.", "Wat naar. Doe hem de groeten, ik denk aan jullie ❤️", "Oh, vervelend."],
-  ["Ik heb je shirt gekocht met jouw naam erop 😂 Nu moet je wel goed spelen", "Haha legend! Volgende keer krijg je er een gesigneerd van mij 😄", "Haha, ok."],
+  ["Eerlijk: word je niet een beetje te groot voor ons? Je appt bijna nooit meer 😅", "Nooit! Sorry man, het is druk. Jij bent en blijft mijn beste maat ❤️", "Doe niet zo raar."],
   ["Ik heb vanavond een date 😬 Tips?", "Gewoon jezelf zijn! En laat me morgen weten hoe het ging 😏", "Geen idee, succes."],
   ["Weet je nog toen we die bal door het raam van de buurman schoten? 😂", "Haha ja! We moesten een maand zijn auto wassen 😂", "Vaag."],
   ["Ik moet je iets vertellen... ik ga trouwen! 💍", "WAT! Gefeliciteerd! Ik hoop dat ik getuige mag zijn 🥹", "Oh, gefeliciteerd."],
-  ["Mijn ploeg heeft weer verloren. 0-5. Ik stop ermee 😩", "Haha, niet stoppen! Volgende week revanche 💪", "Tja."],
+  ["Ik heb een slechte week. Niks ergs, gewoon alles zit tegen. Bier?", "Zeg maar waar en wanneer. Ik ben er 🍻", "Ik heb geen tijd."],
   ["Ik heb kaartjes voor een concert volgende maand. Ga je mee als je vrij bent?", "Als ik vrij ben, ben ik erbij! 🎶", "Ik denk het niet."],
   ["Gewoon even checken of alles goed met je gaat. Je hoeft niet altijd sterk te zijn hè.", "Dank je maat, dat betekent veel. Het gaat goed, echt 🙏", "Ja, gaat prima."],
 ];
 export const VRIEND_GOAL = [
-  ["De hele kroeg ging los bij jouw goal 🍻", "Haha geweldig! Volgende keer kom ik er zelf bij 🍻", "Leuk."],
+  ["Lekker gescoord. Maar die viering... we hadden toch afgesproken dat je dat nooit zou doen? 😂", "Haha, die was speciaal voor jou 😂", "Ik doe wat ik wil."],
   ["Die viering! Die hebben we vroeger op het veldje geoefend 😂", "Haha, speciaal voor jou! Zag je het? 😄", "Haha."],
-  ["Je staat met je goal in de samenvatting op tv! Beroemd 🤩", "Haha, gewoon dezelfde jongen hoor 😄", "Ja, zag het."],
+  ["Mooie goal. Even onthouden wie jou dat schot heeft geleerd op het veldje 😎", "Haha, jij dan? Jij raakte de bal nooit 😂", "Ja ja."],
+  ["Eindelijk. Ik dacht al dat je het scoren verleerd was 😏", "Haha, ik spaarde ze op 😏", "Dank je."],
 ];
 export const VRIEND_SLECHT = [
-  ["Die scheids was echt een ramp. Niet jouw schuld.", "Haha, eindelijk iemand die het ziet 😅 Dank je.", "Ik had zelf ook slecht gespeeld."],
+  ["Wil je mijn eerlijke mening, of moet ik zeggen dat de scheids het verpestte? 😅", "Eerlijk. Jij bent de enige die dat durft 😅", "Zeg maar de scheids."],
   ["Zullen we vanavond even bellen? Dan kun je je hart luchten.", "Graag, ik bel je na het eten 📞", "Hoeft niet."],
-  ["Ook Messi heeft slechte dagen. Morgen is een nieuwe dag ☀️", "Haha, je vergelijkt me met Messi? Dank je, dat helpt 😄", "Ja, ja."],
+  ["Weet je nog dat je bij de F'jes in eigen goal schoot en daarna drie dagen niet wilde praten? Dit was erger niet 😂", "Haha, dank je. Dat helpt echt 😂", "Niet grappig."],
 ];
 export const VRIEND_KOEL = [
   ["Je reageert nooit meer op de groepsapp.", "Sorry! Ik ga mijn best doen, ik mis jullie echt.", "Te veel berichten."],

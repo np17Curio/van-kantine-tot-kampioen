@@ -1,0 +1,56 @@
+/* ===================== Tablet en iPad (touchscreen) ===================== */
+/* Op een tablet speel je met je vinger: geen hover, geen sneltoetsen, en Safari zoomt in op kleine invoervelden. */
+
+/* Overal: geen dubbeltik-zoom op knoppen en geen grijze flits bij aantikken */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,summary,.keuze,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+
+/* Safari: 100vh is hoger dan wat je ziet (de adresbalk). dvh is de echte hoogte. */
+@supports (height:100dvh){
+  @media (min-width:861px){.bweditor{min-height:calc(100dvh - var(--hud-h, 80px) - 60px)}.bwpaneel{max-height:calc(100dvh - var(--hud-h, 80px) - 60px)}}
+  .modalvak{max-height:calc(100dvh - 32px)}
+  .tel-scherm{max-height:62dvh}
+}
+
+/* Bediening met je vinger */
+@media (hover:none) and (pointer:coarse){
+  /* iPad zoomt in als een invoerveld kleiner dan 16px is */
+  input,select,textarea{font-size:16px !important}
+  /* knoppen die alleen bij hover goed zichtbaar werden */
+  .tel-contact-nieuw,.tel-prullenbak{opacity:1}
+  /* grotere vlakken om op te tikken */
+  .keuze{min-height:44px}
+  .radio{min-height:40px}
+  .hubtab{padding-block:9px 7px}
+  .telefoon button{min-height:36px}
+  /* kortere hover-animaties die op een tablet blijven "hangen" na een tik */
+  .keuze:hover{transform:none}
+}
+
+/* Tablet staand en kleine laptop (701 tot 1180px): de scorebalk scrolt mee (anders neemt die een groot deel van het scherm in) */
+@media (max-width:1180px) and (hover:none),(max-height:820px) and (hover:none){
+  .hud{position:static;box-shadow:none}
+  .gp-laag{top:18px}
+}
+
+/* Tablet liggend (861 tot 1180px): de zijkolom iets smaller, zodat het speelveld genoeg ruimte heeft */
+@media (min-width:861px) and (max-width:1180px){
+  .grid{grid-template-columns:minmax(0,1fr) minmax(280px,32%)}
+}
+
+/* Tablet staand (641 tot 860px): de opstelling in het intro-filmpje past niet naast het veld */
+@media (min-width:641px) and (max-width:860px){
+  .ok-bord{left:16px;right:16px;width:auto}
+  .ok-bank{display:none}
+}
+
+/* Het telefoon-scherm op een tablet: iets groter, maar niet het hele scherm */
+@media (min-width:641px) and (hover:none){
+  .telefoon{width:min(420px,100%)}
+  .tel-scherm{min-height:420px}
+}
+
+/* iPad als app op het beginscherm: niets onder de statusbalk of de afgeronde hoeken */
+body{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom));
+  padding-left:max(clamp(10px,1.5vw,24px),env(safe-area-inset-left));padding-right:max(clamp(10px,1.5vw,24px),env(safe-area-inset-right))}
+@media (min-width:701px){.toasts{bottom:max(16px,env(safe-area-inset-bottom))}}

@@ -50,6 +50,7 @@ import { doelenWeek } from './seizoen/doelen.js';
 import { meldGroei } from './speler/groei-melding.js'; // (de pop-up bij groei: render/groeipopup.js)
 import { kinderenWeek } from './prive/kinderen.js';
 import { stilteWeek } from './telefoon-contact.js';
+import { geheimKindWeek } from './prive/geheim-kind.js';
 
 /* ===================== Week ===================== */
 export function nieuweWeek(eerste){
@@ -92,7 +93,7 @@ export function nieuweWeek(eerste){
   if (!eerste) gbMoment(); // Gouden Bal: wat veranderde er sinds vorige week
   buitenWeek(eerste);
   if (!sp.clubloos) kleedWeek(eerste);
-  familieWeek(eerste); kinderenWeek(eerste); try { stilteWeek(eerste); } catch (e){ console.error('stilte', e); } // (je kinderen: band, waar ze wonen, verjaardagen: prive/kinderen.js)
+  familieWeek(eerste); kinderenWeek(eerste); try { geheimKindWeek(eerste); stilteWeek(eerste); } catch (e){ console.error('stilte', e); } // (je kinderen: band, waar ze wonen, verjaardagen: prive/kinderen.js)
   if (!eerste) kindVoetbalWeek(); // (je kinderen in de jeugd: hun wedstrijden)
   S.fase = sp.clubloos ? 'clubloos' : 'week';
   clubloosWeek(eerste); // zonder club: weken tellen, moraal en fitheid zakken

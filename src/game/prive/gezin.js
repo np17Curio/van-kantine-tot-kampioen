@@ -10,6 +10,7 @@ import { kindInfo, zetKindOuder } from './kinderen.js';
 import { kindNamenLand } from '../../data/voornamen-land.js'; // (babynamen die passen bij het land waar het kind opgroeit)
 import { thuisLand } from '../../data/landen.js';
 import { woonLand } from './afstand.js';
+import { geheimGeboren, isGeheimeOuder } from './geheim-kind.js';
 
 /* ===================== Samen verder: samenwonen, verloven, trouwen, kinderen ===================== */
 export const JONGENS = ['Sem', 'Noah', 'Liam', 'Luuk', 'Finn', 'Milan', 'Levi', 'Adam', 'Mees', 'Jesse', 'Bram', 'Ayoub'];
@@ -92,7 +93,9 @@ export function geefNaam(naam){
   if (thuis) sp.slaap = 6; mod('moraal', 20); mod('rep', 2);
   S.car.hist.push(`${seizoenLabel()}: ${g.jongen ? 'zoon' : 'dochter'} ${naam} geboren`);
   S.week.tekst.push(`Welkom op de wereld, ${naam}! Je bent ${kinderen().length === 1 ? ik.vader : 'weer ' + ik.vader}. ${thuis ? 'Een paar weken slaap je wat minder, maar je bent de gelukkigste ' + ik.man + ' van de wereld.' : `${naam} woont bij ${g.ouder || 'de andere ouder'} in ${kindInfo(kind).land}. Je kijkt de hele avond naar de eerste foto's op je telefoon.`}`);
-  roddel(`${sp.naam} ${kinderen().length === 1 ? 'voor het eerst ' : 'weer '}${ik.vader}`, `Een ${g.jongen ? 'zoon' : 'dochter'}, ${naam}. "Misschien wordt ${g.jongen ? 'hij' : 'zij'} ook voetballer," grapt de trotse ${ik.vader}.`);
+  // een kind uit een affaire: de pers weet van niks (tot de moeder het vertelt: geheim-kind.js)
+  if (isGeheimeOuder(g.ouder)){ geheimGeboren(kind, g.ouder); return; }
+  roddel(`${sp.naam} ${kinderen().filter(k => !k.geheim).length === 1 ? 'voor het eerst ' : 'weer '}${ik.vader}`, `Een ${g.jongen ? 'zoon' : 'dochter'}, ${naam}. "Misschien wordt ${g.jongen ? 'hij' : 'zij'} ook voetballer," grapt de trotse ${ik.vader}.`);
 }
 // Elke week: band zakt langzaam als je niks samen doet, zwangerschap telt af, baby houdt je wakker
 export function relatieWeek(eerste){
