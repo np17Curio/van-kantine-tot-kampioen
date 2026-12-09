@@ -1,6 +1,7 @@
 import { S } from '../../core/state.js';
 import { clamp, pick, rnd } from '../../core/utils.js';
 import { pa } from '../../core/geslacht.js';
+import { thuisLand } from '../../data/landen.js';
 
 /* ===================== Exen: ze vergeten niet wat er gebeurde ===================== */
 // Bij elke breuk (eindRelatie in gebeurtenissen.js) onthouden we hoe het ging: S.sp.exInfo[naam] =
@@ -25,8 +26,13 @@ export function onthoudBreuk(r){
   if (!S || !S.sp || !r || !r.naam) return;
   const vreemd = !!r.weetVreemd, verlaten = r.verlatenVoor || null;
   const wrok = clamp(Math.round(25 + (vreemd ? 40 : 0) + (verlaten ? 20 : 0) + (r.getrouwd ? 10 : 0) - (r.band ?? 40) / 5), 0, 100);
-  info()[r.naam] = {wrok, vreemd, met:r.vreemdMet || verlaten || null, verlaten, getrouwd:!!r.getrouwd, weken:r.weken || 0, jaar:S.jaar};
+  info()[r.naam] = {land:thuisLand(), wrok, vreemd, met:r.vreemdMet || verlaten || null, verlaten, getrouwd:!!r.getrouwd, weken:r.weken || 0, jaar:S.jaar};
 }
+
+// Vrienden gebleven met je ex (telefoon-contact.js: optie 'vrienden'; problemen in je relatie: ex-vrienden.js)
+export const exVriend = naam => !!(S && S.sp && S.sp.exInfo && S.sp.exInfo[naam] && S.sp.exInfo[naam].vriend);
+export function zetExVriend(naam, aan){ const x = S && S.sp && haal(naam); if (x) x.vriend = !!aan; }
+export const exVrienden = () => (S && S.sp ? (S.sp.exen || []).filter(n => exVriend(n) && !(S.sp.relatie && !S.sp.relatie.uit && S.sp.relatie.naam === n)) : []);
 
 export const exBekend = naam => !!(S && S.sp && S.sp.exInfo && S.sp.exInfo[naam]);
 // De wrok van nu (zakt 10 per seizoen; vreemdgaan blijft veel langer hangen: 4 per seizoen)

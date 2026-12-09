@@ -10,6 +10,7 @@ import { zetGeheim } from './vreemdgaan.js';
 import { nachtGevolg } from './onenightstand.js';
 import { modArgwaan } from './argwaan.js';
 import { exGeblokt, exWrok } from './exen.js';
+import { afstandWeek } from './afstand.js';
 
 /* ===================== Verleiding en spanning in je relatie, gewoon tijdens de week ===================== */
 // Vreemdgaan kon eerst alleen als je ging feesten (verleidingen.js), en dan vooral als het thuis slecht ging.
@@ -122,6 +123,7 @@ function spanningEvent(){
 /* ---------- elke week ---------- */
 export function spanningWeek(eerste){
   const sp = S.sp, r = sp.relatie;
+  if (!eerste) try { afstandWeek(); } catch {}
   if (eerste || !r || r.uit || !r.naam || S.wachtEv || S.ev || (r.weken || 0) < 6) return;
   const b = r.band ?? 50, lang = (r.weken || 0) > 52;
   // de dagelijkse dingen: wie veel weg is of al lang samen is, moet er moeite voor blijven doen

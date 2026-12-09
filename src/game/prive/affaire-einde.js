@@ -9,6 +9,7 @@ import { isProf } from './sponsors.js';
 import { zetGeheim, betraptEvent } from './vreemdgaan.js';
 import { flirt, flirts, startFlirt, stopFlirt, modGevoel } from './flirt.js';
 import { karakterInfo } from './flirt-karakter.js';
+import { flirtVerWeg, verhuisEvent } from './afstand.js';
 
 /* ===================== Hoe een affaire afloopt ===================== */
 // Twee dingen, allebei op het flirt-object:
@@ -163,7 +164,9 @@ function officieelEvent(f){
 function maakPartner(f){
   const s = S.sp, p = f.pad || {score:0};
   if (s.relatie && !s.relatie.uit) eindRelatie(`Je zegt ${s.relatie.naam} gedag.`);
-  s.relatie = {naam:f.naam, band:clamp(45 + Math.round(f.gevoel / 5) + p.score * 3, 0, 100), weken:0, gevoel:f.gevoel};
+  const land = flirtVerWeg(f); // (woont in een ander land: eerst een latrelatie, tot iemand verhuist: afstand.js)
+  s.relatie = {naam:f.naam, band:clamp(45 + Math.round(f.gevoel / 5) + p.score * 3, 0, 100), weken:0, gevoel:f.gevoel, ...(land ? {afstand:land} : {})};
+  if (land){ const ev = verhuisEvent(f.naam, land); if (S.fase === 'event' || S.ev) S.volgEv = S.volgEv || ev; else S.wachtEv = S.wachtEv || ev; }
   f.pad = null; f.verhaal = null; uitFlirtLijst(f); mod('moraal', 10);
   roddel(`${s.naam} en ${f.naam} officieel samen`, `Het is officieel: ${s.naam} heeft een relatie met ${f.naam}.`);
   return '';

@@ -6,6 +6,7 @@ import { eindRelatie } from '../gebeurtenissen.js';
 import { roddel } from '../media/roddel.js';
 import { isProf } from './sponsors.js';
 import { alimentatiePerWeek, ons } from './onenightstand.js';
+import { flirtVerWeg, partnerVerWeg, reisEvent } from './afstand.js';
 import { flirt, modGevoel, stopFlirt, zetFocus } from './flirt.js';
 import { zetGeheim } from './vreemdgaan.js';
 
@@ -48,6 +49,9 @@ export function vraagIntiem(wie){
   const ja = rnd() < jaKans(wie);
   tmp.telefoon = false; tmp.telChat = null;
   if (!ja){ S.ev = neeEvent(wie, naam); S.fase = 'event'; return; }
+  // woont hij/zij in een ander land: eerst moet een van jullie vliegen (afstand.js)
+  const land = wie === 'partner' ? partnerVerWeg() : flirtVerWeg(flirt());
+  if (land){ S.ev = reisEvent(wie, naam, land, () => jaEvent(wie, naam, true), wie === 'partner' ? (sp.relatie.band ?? 50) : flirt().gevoel); S.fase = 'event'; return; }
   S.ev = jaEvent(wie, naam); S.fase = 'event';
 }
 
@@ -65,8 +69,9 @@ function neeEvent(wie, naam){
       return `Je zegt niks, maar je bent teleurgesteld. ${naam} merkt het, en de rest van de avond is wat ongemakkelijk.`; }}]};
 }
 
-function jaEvent(wie, naam){
-  const tekst = wie === 'partner' ? pick([`Je zegt tegen ${naam} dat je ${pa.hem} wilt. ${pa.Ze} kijkt je aan, pakt je hand en trekt je mee naar de slaapkamer.`,
+function jaEvent(wie, naam, reis = false){
+  const tekst = reis ? pick([`Eindelijk zijn jullie samen. ${naam} sluit de deur van de hotelkamer en trekt je naar zich toe.`, `Na weken alleen maar appen staan jullie eindelijk tegenover elkaar. Lang praten doen jullie niet.`])
+    : wie === 'partner' ? pick([`Je zegt tegen ${naam} dat je ${pa.hem} wilt. ${pa.Ze} kijkt je aan, pakt je hand en trekt je mee naar de slaapkamer.`,
       `"Zin in een vroege avond?" ${naam} begrijpt je meteen en lacht. "Ik dacht dat je het nooit zou vragen."`,
       `Na het eten zeg je het gewoon: je wilt ${pa.hem}. ${naam} zet de tv uit. "Kom maar."`])
     : pick([`Je appt ${naam} dat je met ${pa.hem} naar bed wilt. Binnen een minuut: "Ik ook. Kom naar mij toe." 🔥`,
