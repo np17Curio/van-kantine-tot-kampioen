@@ -34,12 +34,22 @@ export function woonLand(naam){
 }
 export const verWeg = land => (land && land !== thuisLand() ? land : null);
 export const flirtVerWeg = f => verWeg(flirtLand(f));
+// Woont je flirt in een andere stad in hetzelfde land? (je bent getransfereerd en hij/zij bleef achter: affaire-transfer.js)
+// Dan geeft dit {stad}: afspreken wordt een stuk rijden. Een ander land: de landnaam (vliegen). Dichtbij: null.
+export function flirtPlek(f){
+  const land = flirtVerWeg(f); if (land) return land;
+  const sp = S.sp; if (!f || f.stadId == null || sp.clubloos) return null;
+  if ((f.stadLand || thuisLand()) !== thuisLand() || f.stadId === sp.club) return null;
+  return {stad:f.stad || 'je oude stad'};
+}
 export const partnerVerWeg = () => { const r = S.sp && S.sp.relatie; return r && !r.uit ? verWeg(r.afstand) : null; };
 
 // Het reis-event. wie: 'flirt' of 'partner'. dan(): het event dat daarna komt (de nacht samen, de afspraak), of null.
 export function reisEvent(wie, naam, land, dan, gevoel = 50){
-  const sp = S.sp, p = vliegPrijs(land), wed = bezoekMetWedstrijd();
+  const sp = S.sp, wed = bezoekMetWedstrijd();
   const verder = () => { const ev = dan(); if (ev) S.volgEv = ev; };
+  if (land && typeof land === 'object') return rijEvent(naam, land.stad, verder, gevoel, wed);
+  const p = vliegPrijs(land);
   return {soort:'prive', beeld:'berichten', tekst:pick([
       `${naam} woont in ${land}, jij in ${thuisLand()}. "Ik wil je ook zien... maar hoe dan?"`,
       `"Ik wil je zien," appt ${naam}. Alleen zit er een vlucht tussen jullie: ${pa.ze} woont in ${land}.`,
@@ -70,6 +80,21 @@ export function verhuisEvent(naam, land){
       r.band = clamp((r.band ?? 50) - 2, 0, 100);
       return `"Mijn leven is hier. Mijn werk, mijn familie${kids.length ? ', de school van de kinderen' : ''}. Dat kan ik niet zomaar achterlaten." Het wordt een latrelatie.`; }},
     {sim:true, l:'Een latrelatie: heen en weer vliegen', f(){ return `Jullie spreken af om elkaar zo vaak mogelijk te zien. Het wordt veel vliegen en veel videobellen.`; }},
+  ]};
+}
+
+// Dezelfde keuze, maar binnen het land: je flirt woont nog in de stad van je oude club. Geen vlucht, wel uren rijden.
+function rijEvent(naam, stad, verder, gevoel, wed){
+  return {soort:'prive', beeld:'berichten', tekst:pick([
+      `"Ik mis je," appt ${naam}. Sinds je transfer woont ${pa.ze} een paar uur rijden bij je vandaan, in je oude stad (bij ${stad}).`,
+      `${naam} wil je zien. Alleen woon jij niet meer om de hoek: ${pa.ze} woont nog in je oude stad, bij ${stad}.`]), opts:[
+    {l:`Naar ${pa.hem} toe rijden${wed ? ' · wedstrijdweek' : ''}`, f(){ mod('fit', wed ? -4 : -2); mod('focus', wed ? -3 : -1); verder();
+      return pick([`Na de training stap je in de auto. Drie uur later sta je voor de deur van ${naam}.`, `Je rijdt 's avonds heen en 's nachts terug. Niemand hoeft het te weten.`])
+        + (wed ? ' Met een wedstrijd voor de deur ben je wel moe.' : ''); }},
+    {l:`Vragen of ${pa.ze} naar jou toe komt`, f(){
+      if (rnd() < clamp(.3 + gevoel / 120, .2, .9)){ verder(); return pick([`${naam} pakt de trein. Je haalt ${pa.hem} op van het station.`, `"Oké, ik kom. Maar dan blijf ik slapen." Zaterdag staat ${naam} bij je op de stoep.`]); }
+      return pick([`"Ik kan niet steeds die hele reis maken. Jij bent degene die wegging."`, `"Deze week niet. Ik heb hier ook mijn leven."`]); }},
+    {sim:true, l:'Het voor nu bij appen en videobellen houden', f(){ mod('moraal', 1); return `Jullie videobellen tot diep in de nacht. Het is anders dan vroeger, nu je zo ver weg woont.`; }},
   ]};
 }
 

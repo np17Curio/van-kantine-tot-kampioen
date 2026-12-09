@@ -2,7 +2,7 @@ import { matenSeizoen } from '../team/maten.js';
 import { hofSeizoenEinde } from './halloffame.js';
 import { hoogtepunt } from '../speler/hoogtepunten.js';
 import { spelerVanHetSeizoen } from './verkiezing.js';
-import { S, club, gemCijfer, mod, ovr, seizoenLabel } from '../../core/state.js';
+import { S, club, gemCijfer, groeiLeeftijd, mod, ovr, seizoenLabel } from '../../core/state.js';
 import { clamp, rnd } from '../../core/utils.js';
 import { CLUBS, DIVS, LAAGSTE, POS, WINTER } from '../../data/gegevens.js';
 import { bekerResultaat, nieuweBekers } from '../competitie/beker.js';
@@ -39,10 +39,10 @@ import { doelenAfrekenen } from './doelen.js';
 export function ontwikkel(){
   const sp = S.sp, w = POS[sp.pos].w, keys = Object.keys(w), tekst = [];
   const verdeel = n => { for (let i = 0; i < n; i++){ let r = rnd(), k = keys[0]; for (const kk of keys){ r -= w[kk]; if (r <= 0){ k = kk; break; } } if (ovr(sp) < sp.pot + 3) verhoog(k, 1); } };
-  const voor = ovr(sp);
-  if (sp.leeftijd <= 18) verdeel(4);
-  else if (sp.leeftijd <= 21) verdeel(3);
-  else if (sp.leeftijd <= 27) verdeel(2);
+  const voor = ovr(sp), gl = groeiLeeftijd(sp); // (een laatbloeier groeit alsof hij jonger is)
+  if (gl <= 18) verdeel(4);
+  else if (gl <= 21) verdeel(3);
+  else if (gl <= 27 && sp.leeftijd <= 30) verdeel(2);
   else if (sp.leeftijd >= 31 && sp.leeftijd <= 33){ verhoog('cond', sp.items.kok ? -1 : -2); verhoog('drib', -1); }
   else if (sp.leeftijd >= 34){ verhoog('cond', sp.items.kok ? -2 : -3); verhoog('drib', -2); verhoog('afw', -1); verhoog('pas', -1); verhoog('verd', -1); }
   const na = ovr(sp);

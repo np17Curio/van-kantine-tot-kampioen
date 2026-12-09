@@ -1,4 +1,4 @@
-import { S, ovr } from '../../core/state.js';
+import { S, groeiLeeftijd, ovr } from '../../core/state.js';
 import { clamp, rnd } from '../../core/utils.js';
 import { krantMelding } from '../media/roddel.js';
 
@@ -11,7 +11,7 @@ const ster = p => clamp(Math.round((p - 64) / 6), 1, 5); // dezelfde indeling al
 
 // Verhoog het talent (binnen de limiet van dit seizoen). Geeft een tekst terug, of null als er niets bij kon.
 export function talentGroei(n, reden){
-  const sp = S.sp, ruimte = Math.min(potLimiet(sp.leeftijd) - (sp.potSz || 0), POT_MAX - sp.pot), d = Math.min(n, ruimte);
+  const sp = S.sp, ruimte = Math.min(potLimiet(groeiLeeftijd(sp)) - (sp.potSz || 0), POT_MAX - sp.pot), d = Math.min(n, ruimte);
   if (d <= 0) return null;
   const voor = sp.pot; sp.pot += d; sp.potSz = (sp.potSz || 0) + d;
   if (ster(sp.pot) > ster(voor)) krantMelding(`Scouts zien meer in ${sp.naam}`, `${sp.naam} (${sp.leeftijd}) doet het beter dan iedereen dacht. Scouts stellen hun verwachting flink bij.`);

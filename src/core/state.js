@@ -41,6 +41,9 @@ export function importeer(tekst){
 
 // De naam van een eigenschap voor jouw positie (een keeper heeft eigen namen)
 export const attr = k => attrNaam(k, S && S.sp && S.sp.pos);
+// Groei-leeftijd: een laatbloeier (start op je 23e) is lichamelijk 23, maar als voetballer nog niet uitontwikkeld. Hij groeit
+// alsof hij 5 jaar jonger is (inhaalgroei). Alleen voor groei: ouder worden en achteruitgaan gaan gewoon op je echte leeftijd.
+export const groeiLeeftijd = sp => sp.leeftijd - (sp.startVerhaal === 'bewijs' ? 5 : 0);
 export function ovr(sp){ const w = POS[sp.pos].w; let s = 0; for (const k in w) s += w[k] * sp.a[k]; return Math.round(s); }
 // Marktwaarde zoals in het echte voetbal (ongeveer de bedragen van Transfermarkt per niveau): een speler van klasse 70 is een
 // paar miljoen waard, klasse 80 zo'n 20 miljoen, klasse 88 rond de 90 miljoen en een wereldster van 92 gaat voor 150 tot 200 miljoen.

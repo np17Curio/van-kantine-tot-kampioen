@@ -6,7 +6,7 @@ import { eindRelatie } from '../gebeurtenissen.js';
 import { roddel } from '../media/roddel.js';
 import { isProf } from './sponsors.js';
 import { alimentatiePerWeek, ons } from './onenightstand.js';
-import { flirtVerWeg, partnerVerWeg, reisEvent } from './afstand.js';
+import { flirtPlek, partnerVerWeg, reisEvent } from './afstand.js';
 import { flirt, modGevoel, stopFlirt, zetFocus } from './flirt.js';
 import { zetGeheim } from './vreemdgaan.js';
 
@@ -50,7 +50,7 @@ export function vraagIntiem(wie){
   tmp.telefoon = false; tmp.telChat = null;
   if (!ja){ S.ev = neeEvent(wie, naam); S.fase = 'event'; return; }
   // woont hij/zij in een ander land: eerst moet een van jullie vliegen (afstand.js)
-  const land = wie === 'partner' ? partnerVerWeg() : flirtVerWeg(flirt());
+  const land = wie === 'partner' ? partnerVerWeg() : flirtPlek(flirt());
   if (land){ S.ev = reisEvent(wie, naam, land, () => jaEvent(wie, naam, true), wie === 'partner' ? (sp.relatie.band ?? 50) : flirt().gevoel); S.fase = 'event'; return; }
   S.ev = jaEvent(wie, naam); S.fase = 'event';
 }

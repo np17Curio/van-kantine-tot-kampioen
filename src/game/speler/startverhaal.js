@@ -17,7 +17,7 @@ export const START = {
   18:{id:'normaal', titel:'Gewoon beginnen', kort:'Je bent 18 en net klaar met school. Geen hype, gewoon hard werken: laat op de selectiedagen zien wat je kunt.',
     waar:'3 selectiewedstrijden · avondschool, eerste salaris', extra:15, pot:[72, 90], rep:3, vert:55, geld:600, woning:'ouders', rijbewijs:false, auto:null},
   23:{id:'bewijs', titel:'Laatbloeier', kort:'Je bent 23. Je amateurclub heeft je weggestuurd en je denkt dat je carrière voorbij is. Tot je oude vriend belt: hij is net zaakwaarnemer en heeft een kans voor je geregeld.',
-    get waar(){ return 'proeftraining en oefenwedstrijd · fysio, mentor van de ' + team.jongens; }, extra:18, pot:[66, 82], rep:4, vert:45, geld:4000, woning:'studio', rijbewijs:true, auto:'oud'},
+    get waar(){ return 'proeftraining en oefenwedstrijd · fysio, mentor van de ' + team.jongens; }, extra:18, pot:[72, 88], rep:4, vert:45, geld:4000, woning:'studio', rijbewijs:true, auto:'oud'},
 };
 export const startVoor = lft => START[lft] || START[15];
 // Welkomsttekst boven de eerste trainingsweek, per verhaal (oude saves zonder verhaal krijgen de tekst van het wonderkind)

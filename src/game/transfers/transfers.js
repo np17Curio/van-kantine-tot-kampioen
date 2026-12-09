@@ -26,6 +26,7 @@ import { partnerKans, startBuitenland, thuis as thuisStart } from '../prive/buit
 import { vriendBodVenster } from '../speler/journey.js';
 import { eersteSeizoen, nieuwBijClub } from './vertrek.js';
 import { clubAfscheid } from './clubafscheid.js';
+import { affaireVenster, affaireVerhuis } from '../prive/affaire-transfer.js';
 import { ik } from '../../core/geslacht.js';
 
 /* ===================== Transfers ===================== */
@@ -206,6 +207,7 @@ export function openVenster(soort){
   // en laat je contract ontbinden: dan zit je zonder club en wacht je tot er een club belt
   const clubWilWeg = naHuur === 'verkoop' && !zwaar && bods.length > 0;
   if (clubWilWeg) blijven = false;
+  try { const at = affaireVenster({soort, modus, bods}); if (at) intro += ' ' + at; } catch (e){ console.error('affaire', e); }
   S.venster = {soort, modus, intro, bods, verlenging, blijven, agentBod, huurOpties, ...(eigenHuur ? {eigenHuur} : {}), ...(clubWilWeg ? {clubWilWeg} : {})};
   sp.transferWens = false;
   S.fase = 'venster';
@@ -272,7 +274,8 @@ export function wissel(o, hoe){
     if (sp.relatie.getrouwd || sp.relatie.samen || rnd() < .3 + sp.relatie.band / 200) teksten.push(`${naam} verhuist mee naar het buitenland!${kinderen().length ? ' De kinderen gaan er naar een internationale school.' : ''}`);
     else teksten.push(eindRelatie(`${naam} wil niet mee naar het buitenland. Jullie gaan uit elkaar.`));
   }
-  if (sp.relatie) teksten.push(...partnerTransfer(oudLand, oud, nieuw)); // (partner.js: ambitieus / heimwee)
+  if (sp.relatie) teksten.push(...partnerTransfer(oudLand, oud, nieuw));
+  if (!blijf) { try { const at = affaireVerhuis(oudId, oudLand, oud.n, landWissel); if (at) teksten.push(at); } catch (e){ console.error('affaire', e); } } // (je affaire blijft achter: affaire-transfer.js) // (partner.js: ambitieus / heimwee)
   if (sp.agent && naarDoel) agentReset(`Gelukt! Je speelt nu bij ${nieuw.n}${landWissel ? ` in ${o.land}` : ''}. Heb je een nieuw doel? Zeg het maar.`);
   tmp.ondertekening = {clubId:o.club, jaren:o.jaren, salaris:o.salaris, som:o.som || 0}; // de animatie (contract tekenen) na de volgende weergave
   if (!blijf) hoogtepunt('transfer', {club:nieuw.n, oud:los ? null : oud.n, buitenland:landWissel}, true); // (hoogtepunten.js; niet als je bij je huurclub blijft: daar woon je al)

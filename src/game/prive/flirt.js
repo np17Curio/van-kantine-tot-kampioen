@@ -7,7 +7,7 @@ import { isProf } from './sponsors.js';
 import { zetGeheim, betraptEvent } from './vreemdgaan.js';
 import { afspraakEvent } from './flirt-afspraak.js';
 import { kanIntiem, vraagIntiem } from './intiem.js';
-import { flirtVerWeg, reisEvent } from './afstand.js';
+import { flirtPlek, reisEvent } from './afstand.js';
 import { thuisLand } from '../../data/landen.js';
 import { exVerleden, exWrok, exReactie } from './exen.js';
 import { kansFactor } from './argwaan.js';
@@ -222,8 +222,8 @@ registreerActie('flirt', (b, a) => {
 // Zonder partner (dat event is voor stiekem afspreken) houden we het bij een appje en tellen we zelf.
 function afspreken(f, jijVraagt = false){
   zetFocus(f.naam);
-  // woont hij/zij in een ander land: dan is afspreken een reis (afstand.js)
-  const land = flirtVerWeg(f);
+  // woont hij/zij in een ander land (of een andere stad, na je transfer): dan is afspreken een reis (afstand.js)
+  const land = flirtPlek(f);
   if (land){
     S.ev = reisEvent('flirt', f.naam, land, () => { zetFocus(f.naam); const ev = afspraakEvent(jijVraagt); if (ev) return ev;
       f.afspraken = (f.afspraken || 0) + 1; if (f.fase === 'appen') f.fase = 'afspreken'; modGevoel('flirt', 5); mod('moraal', 2); zeg(f, pick(['Wat een weekend. Ik mis je nu al 🥺', 'Het was het wachten waard ❤️'])); return null; }, f.gevoel);
