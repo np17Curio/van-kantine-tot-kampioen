@@ -1,6 +1,6 @@
 import { S, club, mod, seizoenLabel } from '../core/state.js';
 import { clamp, geldTxt, pick, randInt, rnd } from '../core/utils.js';
-import { liefNamen } from '../data/gegevens.js';
+import { liefNamenLand as liefNamen } from '../data/voornamen-land.js';
 import { selectie } from './competitie/spelers.js';
 import { roddel } from './media/roddel.js';
 import { belevenissen } from './prive/belevenissen.js';
@@ -313,9 +313,12 @@ export function kiesEvent(i){
   const t = o.f.call(o) + (o.toon ? ' ' + toonEffect(o.toon) : '');
   if (!oudeLiefde && sp.relatie) roddel(`${sp.naam} heeft een nieuwe liefde`, `${sp.naam} is gespot met ${sp.relatie.naam}. Volgens vrienden is het "echt iets serieus".`);
   if (oudeLiefde && !sp.relatie) roddel(`Het is uit tussen ${sp.naam} en ${oudeLiefde}`, 'Vrienden zeggen dat het al een tijdje niet goed ging.');
-  S.week.tekst.push(t);
-  const st = sp.clubloos ? null : checkStatus(); if (st) S.week.tekst.push(st);
+  (S.week || (S.week = {tekst:[]})).tekst = S.week.tekst || []; S.week.tekst.push(t);
+  const na = (S.eigenaar && !S.eigenaar.gestopt) || S.priveTerug; // (als clubeigenaar: geen spelersstatus)
+  const st = sp.clubloos || na ? null : checkStatus(); if (st) S.week.tekst.push(st);
+  if (na && S.priveTerug) (S.priveLog || (S.priveLog = [])).push(t);
   if (S.volgEv){ S.ev = S.volgEv; S.volgEv = null; S.fase = 'event'; }
   else if (S.naVenster){ S.naVenster = false; S.ev = null; openVenster('winter'); }
+  else if (S.priveTerug){ S.ev = null; S.fase = S.priveTerug; S.priveTerug = null; } // (een privégebeurtenis als clubeigenaar, of vanuit je telefoon)
   else { S.ev = null; S.fase = S.trainer && !S.trainer.gestopt ? 'trainer' : sp.clubloos ? 'clubloos' : 'week'; } // (als trainer: terug naar je club)
 }

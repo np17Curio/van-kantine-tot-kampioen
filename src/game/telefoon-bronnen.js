@@ -5,6 +5,7 @@ import { fixture } from './competitie/competitie.js';
 import { vriendContact } from './speler/journey.js';
 import { mijnAgent } from './transfers/zaakwaarnemer.js';
 import { stuurBericht, telefoon } from './telefoon.js';
+import { rol } from './prive/rol.js';
 import { PARTNER_BOOS, PARTNER_GOAL, PARTNER_NORMAAL, VRIEND_GOAL, VRIEND_KOEL, VRIEND_NORMAAL, VRIEND_SLECHT } from '../data/appjes.js';
 
 /* ===================== Telefoon: wat er elke week binnenkomt ===================== */
@@ -118,6 +119,47 @@ function agentBericht(){
 }
 
 // (krantenkoppen komen niet als bericht binnen: die staan in de Krant-app op je telefoon)
+// Als trainer of clubeigenaar: appjes die over je nieuwe rol gaan (prive/rol.js)
+const ROL_APP = {
+  trainer:{
+    ouders:[['Papa zit elke wedstrijd tegen de tv te roepen wie je moet wisselen 😂', 'Haha, zeg maar dat ik naar hem luister 😄', 'Ik weet heus wel wat ik doe.'],
+      ['Ik zag je op tv langs de lijn. Doe wel een jas aan, het is koud! 🧥', 'Ja mam 😄 Dank je ❤️', 'Ik heb het niet koud.'],
+      ['We zijn zo trots op je. Eerst speler, nu trainer ❤️', 'Dank je. Zonder jullie was het nooit gelukt ❤️', 'Oké.']],
+    vriend:[['Hoe is het om de baas te zijn in de kleedkamer? 😎', 'Heerlijk. Eindelijk luistert iedereen naar me 😂', 'Zwaarder dan je denkt.'],
+      ['Ik zag die wissel zaterdag. Gouden zet, coach! 👏', 'Haha dank je! Soms heb je gewoon geluk 😏', 'Ja, ging goed.'],
+      ['Mag ik een keer meekijken bij een training? Ik neem de pionnen mee 😂', 'Kom maar! Jij mag de ballen oprapen 😄', 'Liever niet.']],
+    partner:[['Je hebt de hele avond over opstellingen gepraat. Mag ik nu ook even? 😅', 'Sorry! Vertel. Ik luister ❤️', 'Het is belangrijk, hoor.'],
+      ['Ik ben trots op je, coach ❤️', 'En ik op jou ❤️', 'Dank je.'],
+      ['Kom je op tijd thuis, of is er weer een wedstrijd te analyseren? 🙄', 'Ik kom nu. Die beelden kunnen wachten ❤️', 'Het wordt laat.']]},
+  eigenaar:{
+    ouders:[['Ik las in de krant dat jij een club hebt! Krijgen we nu gratis kaartjes? 😄', 'Natuurlijk! Jullie krijgen de beste plekken ❤️', 'We zien wel.'],
+      ['Papa loopt de hele buurt door te vertellen dat jij een club hebt 😂', 'Haha, laat hem maar 😄', 'Pff.'],
+      ['Werk je niet te hard met die club van je? Je moet ook rusten.', 'Ik doe rustig aan, beloofd ❤️', 'Het moet nou eenmaal.']],
+    vriend:[['Krijg ik een seizoenskaart met korting, meneer de eigenaar? 😏', 'Voor jou gratis. Op de eretribune 😎', 'Volle prijs, vriend.'],
+      ['Weet je nog dat we vroeger zeiden: ooit kopen we een club? 😂 Jij hebt het gedaan!', 'Haha ja! Kom een keer kijken ❤️', 'Ja, grappig.'],
+      ['Moet jij niet een betere spits kopen? Ik ben beschikbaar 😂', 'Haha, je bent te duur 😂', 'Nee.']],
+    partner:[['Je bent de hele dag met die club bezig. Denk je ook nog aan ons? 😔', 'Altijd. Vanavond is voor jou ❤️', 'Het is mijn werk.'],
+      ['Ik zag je in de bestuurskamer op tv. Jij in pak... 😍', 'Haha, voor jou trek ik het vaker aan 😏', 'Haha.'],
+      ['Zitten we zaterdag samen in de skybox? 🥂', 'Natuurlijk! Ik reserveer de beste plek ❤️', 'Ik moet daar werken.']]},
+};
+function rolBericht(){
+  const r = rol(), R = ROL_APP[r === 'analist' ? 'eigenaar' : r]; if (!R) return null;
+  const sp = S.sp, v = sp.vriend, l = sp.relatie && !sp.relatie.uit ? sp.relatie.naam : null;
+  const wie = pick([['ouders', 'Mam', 'familie', '👪'], ...(v && v.voornaam ? [['vriend', v.voornaam, 'vriend', '🤝']] : []), ...(l ? [['partner', l, 'partner', '❤️']] : [])]);
+  const x = kies(R[wie[0]], wie[1]);
+  return {van:wie[1], soort:wie[2], icoon:wie[3], tekst:x.tekst, antw:antwoorden(x, wie[0] === 'vriend' ? 'vriend' : wie[0], [1, 3], [0, -2])};
+}
+// Na je spelerscarrière (trainer, clubeigenaar): alleen je vriend, je partner en je ouders, geen club of zaakwaarnemer
+export function priveTelefoonWeek(){
+  if (!S || !S.sp) return;
+  const t = telefoon(), sleutel = `p${S.jaar}-${S.ronde}-${S.weekNr || 0}`;
+  if (t.week === sleutel) return; t.week = sleutel;
+  let n = 0;
+  for (const [kans, f] of [[.35, rolBericht], [.25, vriendBericht], [S.sp.relatie && (S.sp.relatie.band ?? 50) < 35 ? .5 : .25, partnerBericht], [.25, oudersBericht]]){
+    if (n >= 1 || rnd() > kans) continue;
+    try { const b = f(null); if (b){ stuurBericht(b); n++; } } catch {}
+  }
+}
 export function telefoonWeek(){
   if (!S || !S.sp) return;
   const t = telefoon(), sleutel = `${S.jaar}-${S.ronde}`;

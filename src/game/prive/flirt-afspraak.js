@@ -9,6 +9,7 @@ import { misschienZwangerFlirt } from './intiem.js';
 import { modArgwaan, kansFactor, argwaan } from './argwaan.js';
 import { WINTER, INTER_WEKEN, AANTAL_RONDES } from '../../data/gegevens.js';
 import { metHistorie } from './dates.js';
+import { perRol } from './rol.js';
 
 /* ===================== Afspreken met de flirt ===================== */
 // Je appt al een tijdje met iemand die je bij het uitgaan hebt ontmoet (flirt.js). Nu spreken jullie af: afspraakEvent().
@@ -214,7 +215,7 @@ function weekend(f, kosten, rust){
     `Een weekend in Parijs. Niemand kijkt naar jullie om. ${n} houdt de hele dag je hand vast, gewoon op straat.`,
     `Een strandhuisje op een eiland. Fietsen, vis eten, wijn bij de ondergaande zon. Het voelt alsof jullie een echt stel zijn.`,
     `Een wellnesshotel in Duitsland. Sauna, massage, roomservice. Je telefoon ligt in de kluis.`]);
-  if (!rust) t += ` Op maandag sta je doodmoe op de training. De trainer kijkt je vreemd aan.`;
+  if (!rust) t += perRol(` Op maandag sta je doodmoe op de training. De trainer kijkt je vreemd aan.`, ` Op maandag sta je doodmoe langs het veld. Je spelers kijken je vreemd aan.`, ` Op maandag zit je doodmoe in de bestuurskamer.`);
   t += aff ? affaireZin(f) : '';
   t += risico(f, {spot:.08, arg:.1, bijna:.06, kop:`${S.sp.naam} weekendje weg, maar met wie?`, rtekst:`Toeristen fotografeerden ${S.sp.naam} hand in hand met iemand die zeker niet ${lief()} is.`,
     bijnaT:`Op zondag belt ${lief()} met video. Je neemt op in de badkamer, voor de witte tegels. "Waar ben je eigenlijk?" Je verzint snel iets.`});
@@ -326,7 +327,7 @@ function twijfelEvent(f){
   const n = f.naam, l = lief();
   const tekst = pick([`Je komt thuis. ${l} heeft op je gewacht en is op de bank in slaap gevallen. Op je telefoon staat een bericht van ${n}: "Ik mis je nu al."`,
     `${l} vertelt over ${pa.zijn} dag, maar je hoort er niks van. Je denkt aan ${n}.`,
-    `In de kleedkamer vraagt een ploeggenoot hoe het thuis gaat. "Goed hoor," zeg je. In je tas trilt je telefoon: ${n}.`]);
+    perRol(`In de kleedkamer vraagt een ploeggenoot hoe het thuis gaat. "Goed hoor," zeg je. In je tas trilt je telefoon: ${n}.`, `Je assistent vraagt hoe het thuis gaat. "Goed hoor," zeg je. In je tas trilt je telefoon: ${n}.`, `Je directeur vraagt hoe het thuis gaat. "Goed hoor," zeg je. In je tas trilt je telefoon: ${n}.`)]);
   return {soort:'prive', tekst, opts:[
     {l:`${n} terugappen`, f(){ modGevoel('flirt', randInt(3, 5)); mod('focus', -2);
       return `Je appt tot diep in de nacht, onder de dekens, met het scherm op de laagste stand. ${l} slaapt naast je.`; }},

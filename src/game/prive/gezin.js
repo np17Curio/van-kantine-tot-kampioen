@@ -7,6 +7,9 @@ import { woning } from './wonen-auto.js';
 import { kans } from '../wedstrijd/momenten.js';
 import { ik, isVrouw, pa, partnerVrouw } from '../../core/geslacht.js';
 import { kindInfo, zetKindOuder } from './kinderen.js';
+import { kindNamenLand } from '../../data/voornamen-land.js'; // (babynamen die passen bij het land waar het kind opgroeit)
+import { thuisLand } from '../../data/landen.js';
+import { woonLand } from './afstand.js';
 
 /* ===================== Samen verder: samenwonen, verloven, trouwen, kinderen ===================== */
 export const JONGENS = ['Sem', 'Noah', 'Liam', 'Luuk', 'Finn', 'Milan', 'Levi', 'Adam', 'Mees', 'Jesse', 'Bram', 'Ayoub'];
@@ -98,21 +101,21 @@ export function relatieWeek(eerste){
   if (sp.slaap > 0 && !kinderen().some(k => kindLeeftijd(k) < 1 && kindInfo(k).bijJou)) sp.slaap = 0;
   if (sp.slaap > 0 && !eerste){ sp.slaap--; mod('fit', -4); if (rnd() < .4) S.week.tekst.push(pick(['De baby heeft de hele nacht gehuild. Je gaapt op de training.', 'Om 4 uur een fles geven, om 7 uur naar de training. Zwaar, maar mooi.'])); }
   // Zwanger van je ex: het kindje komt gewoon
-  if (sp.exZw && !eerste){ sp.exZw.weken--; if (sp.exZw.weken <= 0){ const jongen = rnd() < .5; sp.geboorte = {jongen, ouder:sp.exZw.naam, opties:shuffle((jongen ? JONGENS : MEISJES).filter(n => n !== sp.naam && n !== sp.exZw.naam && !kinderen().some(k => k.naam === n))).slice(0, 4)}; S.week.tekst.push(`${sp.exZw.naam} is bevallen van een gezonde ${jongen ? 'zoon' : 'dochter'}. Je bent erbij.`); sp.exZw = null; } }
+  if (sp.exZw && !eerste){ sp.exZw.weken--; if (sp.exZw.weken <= 0){ const jongen = rnd() < .5; sp.geboorte = {jongen, ouder:sp.exZw.naam, opties:shuffle(kindNamenLand(jongen, woonLand(sp.exZw.naam)).filter(n => n !== sp.naam && n !== sp.exZw.naam && !kinderen().some(k => k.naam === n))).slice(0, 4)}; S.week.tekst.push(`${sp.exZw.naam} is bevallen van een gezonde ${jongen ? 'zoon' : 'dochter'}. Je bent erbij.`); sp.exZw = null; } }
   // Je bent zelf zwanger: de laatste 8 weken en de eerste 8 weken na de geboorte zwangerschapsverlof (net als een blessure: je speelt niet)
   if (sp.zwanger > 0 && !eerste){ sp.zwanger--;
     if (sp.zwanger === 8){ sp.verlof = true; sp.blessure = Math.max(sp.blessure || 0, 16); S.week.tekst.push('Je gaat met zwangerschapsverlof. De komende maanden speel je niet. Je ploeggenoten sturen een enorme bos bloemen.'); roddel(`${sp.naam} met zwangerschapsverlof`, `De club wenst ${ik.hem} alle geluk. "Over een paar maanden staat ${ik.hij} weer op het veld."`); }
-    if (sp.zwanger === 0){ const jongen = rnd() < .5; sp.geboorte = {jongen, opties:shuffle((jongen ? JONGENS : MEISJES).filter(n => n !== sp.naam && !kinderen().some(k => k.naam === n))).slice(0, 4)}; S.week.tekst.push(`Het is zover! Je bevalt van een gezonde ${jongen ? 'zoon' : 'dochter'}.`); } }
+    if (sp.zwanger === 0){ const jongen = rnd() < .5; sp.geboorte = {jongen, opties:shuffle(kindNamenLand(jongen, thuisLand()).filter(n => n !== sp.naam && !kinderen().some(k => k.naam === n))).slice(0, 4)}; S.week.tekst.push(`Het is zover! Je bevalt van een gezonde ${jongen ? 'zoon' : 'dochter'}.`); } }
   if (sp.verlof && !(sp.blessure > 0) && !eerste){ sp.verlof = false; S.week.tekst.push('Je zwangerschapsverlof zit erop. Je bent terug op het trainingsveld! Het duurt even voor je weer op je oude niveau bent.'); roddel(`Comeback van ${sp.naam}`, `Na ${ik.zijn} zwangerschapsverlof traint ${ik.hij} weer mee bij ${club().n}.`); }
   if (!r || eerste) return;
   if (r.babyRust > 0) r.babyRust--;
-  if (r.adoptie > 0){ r.adoptie--; if (r.adoptie === 0){ const jongen = rnd() < .5; sp.geboorte = {jongen, ouder:r.naam, adoptie:true, opties:shuffle((jongen ? JONGENS : MEISJES).filter(n => n !== sp.naam && n !== r.naam && !kinderen().some(k => k.naam === n))).slice(0, 4)}; S.week.tekst.push(`Het is zover! Jullie adoptiekindje komt thuis: een ${jongen ? 'zoontje' : 'dochtertje'}.`); } }
+  if (r.adoptie > 0){ r.adoptie--; if (r.adoptie === 0){ const jongen = rnd() < .5; sp.geboorte = {jongen, ouder:r.naam, adoptie:true, opties:shuffle(kindNamenLand(jongen, woonLand(r.naam)).filter(n => n !== sp.naam && n !== r.naam && !kinderen().some(k => k.naam === n))).slice(0, 4)}; S.week.tekst.push(`Het is zover! Jullie adoptiekindje komt thuis: een ${jongen ? 'zoontje' : 'dochtertje'}.`); } }
   if (r.weken > 0 && r.weken % 52 === 0 && !eerste){ const jaar = r.weken / 52; S.ev = {soort:'prive', tekst:`Jij en ${r.naam} zijn vandaag ${jaar} ${jaar === 1 ? 'jaar' : 'jaar'} samen! Hoe vier je het?`, opts:[
     {l:'Een romantisch diner (€150)', f(){ sp.geld = Math.max(0, sp.geld - 150); r.band = clamp(r.band + 12, 0, 100); mod('moraal', 5); return 'Kaarslicht, een goed glas en jullie praten over het eerste jaar. Wat een avond.'; }},
     {l:'Een zelfgemaakt fotoboek geven', f(){ r.band = clamp(r.band + 10, 0, 100); return `${r.naam} krijgt tranen in ${pa.zijn} ogen als ${pa.ze} de foto's ziet.`; }},
     {l:'Vergeten...', f(){ r.band = clamp(r.band - 20, 0, 100); mod('moraal', -5); return `Je bent het vergeten. ${r.naam} niet. Het blijft de hele avond stil.`; }}]}; S.wachtEv = S.ev; S.ev = null; }
   r.band = clamp(r.band - (r.weken > 4 ? 1 : 0), 0, 100);
-  if (r.zwanger > 0){ r.zwanger--; if (r.zwanger === 0){ const jongen = rnd() < .5; sp.geboorte = {jongen, ouder:r.naam, opties:shuffle((jongen ? JONGENS : MEISJES).filter(n => n !== sp.naam && n !== r.naam && !kinderen().some(k => k.naam === n))).slice(0, 4)}; S.week.tekst.push(`Het is zover! ${r.naam} bevalt van een gezonde ${jongen ? 'zoon' : 'dochter'}.`); } }
+  if (r.zwanger > 0){ r.zwanger--; if (r.zwanger === 0){ const jongen = rnd() < .5; sp.geboorte = {jongen, ouder:r.naam, opties:shuffle(kindNamenLand(jongen, woonLand(r.naam)).filter(n => n !== sp.naam && n !== r.naam && !kinderen().some(k => k.naam === n))).slice(0, 4)}; S.week.tekst.push(`Het is zover! ${r.naam} bevalt van een gezonde ${jongen ? 'zoon' : 'dochter'}.`); } }
   if (r.band <= 0){ S.week.tekst.push(eindRelatie(`${r.naam} is er klaar mee. ${pa.Ze} maakt het uit.`)); }
 }
 // Uit elkaar: getrouwd betekent scheiden (je ex krijgt de helft van je spaargeld)

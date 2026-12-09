@@ -10,6 +10,7 @@ import { nieuweTabellen } from '../speler/status.js';
 import { DOELEN, doelUitslag, huidigMoment, nieuwLoop, speelBlok } from './eigenaar-seizoen.js';
 import { EIS, assistentKandidaten, heeftAss, maakBod, maakMarkt, sponsorAanbod, sponsorInkomsten, trainerKandidaten, trainerKoopt, trainerModus, transferBudget } from './eigenaar-staf.js';
 import { geldF } from '../../data/gegevens.js';
+import { toonPriveEvent } from '../prive/prive-na-carriere.js';
 
 /* ===================== Na je carrière: clubeigenaar ===================== */
 // Je koopt een club met je spaargeld en bepaalt elk seizoen het beleid: spelersbudget, stadion, jeugd, ticketprijs en trainer.
@@ -95,8 +96,10 @@ export function speelSeizoen(doel = 'midden'){
 // Het volgende blok (na een beslissing)
 export function verderSpelen(){
   const E = S.eigenaar, L = E && E.loop; if (!L || huidigMoment()) return;
-  if (speelBlok()) return rondSeizoenAf();
+  S.priveLog = []; // (wat er dit blok privé gebeurde: prive-na-carriere.js)
+  if (speelBlok()){ rondSeizoenAf(); toonPriveEvent('eigenaarSeizoen'); return; }
   S.fase = 'eigenaarLoop';
+  toonPriveEvent('eigenaarLoop'); // (een geboorte of een privégebeurtenis uit dit blok)
 }
 function rondSeizoenAf(){
   const E = S.eigenaar, L = E.loop, c = CLUBS[E.club], t = c.t, b = E.beleid, k = L.k, tr = E.trainer, zelf = L.zelf, sVoor = L.sVoor;

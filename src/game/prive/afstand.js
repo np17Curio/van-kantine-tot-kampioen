@@ -25,6 +25,13 @@ export function flirtLand(f){
   if (f.land) return f.land;
   return (S.sp.exen || []).includes(f.naam) ? exLand(f.naam) : null;
 }
+// Waar woont deze persoon (je partner, een flirt, een ex)? Voor de naam van een baby (gezin.js)
+export function woonLand(naam){
+  const sp = S && S.sp; if (!sp || !naam) return thuisLand();
+  const r = sp.relatie; if (r && !r.uit && r.naam === naam) return r.afstand || thuisLand();
+  const f = (sp.flirts || []).find(x => x.naam === naam); if (f) return flirtLand(f) || thuisLand();
+  return exLand(naam) || thuisLand();
+}
 export const verWeg = land => (land && land !== thuisLand() ? land : null);
 export const flirtVerWeg = f => verWeg(flirtLand(f));
 export const partnerVerWeg = () => { const r = S.sp && S.sp.relatie; return r && !r.uit ? verWeg(r.afstand) : null; };

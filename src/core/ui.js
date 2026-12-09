@@ -1,4 +1,5 @@
 import { S, bewaar, tmp } from './state.js';
+import { esc } from './utils.js';
 import { maakOngedaan, vOngedaan } from '../game/transfers/ongedaan.js';
 import { muziekNaRender } from './muziek.js';
 import { taal, vertaal } from './taal.js';
@@ -60,8 +61,13 @@ export function tabBalk(tabs, actief, kies, cls = 'hubtabs'){
 
 export function render(){
   resetActs(); muziekNaRender(!!S); // (startscherm: menumuziek, in het spel: de spelmuziek)
-  const veld = document.getElementById('veld'), trainerFase = S && (/^(trainer|analist|eigenaar)/.test(S.fase) || (S.fase === 'event' && S.trainer && !S.trainer.gestopt)); // (een privégebeurtenis als trainer)
-  veld.innerHTML = tmp.beweging ? vBeweging() : S && tmp.vrijTrainen ? vVrijTrainen() : S && tmp.telefoon && S.fase === 'week' ? vTelefoon() : S && tmp.stats ? vStats() : S ? ({selectie:vSelectie, selectieKeuze:vSelectieKeuze, proef:vProef, week:vWeek, oproep:vOproep, event:vEvent, match:vMatch, matchEnd:vMatchEnd, venster:vVenster, clubloos:vClubloos, afscheid:vAfscheid, seizoenEinde:vSeizoenEinde, ontwikkeling:vOntwikkeling, toernooi:vToernooi, toernooiEinde:vToernooiEinde, einde:vEinde, trainerAanbod:vTrainerAanbod, trainerCursus:vTrainerCursus, trainerLive:vTrainerLive, trainer:vTrainer, trainerUitslag:vTrainerUitslag, trainerSeizoen:vTrainerSeizoen, analist:vAnalist, analistUitslag:vAnalistUitslag, analistSeizoen:vAnalistSeizoen, eigenaarAanbod:vEigenaarAanbod, eigenaar:vEigenaar, eigenaarSeizoen:vEigenaarSeizoen, eigenaarLoop:vEigenaarLoop, eigenaarVerkocht:vEigenaarVerkocht}[S.fase] || vStart)() : vStart();
+  const veld = document.getElementById('veld'), trainerFase = S && (/^(trainer|analist|eigenaar)/.test(S.fase) || (S.fase === 'event' && ((S.trainer && !S.trainer.gestopt) || (S.eigenaar && !S.eigenaar.gestopt)))); // (een privégebeurtenis als trainer of clubeigenaar)
+  // als clubeigenaar: na een privégebeurtenis (ook vanuit je telefoon) terug naar waar je was
+  if (S && S.eigenaar && !S.eigenaar.gestopt){ if (/^eigenaar/.test(S.fase)) tmp.eigenaarFase = S.fase; else if (S.fase === 'event' && !S.priveTerug) S.priveTerug = tmp.eigenaarFase || 'eigenaar'; }
+  const telFase = S && (S.fase === 'week' || ['trainer', 'eigenaar', 'eigenaarLoop', 'eigenaarSeizoen'].includes(S.fase)); // (je telefoon: ook als trainer of clubeigenaar)
+  veld.innerHTML = tmp.beweging ? vBeweging() : S && tmp.vrijTrainen ? vVrijTrainen() : S && tmp.telefoon && telFase ? vTelefoon() : S && tmp.stats ? vStats() : S ? ({selectie:vSelectie, selectieKeuze:vSelectieKeuze, proef:vProef, week:vWeek, oproep:vOproep, event:vEvent, match:vMatch, matchEnd:vMatchEnd, venster:vVenster, clubloos:vClubloos, afscheid:vAfscheid, seizoenEinde:vSeizoenEinde, ontwikkeling:vOntwikkeling, toernooi:vToernooi, toernooiEinde:vToernooiEinde, einde:vEinde, trainerAanbod:vTrainerAanbod, trainerCursus:vTrainerCursus, trainerLive:vTrainerLive, trainer:vTrainer, trainerUitslag:vTrainerUitslag, trainerSeizoen:vTrainerSeizoen, analist:vAnalist, analistUitslag:vAnalistUitslag, analistSeizoen:vAnalistSeizoen, eigenaarAanbod:vEigenaarAanbod, eigenaar:vEigenaar, eigenaarSeizoen:vEigenaarSeizoen, eigenaarLoop:vEigenaarLoop, eigenaarVerkocht:vEigenaarVerkocht}[S.fase] || vStart)() : vStart();
+  // als clubeigenaar: wat er privé gebeurde (je kinderen, je relatie, gebeurtenissen)
+  if (S && !tmp.telefoon && S.eigenaar && !S.eigenaar.gestopt && /^eigenaar/.test(S.fase) && (S.priveLog || []).length) veld.insertAdjacentHTML('afterbegin', `<div class="paneel"><span class="label">Privé</span>${S.priveLog.map(t => `<p class="muted klein-tekst">${esc(t)}</p>`).join('')}</div>`);
   // Net een transfer gedaan (en nog geen wedstrijd gespeeld)? Bovenaan een knop om hem ongedaan te maken (transfers/ongedaan.js)
   if (S && !tmp.beweging && !tmp.stats && ['week', 'venster', 'event'].includes(S.fase)){ const o = vOngedaan();
     if (o) veld.insertAdjacentHTML('afterbegin', `<div class="paneel ongedaan"><span class="label">Spijt van je transfer?</span><div class="rij" style="gap:8px;align-items:center;flex-wrap:wrap">${knop(`↶ ${o.label} ongedaan maken`, maakOngedaan, 'klein', 'data-bevestig="Je gaat terug naar het moment vlak voor deze transfer. Alles wat je daarna deed, vervalt." data-ja="Ja, ongedaan maken"')}<span class="muted klein-tekst">Kan tot je volgende wedstrijd.</span></div></div>`); }

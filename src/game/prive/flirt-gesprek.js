@@ -6,6 +6,7 @@ import { stuurBericht, telefoon, registreerActie } from '../telefoon.js';
 import { isProf } from './sponsors.js';
 import { flirt, modGevoel, zetFocus, stopFlirt } from './flirt.js';
 import { karakterInfo } from './flirt-karakter.js';
+import { isSpeler } from './rol.js';
 
 /* ===================== Gesprekken met een flirt ===================== */
 // In plaats van één los appje: een draad van een paar berichten heen en weer. Elk bericht van de flirt heeft 2-3 antwoorden;
@@ -360,7 +361,7 @@ const PER_ID = Object.fromEntries(G.map(g => [g.id, g]));
 // De context voor teksten: naam van je partner, je club, of je prof bent
 function context(f){
   const sp = S.sp, r = sp && sp.relatie, cl = sp && !sp.clubloos && sp.club != null && CLUBS[sp.club];
-  let prof = false; try { prof = isProf(); } catch { prof = false; }
+  let prof = false; try { prof = isProf() && isSpeler(); } catch { prof = false; } // (als trainer of eigenaar: geen appjes over jouw wedstrijden)
   return {n:f.naam, lief:(r && r.naam) || null, club:(cl && cl.n) || null, prof, pa};
 }
 const waarde = (x, c) => typeof x === 'function' ? x(c) : x;

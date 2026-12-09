@@ -71,13 +71,14 @@ export function startErfgenaam(keuze){
   const neef = keuze.soort === 'neef', vrouw = !!keuze.vrouw;
   const rel = neef ? (sp.vrouw ? 'tante' : 'oom') : (sp.vrouw ? 'moeder' : 'vader');
   // wanneer begint het: als het kind 15 is (zit het daar al overheen, dan nu)
-  const startJaar = Math.max(oud.jaar, (keuze.jaar || oud.jaar) + STARTLEEFTIJD);
+  // (is het kind al ouder, bijvoorbeeld na je jaren als trainer of clubeigenaar, dan begint het verhaal in het jaar dat het 15 was)
+  const startJaar = (keuze.jaar != null ? keuze.jaar : oud.jaar - STARTLEEFTIJD) + STARTLEEFTIJD;
   const pos = keuze.pos && POS_VAN[keuze.pos] ? POS_VAN[keuze.pos] : pick(['SPITS', 'MID', 'MID', 'VERD', 'KEEPER']);
   const naam = `${keuze.naam} ${achternaam(sp.naam)}`.trim(), herkomst = {...(sp.herkomst || {geboren:'Nederland', vader:'Nederland', moeder:'Nederland'})};
   if (oud.land && !neef) herkomst.geboren = oud.land;
   const land = oud.startLand || oud.land || 'Nederland', slot = oud.slot || 1;
   const ouder = {naam:sp.naam, vrouw:!!sp.vrouw, rel, roem:r, maxOvr:g.maxOvr, g:g.g, a:g.a, wed:g.wed, nPrijzen:g.nPrijzen, clubs:g.clubs, legende:g.legende,
-    leeftijd:(sp.leeftijd || 35) + (startJaar - oud.jaar), pos:sp.pos};
+    leeftijd:Math.max(30, (sp.leeftijd || 35) + (startJaar - oud.jaar)), pos:sp.pos};
   nieuwSpel(naam, pos, herkomst, land, {leeftijd:STARTLEEFTIJD, vrouw, uiterlijk:uiterlijkVan(sp, vrouw), slot, erfgoed:erfgoedVoor(g, keuze), pers:[], vriend:{}});
   // het nieuwe spel loopt vanaf het jaar waarin het kind 15 is
   S.jaar = startJaar; if (S.car && S.car.clubs[0]) S.car.clubs[0].van = startJaar; if (S.sp.journey) S.sp.journey.jaar = startJaar;

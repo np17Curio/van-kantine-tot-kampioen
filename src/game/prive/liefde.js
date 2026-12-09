@@ -1,6 +1,6 @@
 import { S, mod } from '../../core/state.js';
 import { clamp, pick, randInt, rnd, shuffle } from '../../core/utils.js';
-import { liefNamen } from '../../data/gegevens.js';
+import { liefNamenLand as liefNamen } from '../../data/voornamen-land.js'; // (namen die passen bij het land waar je woont)
 import { eindRelatie } from '../gebeurtenissen.js';
 import { roddel } from '../media/roddel.js';
 import { uitgaanKrant } from '../media/uitgaan-krant.js';

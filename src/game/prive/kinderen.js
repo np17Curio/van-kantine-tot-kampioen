@@ -9,6 +9,7 @@ import { kindProf } from './kindvoetbal.js';
 import { focusBoost } from '../wedstrijd/momenten.js';
 import { isVrouw, voor } from '../../core/geslacht.js';
 import { registreerActie, stuurBericht, telefoon } from '../telefoon.js';
+import { perRol } from './rol.js';
 
 /* ===================== Je kinderen: band, waar ze wonen, bellen en bezoeken ===================== */
 // Per kind (S.sp.kinderen): band (0-100), ouder (naam van de andere ouder, null = onbekend), land (waar het kind woont als het
@@ -278,7 +279,7 @@ function verjaardagEvent(k){
     {l:`Een cadeau laten bezorgen (${geldTxt(c)})`, f(){ if (sp.geld < c) return 'Daar heb je niet genoeg geld voor.'; sp.geld -= c; zetBand(k, 4); return `Het cadeau komt aan. ${k.naam} stuurt een foto, maar had je liever zelf gezien.`; }},
     {l:'Even bellen', f(){ zetBand(k, 1); k.gezien = 0; return `Je zingt "Lang zal ${g(k).hij} leven" door de telefoon. ${k.naam} lacht, maar het blijft wat kort.`; }}]
   : [
-    {l:`Erheen vliegen (${geldTxt(bezoekPrijs(k) + c)})`, f(){ const p = bezoekPrijs(k) + c; if (sp.geld < p) return 'Daar heb je niet genoeg geld voor.'; sp.geld -= p; zetBand(k, 16); k.gezien = 0; mod('moraal', 5); mod('fit', -5); if (bezoekMetWedstrijd()){ mod('vert', -6); return `Je staat onverwacht op de stoep in ${i.land}. ${k.naam} gelooft het niet. De trainer is minder blij: je mist een training.`; } return `Je staat onverwacht op de stoep in ${i.land}. ${k.naam} gelooft het niet.`; }},
+    {l:`Erheen vliegen (${geldTxt(bezoekPrijs(k) + c)})`, f(){ const p = bezoekPrijs(k) + c; if (sp.geld < p) return 'Daar heb je niet genoeg geld voor.'; sp.geld -= p; zetBand(k, 16); k.gezien = 0; mod('moraal', 5); mod('fit', -5); if (bezoekMetWedstrijd()){ mod('vert', -6); return `Je staat onverwacht op de stoep in ${i.land}. ${k.naam} gelooft het niet. ${perRol('De trainer is minder blij: je mist een training.', 'Je assistent moet de training overnemen.', 'Op de club zoeken ze je.')}`; } return `Je staat onverwacht op de stoep in ${i.land}. ${k.naam} gelooft het niet.`; }},
     {l:`Videobellen en een cadeau opsturen (${geldTxt(c)})`, f(){ if (sp.geld < c) return 'Daar heb je niet genoeg geld voor.'; sp.geld -= c; zetBand(k, 5); k.gezien = 0; return `Jullie pakken samen het cadeau uit, ${k.naam} voor de camera en jij op de bank in ${thuisLand()}.`; }},
     {l:'Alleen een appje sturen', f(){ zetBand(k, -3); return `"Gefeliciteerd!! 🎉" Meer wordt het niet. ${k.naam} stuurt een duimpje terug.`; }}];
   return {soort:'prive', beeld:'berichten', tekst:`${k.naam} wordt vandaag ${lft}! ${i.zelfdeLand ? `${g(k).Hij} viert het bij ${ouderNaam(k)}.` : `${g(k).Hij} viert het in ${i.land}, ver bij je vandaan.`} Wat doe je?`, opts};

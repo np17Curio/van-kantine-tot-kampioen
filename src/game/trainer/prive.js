@@ -8,6 +8,7 @@ import { relatieWeek } from '../prive/gezin.js';
 import { woning, woningMoraal } from '../prive/wonen-auto.js';
 import { geldF } from '../../data/gegevens.js';
 import { kindWeek } from './kind.js';
+import { priveWeekNaCarriere } from '../prive/prive-na-carriere.js';
 import { kindVoetbalWeek } from '../prive/kindvoetbal.js';
 import { scoutWeek } from './scouting.js';
 import { verhuurWeek } from './verhuur.js';
@@ -35,6 +36,7 @@ export function trainerPriveWeek(){
   relatieWeek(false); buitenWeek(false); familieWeek(false);
   if (sp.relatie && sp.relatie.band < 25 && rnd() < .3) S.week.tekst.push(`${sp.relatie.naam} vindt dat je alleen nog maar met voetbal bezig bent.`);
   { const t = vriendNaCarriere(); if (t) S.week.tekst.push(t); } // (journey.js: je jeugdvriend wordt ouder en stopt een keer)
+  priveWeekNaCarriere(); // (prive-na-carriere.js: je partner, flirts, je kinderen, je ouders en je telefoon, net als toen je speelde)
   kindWeek(); // (kind.js: je kind in je selectie)
   kindVoetbalWeek(); // (kindvoetbal.js: je kinderen in de jeugd)
   scoutWeek(); // (scouting.js: rapporten van je scouts)

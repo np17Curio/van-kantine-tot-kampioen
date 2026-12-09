@@ -16,7 +16,7 @@ export function vErfgenaamKeuze(){
   const knoppen = opties.map(o => {
     const wie = o.soort === 'neef' ? (o.vrouw ? 'je nichtje' : 'je neefje') : (o.vrouw ? 'je dochter' : 'je zoon');
     const sub = o.soort === 'neef' ? 'Het kind van je broer of zus. Een bekende achternaam, maar iets minder van jouw talent.'
-      : [`${o.leeftijd} jaar`, o.pos ? POS_KIND[o.pos] : '', o.talent != null ? `talent ${o.talent}` : '', o.leeftijd < 15 ? 'je speelt verder als het kind 15 is' : ''].filter(Boolean).join(' · ');
+      : [`${o.leeftijd} jaar`, o.pos ? POS_KIND[o.pos] : '', o.talent != null ? `talent ${o.talent}` : '', o.leeftijd < 15 ? 'je speelt verder als het kind 15 is' : o.leeftijd > 15 ? 'het verhaal begint toen het kind 15 was' : ''].filter(Boolean).join(' · ');
     return keuzeKnop(`${o.vrouw ? '👧' : '👦'} Verder als ${wie} ${esc(o.naam)}`, sub, () => startErfgenaam(o), bevestig);
   }).join('');
   return `<div class="paneel erf-keuze"><span class="label">Nieuw spel+ · de volgende generatie</span>

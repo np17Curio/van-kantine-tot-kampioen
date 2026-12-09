@@ -9,6 +9,7 @@ import { herschik } from '../transfers/markt.js';
 import { prijs } from '../trainer/transfers.js';
 import { BUDGET_REF } from './eigenaar.js';
 import { accepteerBod, afkoop, budgetOver, koopSpeler, maakMarkt, trainerKandidaten, trainerModus } from './eigenaar-staf.js';
+import { eigenaarPriveWeek } from '../prive/prive-na-carriere.js';
 
 /* ===================== Clubeigenaar: het seizoen in vier stukken ===================== */
 // Voor het seizoen kies je een ambitie (het doel). Daarna wordt het seizoen in vier blokken gespeeld. Na elk blok zie je de
@@ -54,6 +55,7 @@ export function speelBlok(){
     S.ronde = L.r; const fx = fixture(L.r);
     if (!fx){ speelRonde(L.r, 0, 0); continue; }
     const [a, b] = simGoals(sterkte(), CLUBS[fx.opp].s, fx.thuis); speelRonde(L.r, a, b);
+    eigenaarPriveWeek(); // (je privéleven gaat door: prive-na-carriere.js)
     bl.dv += a; bl.dt += b; if (a > b){ bl.w++; bl.pt += 3; } else if (a === b){ bl.g++; bl.pt++; } else bl.v++;
   }
   S.ronde = L.r; bl.plek = mijnPlek(); L.blokken.push(bl); L.blok++;

@@ -14,6 +14,7 @@ import { kansFactor } from './argwaan.js';
 import { genegeerd, karakterInfo, kiesKarakter } from './flirt-karakter.js';
 import { gesprekBezig, startGesprek, zetGesprekEinde } from './flirt-gesprek.js';
 import { eindeWeek, kanRelatieVragen, vraagRelatie } from './affaire-einde.js';
+import { isSpeler, perRol } from './rol.js';
 
 /* ===================== Flirten via de telefoon ===================== */
 // Heb je bij het feesten nummers uitgewisseld (vreemdgaan.js), dan appt die persoon je: S.sp.flirt.
@@ -102,16 +103,16 @@ function appjes(soort, n){
     [`Ik moet nog steeds lachen om dat verhaal van je 😂 Hoe is het?`, F('Goed! Nog beter nu jij appt 😏', 5), K('Haha, goed hoor. Met jou?'), BL('Niet reageren en blokkeren')],
     [`Je bent mijn nummer toch niet vergeten hè? 😏 x ${n}`, F('Hoe kan ik dat nou vergeten 😉', 5), K('Nee hoor. Hoi!'), H(`Sorry, ik had dat niet moeten doen. ${bezet}`)]];
   if (soort === 'appen') return [
-    [`Wat doe je vanavond? Ik verveel me 🙄`, F('Aan jou denken 😏', 5), K('Niks bijzonders, beetje Netflix.'), H(lief ? `Lekker op de bank met ${lief}.` : 'Vroeg naar bed. Morgen training.')],
+    [`Wat doe je vanavond? Ik verveel me 🙄`, F('Aan jou denken 😏', 5), K('Niks bijzonders, beetje Netflix.'), H(lief ? `Lekker op de bank met ${lief}.` : perRol('Vroeg naar bed. Morgen training.', 'Vroeg naar bed. Morgen training geven.', 'Vroeg naar bed. Morgen een vergadering op de club.'))],
     [`Ik heb je gegoogeld 🙈 Je bent best bekend, hè?`, F('Ha, en? Onder de indruk? 😎', 4), K('Valt wel mee hoor.'), H('Dat hoort bij het vak. Verder niks spannends.')],
     [`Wat voor muziek luister jij eigenlijk? Ik maak een playlist 🎶`, F('Zet er maar iets op voor ons tweeën 😉', 5), K('Vooral hiphop in de kleedkamer.', 2), H('Vraag maar aan iemand anders, ik heb weinig tijd.')],
     [`Mijn ${pa.vriendinnen} vragen steeds wie je bent 😅`, F('Zeg maar: iemand heel speciaals 😏', 5), K('Zeg maar: gewoon iemand die je kent.'), H('Zeg maar dat ik bezet ben.')],
     [`Ik droomde vannacht over je. Niet vragen waarover 🙈`, F('Nu wil ik het juist weten 😏', 6), K('Haha, oké dan.'), H('Dit gaat me een beetje te ver.')],
-    [`Hoe was je training? Ben je moe? 💪`, F('Kapot. Kom je me masseren? 😉', 6), K('Zwaar, maar goed. Dank je.', 2), H('Ja, ik ga zo slapen. Doei.')],
+    [perRol(`Hoe was je training? Ben je moe? 💪`, `Hoe was je training? Hebben ze een beetje geluisterd? 💪`, `Hoe was je dag op de club? Ben je moe? 💪`), F('Kapot. Kom je me masseren? 😉', 6), K('Zwaar, maar goed. Dank je.', 2), H('Ja, ik ga zo slapen. Doei.')],
     [`Ik zit in de trein en ik verveel me dood. Vermaak me 😜`, F('Stuur een selfie, dan verzin ik wat 😏', 5), K('Lees een boek 😄', 2), H('Sorry, druk. Spreek je later.')],
     [`Eerlijk: denk je nog weleens aan die avond? 🤭`, F('Vaker dan goed voor me is 😳', 6), AF('Laten we het overdoen. Koffie? ☕'), H(lief ? `Ik denk vooral aan ${lief}.` : 'Niet echt, eerlijk gezegd.')],
     [`Zin om een keer koffie te drinken? Gewoon als vrienden hoor 😇`, AF('Ja, leuk! Wanneer? ☕'), F('"Gewoon als vrienden" 😏 Tuurlijk.', 4), H(`Liever niet. ${bezet}`)],
-    [`Ik zag een filmpje van je op voetbal. Niet slecht! ⚽`, F('Niet slecht?? Ik ben geweldig 😎', 4), K('Haha, dankjewel.', 2), H('Dank je. Ik moet weer gaan.')],
+    [perRol(`Ik zag een filmpje van je op voetbal. Niet slecht! ⚽`, `Ik zag je op tv langs de lijn. Jij kunt streng kijken, zeg 😳`, `Ik zag je in de krant. Clubeigenaar! Indrukwekkend 😳`), F('Niet slecht?? Ik ben geweldig 😎', 4), K('Haha, dankjewel.', 2), H('Dank je. Ik moet weer gaan.')],
     lief && [`Weet ${lief} eigenlijk dat wij appen? 😬`, F('Wat niet weet, wat niet deert 🤫', 5), K('Het is toch gewoon appen?'), H('Je hebt gelijk. We moeten hiermee stoppen.')],
     [`Goedemorgen! ☀️ Gewoon even zeggen dat ik aan je dacht.`, F('Goedemorgen mooi mens 😘', 6), K('Goedemorgen! Fijne dag.', 2), H('Lief, maar doe dat maar niet meer.')],
     [`Ik ben zaterdag in de stad. Toevallig jij ook? 👀`, AF('Toevallig wel 😏 Waar spreken we af?'), K('Nee, ik heb een wedstrijd.'), H('Nee, en ook niet toevallig.')],
@@ -124,7 +125,7 @@ function appjes(soort, n){
     [`Ik heb vanavond het huis voor mezelf... 🙊`, AF('Ik kom eraan 🏃'), F('Niet zo plagen jij 😏', 4), H(lief ? `Ik blijf thuis bij ${lief}.` : 'Ik blijf thuis vanavond.')],
     [`Wat zijn we eigenlijk? 🤔`, F('Iets heel speciaals 💕', 7), K('Goede vrienden toch?', -3), H(`Niks. ${bezet}`)],
     [`Ik moest vandaag de hele dag aan je denken. Ik kan me nergens op concentreren 😩`, F('Ik ook niet. Wat doe je met me? 😅', 6), AF('Laten we elkaar dan gewoon zien.'), H('Probeer het los te laten. Dat moet ik ook.')],
-    [`Kom je kijken? Ik zit zaterdag op de tribune 😉`, F('Dan scoor ik voor jou 😘', 6), K('Leuk! Zwaai maar.', 2), H('Liever niet. Iedereen ziet je daar.')],
+    [`Kom je kijken? Ik zit zaterdag op de tribune 😉`, F(perRol('Dan scoor ik voor jou 😘', 'Dan winnen we voor jou 😘'), 6), K('Leuk! Zwaai maar.', 2), H('Liever niet. Iedereen ziet je daar.')],
     [`Zullen we een weekendje weg? Niemand hoeft het te weten 🏖️`, AF('Ik zeg ja. Begin maar met zoeken 😍'), F('Droom maar lekker verder 😏', 3), H('Dat gaat echt te ver.')],
     [`Ik heb je foto als achtergrond gezet. Is dat raar? 🙈`, F('Nee, schattig 😍', 5), K('Een beetje wel haha'), H('Haal hem weg, straks ziet iemand het!')]];
   if (soort === 'affaire') return [

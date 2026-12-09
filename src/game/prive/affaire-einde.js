@@ -10,6 +10,7 @@ import { zetGeheim, betraptEvent } from './vreemdgaan.js';
 import { flirt, flirts, startFlirt, stopFlirt, modGevoel } from './flirt.js';
 import { karakterInfo } from './flirt-karakter.js';
 import { flirtVerWeg, verhuisEvent } from './afstand.js';
+import { perRol } from './rol.js';
 
 /* ===================== Hoe een affaire afloopt ===================== */
 // Twee dingen, allebei op het flirt-object:
@@ -296,7 +297,7 @@ function ultimatumEvent(f, r){
 // Ze staat bij de training
 function trainingEvent(f, r){
   const n = f.naam, k = kar(f), s = S.sp;
-  return {soort:'prive', tekst:`Na de training loop je naar de parkeerplaats. Daar staat ${n}, tegen je auto geleund. Een paar ploeggenoten kijken om. De trainer ook.`, opts:[
+  return {soort:'prive', tekst:perRol(`Na de training loop je naar de parkeerplaats. Daar staat ${n}, tegen je auto geleund. Een paar ploeggenoten kijken om. De trainer ook.`, `Na de training loop je naar de parkeerplaats. Daar staat ${n}, tegen je auto geleund. Een paar van je spelers kijken om. Je assistent ook.`, `Na een vergadering loop je naar de parkeerplaats van de club. Daar staat ${n}, tegen je auto geleund. Een paar medewerkers kijken om.`), opts:[
     {l:`${n} wegsturen`, f(){ gv(f, -12); mod('focus', 1);
       if (r && k.jaloers > .5 && rnd() < .6){ f.verhaal = {k:'bericht', stap:0, weken:1, lief:r.naam}; zeg(f, 'Je stuurt me weg alsof ik niks ben. Dat ga je merken.');
         return `"Niet hier!" sis je. ${n} kijkt je aan met tranen in ${pa.zijn} ogen. "Jij gaat hier spijt van krijgen."`; }

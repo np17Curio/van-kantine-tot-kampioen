@@ -19,7 +19,9 @@ function meter(kort, lang, v, flow){
 export function vHud(inSpel){
   const merk = `<div class="merk">Het Grote Doorbreken<small>VAN TALENT NAAR DE WERELDTOP</small></div>`;
   const hulp = `<button class="hudknop muziekknop${muziekAan() ? '' : ' uit'}" data-muziek aria-label="${muziekAan() ? 'Muziek uit' : 'Muziek aan'}" title="${muziekAan() ? 'Muziek uit' : 'Muziek aan'}">${muziekAan() ? '🎵' : '🔇'}</button><button class="hudknop taalknop" data-taal aria-label="${taal() === 'en' ? 'Nederlands' : 'English'}" title="Taal / Language">${taal() === 'en' ? 'NL' : 'EN'}</button><button class="hudknop" data-hulp aria-label="Hulp, sneltoetsen en instellingen" title="Hulp en instellingen">?</button>`;
-  if (!inSpel) return `${merk}<div class="hudrechts">${hulp}</div>`;
+  // (als trainer of clubeigenaar heb je nog steeds je telefoon)
+  const naCar = S && S.sp && S.fase !== 'einde' && ((S.trainer && !S.trainer.gestopt) || (S.eigenaar && !S.eigenaar.gestopt));
+  if (!inSpel) return `${merk}<div class="hudrechts">${naCar ? vTelefoonKnop() : ''}${hulp}</div>`;
   const sp = S.sp, c = club();
   const status = sp.clubloos ? 'Zonder club' : sp.o23 ? 'Bij de O23' : statusNaam(statusNiveau());
   return `<div class="hudspeler">

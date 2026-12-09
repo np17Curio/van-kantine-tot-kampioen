@@ -14,6 +14,7 @@ import { flirt, flirts, hervatBlok, hervatFlirt, modGevoel } from './prive/flirt
 import { exBelReactie, exGeblokt, exReactie, exStartBand, exVriend, exWrok, zetExVriend } from './prive/exen.js';
 import { belKind, EIGEN_TELEFOON, kindContacten, kindInfoNaam, VOLWASSEN } from './prive/kinderen.js';
 import { kindLeeftijd } from './prive/gezin.js';
+import { isSpeler, perRol, rol } from './prive/rol.js';
 import { AANTAL_RONDES, CLUBS } from '../data/gegevens.js';
 
 /* ===================== Zelf appen en bellen: iedereen in je telefoon ===================== */
@@ -119,7 +120,7 @@ const stilAntw = (van, l, n, extra = {}) => ({l, actie:'stil', stil:{van, n, ...
 
 function oudersAppen(c){
   const w = warm(c), pap = c.van === 'Pap';
-  const tekst = pap ? anders(c.van, w ? ['Hé! Je moeder zit te zeuren dat je nooit belt 😂 Alles goed daar?', 'Zag je laatste wedstrijd. Mooi gespeeld! Bel je ons eens? ⚽', 'Hoi. Lang niks gehoord. Alles goed met je?']
+  const tekst = pap ? anders(c.van, w ? ['Hé! Je moeder zit te zeuren dat je nooit belt 😂 Alles goed daar?', perRol('Zag je laatste wedstrijd. Mooi gespeeld! Bel je ons eens? ⚽', 'Zag je ploeg zaterdag. Goed gecoacht, jongen! Bel je ons eens? ⚽', 'Je club stond in de krant! Je moeder heeft het uitgeknipt 😄 Bel je eens?'), 'Hoi. Lang niks gehoord. Alles goed met je?']
       : ['Leef je nog? Je moeder maakt zich zorgen.', 'We horen niks meer van je. Alles in orde?', 'Even een berichtje van je vader. Laat je eens wat horen.'])
     : anders(c.van, w ? ['Hoi lieverd! Lang niks gehoord. Alles goed daar? ❤️', 'We missen je! Kom je binnenkort eens eten? 🍲', 'Opa vroeg naar je. Hoe gaat het met je? 😊']
       : ['We horen niks meer van je. Leef je nog? 😕', 'Het is wel stil van jouw kant hè. Alles goed?', 'Je vader vraagt of je ons nog kent. Bel eens.']);
@@ -244,21 +245,24 @@ const OPTIES = {
         return w ? null : 'Nou... vooruit dan. Dank je wel.'; }},
   },
   agent:{
-    clubs:{l:'🔎 Vragen naar interesse van clubs', jij:['Hoort u nog iets van andere clubs?', 'Zijn er clubs die naar me vragen?', 'Even checken: interesse van ergens?'],
+    // na je spelerscarrière: bijpraten over het voetbalwereldje
+    wereld:{l:'📇 Bijpraten over het voetbalwereldje', als:() => !isSpeler(), jij:() => perRol([''], ['Hoor je nog wat over trainersbanen? Gewoon uit nieuwsgierigheid 😏', 'Wat zeggen ze in de wandelgangen over mijn ploeg?', 'Ken jij nog goede assistenten?'], ['Wat zeggen ze in de wandelgangen over mijn club?', 'Ken je nog een goede technisch directeur?', 'Weet je spelers die bij mijn club passen?']),
+      re:[['Weinig tijd nu. Ik bel je.', 'Niks bijzonders.', 'Daar weet ik niks van.'], ['Je naam valt vaak, en meestal positief 😉', 'Ik heb een paar namen voor je. Ik stuur ze zo.', 'Ze zijn onder de indruk van wat je doet. Echt.']], band:[1, 3]},
+    clubs:{l:'🔎 Vragen naar interesse van clubs', als:() => isSpeler(), jij:['Hoort u nog iets van andere clubs?', 'Zijn er clubs die naar me vragen?', 'Even checken: interesse van ergens?'],
       re:[['Rustig. Als er iets is, hoor je het.', 'Nog niks concreets. Speel gewoon goed.', 'Ik bel je wel als het nodig is.'], ['Er wordt naar je gevraagd. Ik houd het warm 😉', 'Een paar scouts hebben gebeld. Geduld, het komt.', 'Je naam valt vaker dan je denkt. Rustig blijven.']], band:[0, 1], focus:-1,
       na(){ let k = []; try { k = kandidaatClubs(); } catch {} if (!k.length || rnd() < .4) return null; const c = CLUBS[pick(k)]; return c ? `${c.n} heeft naar je gevraagd. Niks zeggen, ik houd je op de hoogte.` : null; }},
-    speeltijd:{l:'😤 Klagen over je speeltijd', jij:['Ik speel veel te weinig. Kunt u niet met de trainer praten?', 'Ik zit alweer op de bank. Dit gaat zo niet.', 'Ik moet spelen. Anders ga ik weg.'],
+    speeltijd:{l:'😤 Klagen over je speeltijd', als:() => isSpeler(), jij:['Ik speel veel te weinig. Kunt u niet met de trainer praten?', 'Ik zit alweer op de bank. Dit gaat zo niet.', 'Ik moet spelen. Anders ga ik weg.'],
       re:[['Klagen helpt niet. Laat het zien op de training.', 'Rustig. Zo werkt het niet.', 'Ik ga niet bij de trainer zeuren voor je.'], ['Ik snap je. Ik bel de technisch directeur even.', 'Geef het een paar weken. Anders zoeken we iets anders.', 'Ik houd het in de gaten. Blijf hard werken 💪']], band:[-1, 1], moraal:1},
-    contract:{l:'📄 Praten over je contract', jij:['Hoe staat het met mijn contract?', 'Kunnen we niet om een beter contract vragen?', 'Wanneer gaan we praten over verlengen?'],
+    contract:{l:'📄 Praten over je contract', als:() => isSpeler(), jij:['Hoe staat het met mijn contract?', 'Kunnen we niet om een beter contract vragen?', 'Wanneer gaan we praten over verlengen?'],
       re:[['Eerst presteren, dan praten.', 'Daar is het nu niet het moment voor.', 'Ik kijk er later naar.'], ['Ik heb al een paar ideeën. Laat het aan mij over 😉', 'Goed dat je het vraagt. Ik ga het aankaarten.', 'We wachten op het juiste moment. Dan slaan we toe 💼']], band:[0, 1],
       na(c, w){ const n = S.sp.contract ?? 1; if (n <= 0) return 'Je contract loopt af. Nu moeten we beslissen: blijven of vertrekken.'; if (n === 1) return 'Nog één jaar. Dit is ons moment: goed spelen, dan stijgt je prijs.'; return w && rnd() < .5 ? `Je hebt nog ${n} jaar. Geen haast, maar ik denk al vooruit.` : null; }},
   },
   maat:{
-    drinken:{l:'🍻 Na de training wat drinken', jij:['Na de training een biertje? 🍻', 'Zin om straks wat te drinken? Ik trakteer.', 'Terrasje na de training? ☀️'],
+    drinken:{get l(){ return isSpeler() ? '🍻 Na de training wat drinken' : '🍻 Een biertje drinken'; }, jij:['Na de training een biertje? 🍻', 'Zin om straks wat te drinken? Ik trakteer.', 'Terrasje na de training? ☀️'],
       re:[['Kan niet vandaag, sorry.', 'Misschien een andere keer.', 'Hm, ik ben moe.'], ['Altijd! 🍻', 'Ik ben erbij. Jij betaalt 😏', 'Goed plan, ik heb dorst 😂']], band:[1, 4], moraal:2},
     gamen:{l:'🎮 Gamen', jij:['Vanavond online? 🎮', 'Ik heb het nieuwe spel. Zin om mee te doen?', 'Even een potje vanavond?'],
       re:[['Vanavond niet, sorry.', 'Weet niet of ik tijd heb.', 'Misschien later.'], ['Ik log om 9 uur in 🎮', 'Jij gaat eraan 😎', 'Deal! Headset op 🎧']], band:[1, 3], moraal:1},
-    trainer:{l:'🙊 Grap over de trainer', jij:['Zag je het hoofd van de trainer bij die oefening? 😂', 'Trainer heeft weer zijn lievelingsjas aan 🙈', 'Nog één keer "intensiteit" en ik ga gillen 😂'],
+    trainer:{l:'🙊 Grap over de trainer', als:() => isSpeler(), jij:['Zag je het hoofd van de trainer bij die oefening? 😂', 'Trainer heeft weer zijn lievelingsjas aan 🙈', 'Nog één keer "intensiteit" en ik ga gillen 😂'],
       re:[['Haha. Pas maar op wat je zegt.', 'Lol, zeg dat maar niet hardop.', 'Hm, ik weet niet hoor.'], ['HAHAHA ik lig dubbel 😂', 'Ik kon me niet inhouden op de training 💀', 'Stop, straks hoort hij het 😂']], band:[1, 3], moraal:1,
       na(c){ const m = maatVan(c); if ((m ? samen(m) : true) && rnd() < .06){ mod('vert', -1); if (S.week && S.week.tekst) S.week.tekst.push('Je grap over de trainer gaat rond in de groepsapp. De trainer krijgt het te horen (vertrouwen −1).'); } return null; }},
   },
@@ -327,8 +331,8 @@ const OPTIES = {
 };
 
 // Je beste vriend: in jouw team, of bij een andere club (journey.js)
-const samenTeam = () => { try { return vriendBijJou(); } catch { return false; } };
-const elders = () => { try { return vriendActief() && !vriendGestopt() && !vriendBijJou(); } catch { return false; } };
+const samenTeam = () => { try { return isSpeler() && vriendBijJou(); } catch { return false; } };
+const elders = () => { try { return vriendActief() && !vriendGestopt() && !samenTeam(); } catch { return false; } };
 const vriendClub = () => { try { return vriendClubNaam() || `${vw.zijn} club`; } catch { return `${vw.zijn} club`; } };
 const VRAAG_VRIEND_TEAM = [['Wie is er morgen als eerste op de training? 😏', 'Ik! Ik zet de wekker extra vroeg ⏰', 'Zie je wel.'], ['Geef jij zaterdag eens een assist op mij? 😂', 'Als jij eens vrijloopt 😂', 'We zien wel.'], ['Zag je hoe de trainer keek na dat partijtje? 😬', 'Haha ja! Morgen laten we zien wat we kunnen 💪', 'Nee.']];
 const VRAAG_VRIEND_ELDERS = () => [[`Kom je een keer kijken bij ${vriendClub()}? Ik regel kaartjes 🎟️`, 'Zeker! Zeg maar wanneer 🙌', 'Als ik tijd heb.'], ['Als we ooit tegen elkaar spelen, ga ik je poorten 😎', 'Dat zien we dan wel 😏 Ik ben er klaar voor', 'Haha, droom maar.']];
@@ -338,10 +342,11 @@ const VRAAG = {
   vriendOud:[['Trouwens, wanneer kom je weer eens langs?', 'Snel! Ik app je deze week een datum 🤝', 'Weet ik nog niet.'], ['Zag je die goal van gisteren in de Champions League? 🔥', 'Belachelijk! Die ga ik op de training proberen 😂', 'Nee, gemist.'], ['Hoe is het eigenlijk in de kleedkamer bij jullie?', 'Goed! Ik vertel je alles als we elkaar zien 😄', 'Gaat wel.']],
   partner:[['Wat wil je vanavond eten? 🍝', 'Laat mij maar koken vanavond 😘', 'Maakt niet uit.'], ['Kom je vanavond op tijd thuis?', 'Ja! Ik kom meteen na de training ❤️', 'Weet ik nog niet.'], ['Zullen we dit weekend iets leuks doen?', 'Ja! Jij mag kiezen 🥰', 'Misschien, ik moet rusten.']],
   ouders:[['Kom je zondag eten? Ik maak je lievelingseten 🍲', 'Ik kom! Ik neem een toetje mee 😋', 'Ik weet nog niet of het lukt.'], ['Eet je wel genoeg groente?', 'Ja, elke dag 🥦❤️', 'Ja ja...'], ['Opa wil je graag weer eens zien. Bel je hem?', 'Ik bel hem vanavond, beloofd!', 'Misschien later.']],
-  agent:[['Even tussendoor: hoe voel je je bij de club?', 'Goed! Ik zit hier op mijn plek.', 'Wisselend. Hou je ogen open.'], ['Zin in een interview volgende week? Goed voor je naam.', 'Prima, regel het maar.', 'Liever niet.'], ['Blijf je fit? Clubs kijken ook naar je fitheid.', 'Ik werk elke dag extra 💪', 'Ja ja, ik weet het.']],
-  maat:[['Trouwens, kom je zaterdag op mijn verjaardag? 🎂', 'Natuurlijk! Ik neem iets lekkers mee 🎁', 'Ik zie nog even.'], ['Hoe is het met je blessuregevoel? Alles goed?', 'Prima, top fit 💪 Dank je!', 'Gaat wel.'], ['Samen extra schieten morgen?', 'Ja! Om 9 uur op het veld ⚽', 'Morgen niet.']],
+  get agent(){ return isSpeler() ? this.agentSpeler : [['Hoe bevalt het leven na je spelerscarrière?', 'Heerlijk! Ik had het eerder moeten doen 😄', 'Wennen.'], ['Zin in een interview over je nieuwe rol?', 'Prima, regel het maar.', 'Liever niet.']]; },
+  agentSpeler:[['Even tussendoor: hoe voel je je bij de club?', 'Goed! Ik zit hier op mijn plek.', 'Wisselend. Hou je ogen open.'], ['Zin in een interview volgende week? Goed voor je naam.', 'Prima, regel het maar.', 'Liever niet.'], ['Blijf je fit? Clubs kijken ook naar je fitheid.', 'Ik werk elke dag extra 💪', 'Ja ja, ik weet het.']],
+  get maat(){ return [['Trouwens, kom je zaterdag op mijn verjaardag? 🎂', 'Natuurlijk! Ik neem iets lekkers mee 🎁', 'Ik zie nog even.'], ['Hoe is het met je blessuregevoel? Alles goed?', 'Prima, top fit 💪 Dank je!', 'Gaat wel.'], ['Samen extra schieten morgen?', 'Ja! Om 9 uur op het veld ⚽', 'Morgen niet.']].filter(v => isSpeler() || !/blessure|training|trainer|wedstrijd/i.test(v[0])); },
   kind:[['Kom je kijken bij mijn wedstrijd? 🥺', 'Ik ben er! Ik sta vooraan te juichen 📣', 'Ik weet niet of het lukt...'], ['Mag ik een nieuwe voetbal? 😇', 'Natuurlijk, kanjer ⚽', 'We zien wel.'], ['Wanneer kom je weer?', 'Dit weekend! Ik beloof het 🤗', 'Binnenkort.']],
-  ex:[['Gaat het wel goed met je? Echt?', 'Ja, het gaat goed. Dank je dat je het vraagt.', 'Prima.'], ['Ik zag je laatst op tv. Je speelde goed.', 'Dank je, dat is lief 😊', 'Oké.'], ['Zullen we een keer koffie drinken? Gewoon als vrienden.', 'Is goed. Gewoon als vrienden ☕', 'Liever niet.']],
+  get ex(){ return [['Gaat het wel goed met je? Echt?', 'Ja, het gaat goed. Dank je dat je het vraagt.', 'Prima.'], [perRol('Ik zag je laatst op tv. Je speelde goed.', 'Ik zag je laatst op tv, langs de lijn. Het staat je, trainer zijn.', 'Ik las over je club in de krant. Goed bezig.'), 'Dank je, dat is lief 😊', 'Oké.'], ['Zullen we een keer koffie drinken? Gewoon als vrienden.', 'Is goed. Gewoon als vrienden ☕', 'Liever niet.']]; }, // (een getter: de tekst hangt af van je rol nu)
 };
 
 function opties(c){ return OPTIES[c.soort] || {}; }

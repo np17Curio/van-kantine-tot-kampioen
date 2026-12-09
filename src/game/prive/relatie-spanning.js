@@ -11,6 +11,7 @@ import { nachtGevolg } from './onenightstand.js';
 import { modArgwaan } from './argwaan.js';
 import { exGeblokt, exWrok } from './exen.js';
 import { afstandWeek } from './afstand.js';
+import { isSpeler } from './rol.js';
 
 /* ===================== Verleiding en spanning in je relatie, gewoon tijdens de week ===================== */
 // Vreemdgaan kon eerst alleen als je ging feesten (verleidingen.js), en dan vooral als het thuis slecht ging.
@@ -26,7 +27,7 @@ const geld = n => { S.sp.geld = Math.max(0, (S.sp.geld || 0) - n); };
 // Waar het gebeurt. tekst(naam, lief) → de situatie. nummer: hoe heet 'nummers uitwisselen' hier. publiek: kan de pers het zien.
 const PLEKKEN = [
   {id:'hotel', tekst:(n, l) => `Na de uitwedstrijd zit je nog even in de hotelbar. ${n} zit twee krukken verder en vraagt of je die ${isProf() ? 'voetballer van tv' : 'jongen van het voetbalteam'} bent. Jullie praten tot de bar dichtgaat. ${l} slaapt al lang.`, nummer:'Nummers uitwisselen', publiek:true},
-  {id:'fysio', tekst:(n) => `${n}, ${pa.ze === 'ze' ? 'de nieuwe fysiotherapeute' : 'de nieuwe fysiotherapeut'} van de club, masseert je kuit wat langer dan nodig. "Je bent zo gespannen. Zullen we na het werk eens wat drinken?"`, nummer:'Ja zeggen op dat drankje'},
+  {id:'fysio', als:() => isSpeler(), tekst:(n) => `${n}, ${pa.ze === 'ze' ? 'de nieuwe fysiotherapeute' : 'de nieuwe fysiotherapeut'} van de club, masseert je kuit wat langer dan nodig. "Je bent zo gespannen. Zullen we na het werk eens wat drinken?"`, nummer:'Ja zeggen op dat drankje'},
   {id:'dm', als:() => isProf(), tekst:(n) => `Je krijgt een DM van ${n}, iemand met honderdduizenden volgers. Een foto, een knipoog en: "Als je ooit zin hebt in gezelschap... 😘"`, nummer:'Terugsturen', geenZoen:true},
   {id:'bruiloft', tekst:(n, l) => `Op de bruiloft van een ploeggenoot zit je naast ${n}. ${l} kon niet mee. Na de wijn wordt het dansen, en het dansen wordt steeds dichterbij.`, nummer:'Nummers uitwisselen', publiek:true},
   {id:'reunie', tekst:(n) => `Op een schoolreünie zie je ${n} terug, je eerste grote liefde. "Ik heb zo vaak aan je gedacht," zegt ${pa.ze}. Het voelt alsof er geen tijd voorbij is gegaan.`, nummer:'Nummers uitwisselen'},
