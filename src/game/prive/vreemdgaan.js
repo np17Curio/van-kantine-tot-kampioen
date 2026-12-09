@@ -65,6 +65,8 @@ export function verleidingEvent(){
 export function vreemdWeek(eerste){
   const sp = S.sp, r = sp.relatie; if (eerste || !r || !r.geheim || S.wachtEv) return;
   const g = r.geheim; g.weken++;
+  // de affaire is voorbij (geen contact meer): dan is het geen lopende affaire meer, en zakt het geheim op den duur weg
+  if (g.affaire && !flirt(g.naam)){ g.affaire = false; g.weken = Math.min(g.weken, 8); }
   if (g.affaire){ mod('moraal', 1); mod('focus', -2); }
   // oude opslag: "de ander appt je over een paar weken" werd een flirt via de telefoon (flirt.js)
   if (g.app !== undefined){ if (g.app != null && !flirt(g.naam)) startFlirt(g.naam); delete g.app; }

@@ -28,15 +28,20 @@ function verdachte(){ const l = actief(); if (l.length) return pick(l).naam; con
 export function argwaanWeek(eerste){
   const sp = S && S.sp, r = sp && sp.relatie; if (eerste || !r || sp.leeftijd < 18) return;
   if (r.argwaan == null) r.argwaan = 0;
-  const l = flirts(), g = r.geheim;
+  const l = flirts(), g0 = r.geheim;
+  // een oud geheim met iemand met wie je geen contact meer hebt, laat je partner niet meer achterdochtig worden
+  const g = g0 && l.some(f => f.naam === g0.naam) ? g0 : null;
   // groei: elk contact telt (verder in het contact = sneller), plus het geheim
   let groei = 0;
   for (const f of l) groei += (f.stil > 0 ? .3 : 1) * (f.fase === 'affaire' ? 3 : f.fase === 'afspreken' ? 1.8 : .8) + (f.dubbel ? 1 : 0);
   if (g) groei += g.ernst * .5 + (g.affaire ? 1 : 0) + (g.foto ? 1.5 : 0);
   if (l.length >= 2) groei += l.length; // meerdere tegelijk: je telefoon staat niet stil
   if (groei > 0){ const goed = (r.band ?? 50) >= 75 ? .8 : 1; modArgwaan(Math.round(groei * goed * (.2 + rnd() * .4))); } // (rustig: een affaire valt pas na een paar maanden echt op)
-  else modArgwaan(-(rnd() < .6 ? 2 : 1));
+  else modArgwaan(-randInt(3, 5)); // (niks te verbergen: het wantrouwen zakt sneller weg)
   const a = argwaan();
+  // Niks (meer) te verbergen: geen telefooncontrole of confrontatie meer, hooguit af en toe een onzeker appje als het wantrouwen nog hoog is
+  if (!l.length && !g){ r.argEv = (r.argEv ?? 10) + 1; if (r.argWacht == null) r.argWacht = randInt(3, 5);
+    if (--r.argWacht <= 0){ r.argWacht = randInt(4, 7); if (a >= 35 && rnd() < .3) stuurArgwaan(); } return; }
   r.argEv = (r.argEv ?? 10) + 1;
   // confrontatie: de maat is vol
   if (a >= 100 && !S.wachtEv && r.argEv >= 2){ r.argEv = 0; S.wachtEv = confrontatieEvent(); return; }

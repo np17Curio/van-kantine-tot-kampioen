@@ -468,6 +468,7 @@ function rondAfBeker(L){
     const prijs = `${BEKERS[k].naam} ${seizoenLabel()}`; T0.prijzen.push(prijs); T0.hist.push(`${seizoenLabel()}: ${BEKERS[k].naam} gewonnen met ${c.n}`);
     T0.bekerWinst = (T0.bekerWinst || 0) + (k === 'cl' ? 2 : 1); T0.rep = clamp(T0.rep + (k === 'cl' ? 10 : k === 'eur' ? 6 : 4), 0, 100); T0.bestuur = clamp(T0.bestuur + 15, 0, 100); fans(15);
     regels.unshift(`🏆 ${c.n} wint de ${BEKERS[k].naam}! Je spelers gooien je in de lucht.`);
+    S.huldiging = {soort:'beker', prijs:BEKERS[k].naam, clubId:T0.club}; // de huldiging, net als als speler (render/huldigingscene.js, via core/ui.js)
     krantMelding(`${c.n} wint de ${BEKERS[k].naam}!`, `Trainer ${S.sp.naam} pakt de beker${pens ? ' na strafschoppen' : ''}. "Dit is voor de fans."`, KRANTEN[0]);
   } else if (winst){ fans(3); T0.bestuur = clamp(T0.bestuur + 2, 0, 100); regels.unshift(`Door naar de ${bekerRondeNaam(k, B.rondes.length).toLowerCase()} van de ${BEKERS[k].naam}!`); }
   else { fans(-3); regels.unshift(`Uitgeschakeld in de ${L.beker.ronde.toLowerCase()} van de ${BEKERS[k].naam}.`); }
@@ -517,7 +518,7 @@ export function trainerSeizoenEinde(){
   const T0 = S.trainer, c = CLUBS[T0.club], t = c.t, plek = (T0.o23 ? o23Stand() : stand(t)).indexOf(T0.club) + 1, prijzen = [];
   zorgVoorTrainer();
   if (T0.o23) return o23SeizoenEinde(T0, c, t, plek);
-  if (plek === 1){ prijzen.push(`Kampioen als trainer: ${DIVS[t]} ${seizoenLabel()}`); T0.bestuur = clamp(T0.bestuur + 25, 0, 100); }
+  if (plek === 1){ prijzen.push(`Kampioen als trainer: ${DIVS[t]} ${seizoenLabel()}`); T0.bestuur = clamp(T0.bestuur + 25, 0, 100); if (!S.huldiging) S.huldiging = {soort:'titel', prijs:DIVS[t], clubId:T0.club}; }
   const o = oordeel();
   const wissels = bepaalPromotie(), mijn = wissels.find(x => x.id === T0.club);
   T0.prijzen.push(...prijzen); T0.seizoenen++;
@@ -540,7 +541,7 @@ export function trainerSeizoenEinde(){
 }
 // Einde van een seizoen bij de O23: het oordeel van de technisch directeur, en je naam als trainer groeit
 function o23SeizoenEinde(T0, c, t, plek){
-  const prijzen = []; if (plek === 1) prijzen.push(`Kampioen met de O23 van ${c.n} ${seizoenLabel()}`);
+  const prijzen = []; if (plek === 1){ prijzen.push(`Kampioen met de O23 van ${c.n} ${seizoenLabel()}`); if (!S.huldiging) S.huldiging = {soort:'titel', prijs:`O23 ${DIVS[t]}`, clubId:T0.club}; }
   const o = oordeel(), wissels = bepaalPromotie();
   T0.prijzen.push(...prijzen); T0.seizoenen++; coach().o23Sz++;
   T0.rep = clamp(T0.rep + (o.uit === 'tevreden' ? 8 : o.uit === 'waarschuwing' ? 2 : -4) + (plek === 1 ? 6 : plek <= 3 ? 2 : 0) + (T0.sz.door || 0) * 2, 0, 100);
