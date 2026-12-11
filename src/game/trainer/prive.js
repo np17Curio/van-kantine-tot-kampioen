@@ -14,6 +14,7 @@ import { scoutWeek } from './scouting.js';
 import { verhuurWeek } from './verhuur.js';
 import { kampTalentWeek } from '../prive/voetbalschool.js';
 import { eisenWeek } from './eisen-spelers.js';
+import { contractenWeek } from './contracten.js';
 
 /* ===================== Trainer: je privéleven gaat gewoon door ===================== */
 // Je salaris als trainer: hangt af van de league en je naam. Bij een O23 een bescheiden jeugdtrainerssalaris
@@ -43,5 +44,6 @@ export function trainerPriveWeek(){
   verhuurWeek(); // (verhuur.js: je verhuurde spelers spelen bij hun huurclub)
   kampTalentWeek(false); // (voetbalschool.js: een talent van je voetbalkamp komt naar je ploeg)
   eisenWeek(); // (eisen-spelers.js: spelers die meer willen, een transferverzoek, een uitzonderlijk bod)
+  contractenWeek(); // (contracten.js: aflopende contracten, clubs die azen, afscheid van een icoon)
   if (S.wachtEv){ S.ev = S.wachtEv; S.wachtEv = null; S.fase = 'event'; }
 }

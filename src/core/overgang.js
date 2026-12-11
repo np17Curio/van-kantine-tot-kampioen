@@ -2,7 +2,7 @@
 // Wissel je van scherm (week → wedstrijd → gebeurtenis → eindstand), dan ligt het nieuwe scherm eerst onder een raster van
 // pixelblokken die schuin van linksboven naar rechtsonder wegklappen. Kort (±0,4 s), en niet bij "minder beweging" of als
 // animaties uit staan. Binnen hetzelfde scherm (elke klik tekent opnieuw) gebeurt er niks.
-const SCHERMEN = new Set(['week', 'event', 'match', 'matchEnd', 'venster', 'oproep', 'seizoenEinde', 'ontwikkeling', 'toernooi', 'toernooiEinde', 'clubloos',
+const SCHERMEN = new Set(['bondscoach', 'week', 'event', 'match', 'matchEnd', 'venster', 'oproep', 'seizoenEinde', 'ontwikkeling', 'toernooi', 'toernooiEinde', 'clubloos',
   'trainer', 'trainerLive', 'trainerUitslag', 'trainerSeizoen']);
 const KLEUR = {match:'wedstrijd', trainerLive:'wedstrijd', event:'event', seizoenEinde:'einde', toernooiEinde:'einde'};
 let vorige = null, bezig = null;

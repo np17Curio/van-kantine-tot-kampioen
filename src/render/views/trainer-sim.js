@@ -15,7 +15,7 @@ export function vDuelMelding(fx){
 }
 // De knoppen onder Live en Snel spelen
 export function vSimKnoppen(){
-  return `<div class="rij" style="margin-top:8px">${knop('⏩ Simuleer tot het volgende belangrijke moment', () => simuleerTrainer('moment'), 'klein', 'title="Snel spelen, week na week, tot er een belangrijke wedstrijd komt, het transfervenster opengaat, er een bod ligt, een speler bij je aanklopt of er iets in je privéleven gebeurt."')}${knop('⏭ Rest van het seizoen', () => simuleerTrainer('seizoen'), 'klein', 'data-bevestig="Je assistent speelt alle wedstrijden tot het einde van het seizoen, ook de belangrijke. Problemen in de kleedkamer lost hij op de rustige manier op en in de winterstop doet hij geen transfers. Je stopt alleen nog bij een gebeurtenis, een bod op een speler of ontslag." data-ja="Simuleren"')}</div>`;
+  return `<div class="rij" style="margin-top:8px">${knop('⏩ Simuleer tot het volgende belangrijke moment', () => simuleerTrainer('moment'), 'klein', 'title="Snel spelen, week na week, tot er een belangrijke wedstrijd komt, het transfervenster opengaat, er een bod ligt, een speler bij je aanklopt of er iets in je privéleven gebeurt."')}${knop('⏭ Rest van het seizoen', () => simuleerTrainer('seizoen'), 'klein', 'data-bevestig="Je assistent speelt alle wedstrijden tot het einde van het seizoen, ook de belangrijke. Problemen in de kleedkamer lost hij op de rustige manier op en in de winterstop doet hij geen transfers. Gebeurtenissen en appjes handel je af zoals een gewone trainer, en je maakt tijd voor je partner. Het simuleren stopt alleen als je ontslagen wordt." data-ja="Simuleren"')}</div>`;
 }
 // Na het simuleren: wat er gebeurde, en waarom het stopte
 const STOP = {duel:'⭐', venster:'🔄', bod:'💰', drama:'🗣️', pers:'🎤', event:'📩', geboorte:'👶', ontslag:'⛔', seizoen:'🏁', opstelling:'🩹', vast:'⚠️', uitslag:'📋', anders:'⏸'};
@@ -29,7 +29,7 @@ export function vSimOverzicht(){
     <p class="melding">${STOP[V.reden] || '⏸'} <b>Gestopt:</b> ${esc(V.uitleg)}</p>
     ${n ? `<ul class="klein-tekst" style="margin:6px 0 0 18px;columns:2 220px">${V.wed.map(uitslag).join('')}</ul>` : ''}
     ${V.aangevuld ? `<p class="muted klein-tekst">Je assistent verving ${V.aangevuld} keer een geblesseerde of geschorste speler in je opstelling.</p>` : ''}
-    ${V.auto && V.auto.length ? `<p class="muted klein-tekst">Je assistent regelde ${V.auto.length === 1 ? 'een kleinigheid' : V.auto.length + ' kleinigheden'} in de kleedkamer: ${V.auto.map(esc).join(' ')}</p>` : ''}
+    ${(V.prive || []).length ? `<p class="muted klein-tekst">Onderweg geregeld: ${V.prive.map(esc).join(' · ')}</p>` : ''}${V.auto && V.auto.length ? `<p class="muted klein-tekst">Je assistent regelde ${V.auto.length === 1 ? 'een kleinigheid' : V.auto.length + ' kleinigheden'} in de kleedkamer: ${V.auto.map(esc).join(' ')}</p>` : ''}
     ${V.krant.length ? `<p class="muted klein-tekst">In de krant: ${V.krant.slice(0, 5).map(esc).join(' · ')}</p>` : ''}
     ${knop('Sluiten', () => { T0.sim = null; }, 'klein', 'data-blijf')}</div>`;
 }

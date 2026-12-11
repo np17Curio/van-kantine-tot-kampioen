@@ -1,4 +1,7 @@
 import { vMatenTrainer } from './maten.js';
+import { contractenBadge, vContracten } from './trainer-contracten.js';
+import { vBondsAanbod } from './trainer-bondscoach.js';
+import { vOudeClubBod, vTrainerNalatenschap } from './trainer-nalatenschap.js';
 import { matenTrainer } from '../../game/team/maten.js';
 import { S, seizoenLabel, tmp } from '../../core/state.js';
 import { act, keuzeKnop, knop, tabBalk } from '../../core/ui.js';
@@ -35,7 +38,7 @@ export function vTrainerAanbod(){
     <p>${esc(uitleg)}</p></div>
     <div class="aanbod">${l.map(a => { const {id, land, c, div} = aanbodInfo(a);
       if (land) return `<div class="bod"><span class="label">🌍 ${esc(land)}</span><div class="club"><span>${esc(c.n)}</span></div><span class="niv">${esc(div)} · sterkte ${c.s}</span><p class="muted klein-tekst">Je verhuist naar ${esc(land)}: nieuwe competitie, nieuwe spelers, nieuwe kranten.</p>${keuzeKnop('Trainer worden', '', () => kiesTrainerClub(a))}</div>`;
-      return `<div class="bod"><div class="club">${clubLogo(id, 40)}<span>${esc(c.n)}${o23 ? ' O23' : ''}</span></div><span class="niv">${div} · sterkte ${o23 ? `O23 ±${c.s - 10}` : c.s}</span>${keuzeKnop(o23 ? 'Trainer van de O23' : 'Trainer worden', '', () => kiesTrainerClub(a))}</div>`; }).join('')}</div>
+      return `<div class="bod">${vOudeClubBod(a)}<div class="club">${clubLogo(id, 40)}<span>${esc(c.n)}${o23 ? ' O23' : ''}</span></div><span class="niv">${div} · sterkte ${o23 ? `O23 ±${c.s - 10}` : c.s}</span>${keuzeKnop(o23 ? 'Trainer van de O23' : 'Trainer worden', '', () => kiesTrainerClub(a))}</div>`; }).join('')}</div>
     ${S.trainer ? `<div class="rij">${knop('Stoppen met trainer zijn', () => { tmp.stopTrainerVraag = true; }, 'klein', 'data-blijf')}</div>${vStopVraag()}` : ''}`;
 }
 const STAAT = {gehaald:['Gehaald', 'r-veilig'], koers:['Op koers', 'r-gem'], bijna:['Net niet', 'r-gem'], gevaar:['In gevaar', 'r-riskant']};
@@ -189,9 +192,9 @@ export function vTrainer(){
   if (!T0.eisen.gezien) return `<div class="verhaal"><span class="label">Trainer van ${esc(naam)} · ${seizoenLabel()}</span><h2>${o23 ? 'De eisen van de technisch directeur' : 'De eisen van het bestuur'}</h2>
       <p>${o23 ? `De technisch directeur van ${esc(c.n)} roept je bij zich: "Bij de O23 draait het om talenten klaarstomen voor het eerste. Dit verwachten we ${T0.eisen.halverwege ? 'de rest van' : ''} dit seizoen."` : `De voorzitter roept je bij zich: "Dit verwachten we ${T0.eisen.halverwege ? 'de rest van' : ''} dit seizoen van je." ${esc(c.n)} is op papier de nummer ${T0.eisen.rang} van de ${DIVS[c.t]}.`}</p></div>
     ${vEisen(false)}${o23 ? '' : `<p class="muted">Budget voor transfers: <b>${geldTxt(T0.budget)}</b>${vensterOpen() ? ' · het transfervenster is open' : ''}. Jouw trainersniveau: <b>${trainerNiveau().n}</b>.</p>`}${knop('Begrepen', () => { T0.eisen.gezien = true; })}`;
-  const tab = tmp.trTab === 'transfers' && o23 ? 'talenten' : tmp.trTab === 'talenten' && !o23 ? 'transfers' : tmp.trTab || 'wedstrijd';
-  const tabs = [['wedstrijd', 'Wedstrijd'], ['opstelling', 'Opstelling', geldig() ? null : '!'], o23 ? ['talenten', 'Talenten', mijnSel().some(kanDoorstromen) ? '!' : null] : ['transfers', 'Transfers', vensterOpen() ? '!' : null], ['training', 'Training'], ['staf', 'Staf & cursus', volgendeCursus() && !heeftDiploma(volgendeCursus()) ? '!' : null], ['bestuur', o23 ? 'Directeur' : 'Bestuur', T0.eisen.lijst.some(e => status(e).staat === 'gevaar') ? '!' : null], ['kast', 'Prijzenkast'], ['prive', 'Privé', S.sp.geboorte ? '!' : null]];
-  const inhoud = {wedstrijd:vWedstrijdTab, opstelling:vOpstellingTab, transfers:vTransferTab, talenten:vTalentenTab, training:vTrainingTab, staf:vStafTab, bestuur:vBestuurTab, kast:vPrijzenkast, prive:vPriveTab}[tab]();
+  const tab = tmp.trTab === 'contracten' && o23 ? 'talenten' : tmp.trTab === 'transfers' && o23 ? 'talenten' : tmp.trTab === 'talenten' && !o23 ? 'transfers' : tmp.trTab || 'wedstrijd';
+  const tabs = [['wedstrijd', 'Wedstrijd'], ['opstelling', 'Opstelling', geldig() ? null : '!'], o23 ? ['talenten', 'Talenten', mijnSel().some(kanDoorstromen) ? '!' : null] : ['transfers', 'Transfers', vensterOpen() ? '!' : null], ...(o23 ? [] : [['contracten', 'Contracten', contractenBadge()]]), ['training', 'Training'], ['staf', 'Staf & cursus', volgendeCursus() && !heeftDiploma(volgendeCursus()) ? '!' : null], ['bestuur', o23 ? 'Directeur' : 'Bestuur', T0.eisen.lijst.some(e => status(e).staat === 'gevaar') ? '!' : null], ['kast', 'Prijzenkast'], ['nala', 'Nalatenschap'], ['prive', 'Privé', S.sp.geboorte ? '!' : null]];
+  const inhoud = {wedstrijd:vWedstrijdTab, opstelling:vOpstellingTab, transfers:vTransferTab, talenten:vTalentenTab, contracten:() => vContracten(), training:vTrainingTab, staf:vStafTab, bestuur:vBestuurTab, kast:vPrijzenkast, nala:vTrainerNalatenschap, prive:vPriveTab}[tab]();
   return `<div class="verhaal"><span class="label">Trainer van ${esc(naam)} · ${trainerNiveau().n.toLowerCase()} · week ${S.ronde + 1} van ${AANTAL_RONDES}${S.ronde ? ` · ${pl}e` : ''}</span></div>
     ${T0.bestuur < 35 ? '<p class="melding" style="color:var(--fout);border-color:var(--fout)">Het bestuur wordt ongeduldig. Nog een paar nederlagen en je wordt ontslagen.</p>' : ''}
     ${(() => { try { matenTrainer(); return vMatenTrainer(); } catch (e){ return ''; } })()}
@@ -225,7 +228,7 @@ export function vTrainerSeizoen(){
     ${B ? `<div class="paneel eisen-bestuur"><span class="label">Het oordeel van het bestuur · ${B.score} van 4 punten</span>${B.lijst.map((e, i) => `<div class="eisrij"><span>${i === 0 ? '<b>Hoofdeis</b> · ' : ''}${esc(e.eis)}</span><span class="muted klein-tekst">${esc(e.voortgang || '')}</span><span class="risico ${e.ok ? 'r-veilig' : e.bijna ? 'r-gem' : 'r-riskant'}">${e.ok ? 'Gehaald' : e.bijna ? 'Net niet (1 punt)' : 'Niet gehaald'}</span></div>`).join('')}
       <p class="${ontslagen ? 'fouttxt' : B.uit === 'tevreden' ? 'goedtxt' : ''}">${esc(B.tekst)}</p></div>` : ''}
     <p class="muted">Als trainer: ${T0.totWed} wedstrijden, ${T0.totW} gewonnen (${T0.totWed ? Math.round(100 * T0.totW / T0.totWed) : 0}%). Je trainersreputatie: <b>${Math.round(T0.rep)}</b>${T0.rep >= 52 ? ' · topclubs kennen je naam' : ''}.${E.plek <= 3 ? ' De club investeert: het team wordt sterker.' : ''}</p>
-    ${ontslagen ? knop('Op zoek naar een nieuwe club', trainerAndereClub) : knop('Volgend seizoen', trainerNieuwSeizoen) + knop('Andere club zoeken', trainerAndereClub, 'hoofd tweede')}`;
+    ${vBondsAanbod()}${ontslagen ? knop('Op zoek naar een nieuwe club', trainerAndereClub) : knop('Volgend seizoen', trainerNieuwSeizoen) + knop('Andere club zoeken', trainerAndereClub, 'hoofd tweede')}`;
 }
 function vO23Seizoen(E, T0, B, ontslagen){
   const tevreden = B && B.uit === 'tevreden', A = heeftDiploma('A');

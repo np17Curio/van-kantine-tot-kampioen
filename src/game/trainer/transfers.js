@@ -27,6 +27,9 @@ export function herbereken(voor){ const c = CLUBS[S.trainer.club]; c.s = clamp(M
 export function maakMarkt(){
   const T0 = S.trainer, mijn = T0.club, t = CLUBS[mijn].t, sel = mijnSel(), ref = refKracht();
   const uit = marktKandidaten(10);
+  // altijd keepers op de markt: minstens één, twee als jouw eerste keeper niet sterk is
+  const kp = sel.filter(x => x.pos === 'K').map(x => x.k), wilK = (kp.length ? Math.max(...kp) : 0) < ref ? 2 : 1, heeftK = uit.filter(m => m.pos === 'K').length;
+  if (heeftK < wilK) uit.push(...marktKandidaten(wilK - heeftK, uit, 'K'));
   // Een toptrainer trekt een ster aan: de beste speler (boven jouw niveau) van een club een league hoger, of van een andere topclub
   if (trainerNiveau().ster){
     const hoger = (t > 1 ? divClubs(t - 1) : divClubs(t).filter(i => i !== mijn));
@@ -38,11 +41,11 @@ export function maakMarkt(){
   ongevraagdeBiedingen(); // (andere clubs kloppen uit zichzelf aan voor jouw spelers)
 }
 // Spelers voor de markt: van clubs rond jouw niveau, vooral op plekken waar je basis zwak is (zonder wie al op de markt staat)
-function marktKandidaten(aantal, al = []){
+function marktKandidaten(aantal, al = [], pos = null){
   const T0 = S.trainer, mijn = T0.club, t = CLUBS[mijn].t, sel = mijnSel(), ref = refKracht();
   const zwak = pos => { const b = sel.filter(x => x.pos === pos && x.basis).map(x => x.k); return b.length ? Math.min(...b) : 0; };
   const clubs = [t - 1, t, t + 1].filter(x => x >= 1 && x <= LAAGSTE).flatMap(x => divClubs(x)).filter(i => i !== mijn);
-  const kand = clubs.flatMap(i => selectie(i).filter(x => x.pos !== 'K' || rnd() < .3).map(x => ({x, van:i})))
+  const kand = clubs.flatMap(i => selectie(i).filter(x => !pos || x.pos === pos).map(x => ({x, van:i})))
     .filter(({x}) => x.k >= ref - 8 && x.k <= ref + 9 && !sel.some(y => y.n === x.n) && !al.some(m => m.n === x.n && m.v === x.v));
   const uit = [], gewicht = ({x}) => 1 + Math.max(0, x.k - zwak(x.pos)) / 3;
   for (let i = 0; i < aantal && kand.length; i++){

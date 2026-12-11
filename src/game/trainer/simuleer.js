@@ -8,7 +8,11 @@ import { dramaAuto, dramaKeuze } from './drama.js';
 import { rivaalClub } from './pers.js';
 import { geldig, vulAan } from './ploeg.js';
 import { o23Stand } from './loopbaan.js';
-import { deadlineDay, vensterSleutel } from './transfers.js';
+import { deadlineDay, vensterSleutel, weigerBod } from './transfers.js';
+import { kiesEvent } from '../gebeurtenissen.js';
+import { appjesBeantwoorden } from '../seizoensim.js';
+import { geefNaam } from '../prive/gezin.js';
+import { clamp, rnd } from '../../core/utils.js';
 
 /* ===================== Trainer: belangrijke wedstrijden en een seizoen simuleren ===================== */
 
@@ -70,6 +74,24 @@ function standDuel(T0, c, W){
 //   dicht zonder transfers). Stopt alleen bij een privégebeurtenis, een bod, ontslag, een opstelling die niet klopt of het einde.
 // Geeft het verslag {wed:[…], reden, uitleg, …} en zet S.trainer.sim (voor het overzicht op het wedstrijdscherm).
 const MAX_STAPPEN = 400;
+// Rest van het seizoen: niets laat het simuleren stoppen behalve ontslag (en het einde van het seizoen).
+// Gebeurtenissen (privé, de kleedkamer, de voorbereiding, contracten) krijgen de keuze van een gewone trainer (sim:true),
+// een baby krijgt de eerste naam, een bod op een speler slaat je assistent af, je appjes beantwoord je warm
+// (net als bij het simuleren als speler) en je maakt tijd voor je partner, zodat jullie band niet wegzakt.
+function regelZelf(V, T0){
+  const sp = S.sp, auto = V.prive || (V.prive = []);
+  for (let n = 0; n < 12 && S.fase === 'event' && S.ev && S.ev.opts && S.ev.opts.length; n++){
+    const i = Math.max(0, S.ev.opts.findIndex(o => o.sim)); const l = S.ev.opts[i].l;
+    try { kiesEvent(i); auto.push(l); } catch (e){ console.error('sim-event', e); S.ev = null; S.fase = 'trainer'; }
+    if (S.fase === 'event' && !S.ev) S.fase = 'trainer';
+  }
+  if (S.fase !== 'trainer') return;
+  if (sp && sp.geboorte && sp.geboorte.opties){ const naam = sp.geboorte.opties[0]; geefNaam(naam); auto.push(`👶 ${naam} is geboren`); }
+  let biedingen = 0; while (T0.bod && biedingen < 10){ weigerBod(); biedingen++; } // (na een bod komt soms meteen het volgende)
+  if (biedingen) auto.push(biedingen === 1 ? 'Je assistent sloeg een bod op een van je spelers af' : `Je assistent sloeg ${biedingen} biedingen op je spelers af`);
+  try { appjesBeantwoorden('trainer'); } catch (e){ console.error('sim-appjes', e); }
+  const r = sp && sp.relatie; if (r && !r.uit && rnd() < .5) r.band = clamp((r.band ?? 50) + 2, 0, 100); // (samen eten, een avondje uit)
+}
 // Kleine kleedkamerzaken (te laat, ruzie, een krantenstuk, een verjaardag) lost je assistent tijdens het simuleren zelf op,
 // met de verstandigste keuze. Alleen grote dingen (een bod, een speler die speeltijd eist) laten het simuleren stoppen.
 const KLEIN_DRAMA = {telaat:0, ruzie:0, media:1, uitje:1};
@@ -85,6 +107,7 @@ export function simuleerTrainer(modus = 'moment'){
   if (T0.venster) T0.simVenster = simVensterSleutel(); // (het venster dat je nu al ziet, hoeft het simuleren niet te stoppen)
   let eerste = true, vorige = null;
   for (let n = 0; n < MAX_STAPPEN; n++){
+    if (modus === 'seizoen') regelZelf(V, T0); // (rest van het seizoen: je assistent en jij regelen alles onderweg)
     // ergens anders beland (een gebeurtenis, het einde van het seizoen, ontslagen …)? Dan stoppen
     if (S.fase !== 'trainer'){ fase(V, T0); break; }
     if (T0.ontslag){ stop('ontslag', 'Je bent ontslagen.'); break; }

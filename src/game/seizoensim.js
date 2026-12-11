@@ -37,13 +37,14 @@ function kiesAntwoord(b){
   return beste;
 }
 // (een antwoord kan een nieuw appje opleveren, zoals het volgende bericht in een gesprek: daarom een paar rondes, anders voelt de ander zich genegeerd)
-function appjesBeantwoorden(){
+// (fase: het scherm waarin je bent; als trainer 'trainer'. Opent een antwoord een gebeurtenis, dan eerst die)
+export function appjesBeantwoorden(fase = 'week'){
   for (let ronde = 0; ronde < 8; ronde++){
     const open = telefoon().berichten.filter(b => b.antw && b.beantwoord == null && !b.eigen && b.soort !== 'media');
     if (!open.length) return;
     let gedaan = 0;
     for (const b of open){
-      if (S.fase !== 'week') return; // (een afspraak opent een gebeurtenis: eerst die)
+      if (S.fase !== fase) return; // (een afspraak opent een gebeurtenis: eerst die)
       const i = kiesAntwoord(b); if (i >= 0){ telAntwoord(b.id, i); gedaan++; }
     }
     if (!gedaan) return;

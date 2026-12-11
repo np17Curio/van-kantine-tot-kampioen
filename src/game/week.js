@@ -1,6 +1,8 @@
 import { kindVoetbalWeek } from './prive/kindvoetbal.js';
 import { clubGroei } from './speler/faciliteiten.js'; // (betere club, betere trainers en faciliteiten: sneller beter)
 import { hoogtepuntWeek } from './speler/hoogtepunten.js';
+import { shirtsWeek } from './speler/shirts.js';
+import { gameRatingWeek } from './speler/game-rating.js';
 import { S, groeiLeeftijd, mod, ovr, tmp, waarde, attr as attrN } from '../core/state.js';
 import { clamp, rnd } from '../core/utils.js';
 import { AANTAL_RONDES, TRAINBAAR, weekFactor } from '../data/gegevens.js';
@@ -51,6 +53,7 @@ import { meldGroei } from './speler/groei-melding.js'; // (de pop-up bij groei: 
 import { kinderenWeek } from './prive/kinderen.js';
 import { stilteWeek } from './telefoon-contact.js';
 import { geheimKindWeek } from './prive/geheim-kind.js';
+import { omkopingWeek } from './speler/omkoping.js';
 
 /* ===================== Week ===================== */
 export function nieuweWeek(eerste){
@@ -86,6 +89,7 @@ export function nieuweWeek(eerste){
   baardWeek(); // begon je op je 15e: rond je 18e begint je baard te groeien
   if (!eerste) agentAanbod(); // goed genoeg geworden voor een betere zaakwaarnemer?
   kalmWeek(eerste);
+  try { omkopingWeek(eerste); } catch (e){ console.error('omkoping', e); } // (omkoping.js: een vreemde die je wil omkopen; vóór tuchtWeek)
   if (!sp.clubloos) tuchtWeek(eerste);
   relatieWeek(eerste); partnerWeek(eerste); onsWeek(eerste); vreemdWeek(eerste); try { spanningWeek(eerste); exVriendWeek(eerste); } catch (e){ console.error('spanning', e); } try { flirtWeek(eerste); argwaanWeek(eerste); liefdesBijwerken(); intiemWeek(eerste); } catch (e){ console.error('flirt', e); } erfgenaamWeek(eerste); try { matenWeek(eerste); } catch (e){ console.error('maten', e); } // (one night stand: een stalker, een zwangerschap of chantage)
   raceWeek(eerste); // je rivaal: de race en zijn blessure
@@ -115,6 +119,7 @@ export function nieuweWeek(eerste){
   verleidingWeek(eerste); // de winterstop van je eerste seizoen: een zaakwaarnemer wil je vriend weghalen (deze week nog, niet een week later)
   kampTalentWeek(eerste); // een talent van je voetbalkamp tekent bij je club (voetbalschool.js)
   hoogtepuntWeek(eerste); // een hoogtepunt van vorige week: met wie deel je het? (hoogtepunten.js)
+  try { shirtsWeek(); gameRatingWeek(); } catch (e){ console.error('shirts/rating', e); } // (shirts.js, game-rating.js)
   doelenWeek(); // seizoensdoelen: het aanbod in week 1, en een melding als een doel gehaald is (seizoen/doelen.js)
   agentKarakterWeek(eerste); // je zaakwaarnemer doet iets dat bij zijn karakter past (transfers/zaakwaarnemer.js)
   try { telefoonWeek(); } catch (e){ console.error('telefoon', e); } // berichten op je telefoon (telefoon-bronnen.js)

@@ -1,0 +1,18 @@
+/* ===================== Prijzenkast (render/views/prijzenkast.js) ===================== */
+.prijzenkast{display:grid;gap:8px}
+.prijzenkast h4{margin:6px 0 0;font-size:.85rem;color:var(--mist);font-family:var(--f-mono);text-transform:uppercase;letter-spacing:.04em}
+.pk-wand{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;padding:10px;border:1px solid var(--lijn);border-radius:8px;background:var(--diep)}
+.pk-shirt{margin:0;display:grid;gap:4px;justify-items:center;text-align:center}
+.pk-tenue{width:56px;height:52px;clip-path:polygon(22% 0,38% 0,50% 10%,62% 0,78% 0,100% 18%,88% 38%,80% 32%,80% 100%,20% 100%,20% 32%,12% 38%,0 18%);
+  image-rendering:pixelated}
+.pk-shirt figcaption{display:grid;font-size:.72rem;line-height:1.25;min-width:0}
+.pk-shirt figcaption b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:96px}
+.pk-shirt figcaption span{color:var(--mist)}
+.pk-shirt figcaption i{color:var(--lamp);font-style:normal}
+.pk-ballen{display:grid;gap:6px}
+.pk-bal{display:flex;gap:8px;align-items:center;font-size:.85rem}
+.pk-bol{font-size:1.3rem}
+.pk-game{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.pk-game li{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-family:var(--f-mono);font-size:.8rem}
+.pk-game b{color:var(--krijt);font-variant-numeric:tabular-nums}
+.pk-game em{font-style:normal;color:#ffd23a}

@@ -26,6 +26,11 @@ import { animPush, reeksStrafschoppen } from '../render/pitch.js';
 import { geldF } from '../data/gegevens.js';
 import { ik } from '../core/geslacht.js';
 import { aanvoerderBonus } from './trainer/aanvoerder.js';
+import { ingespeeldBonus, startVoorbereiding } from './trainer/voorbereiding.js';
+import { contractenSeizoenEinde } from './trainer/contracten.js';
+import { metOudeClub, oudeClubAfscheid, oudeClubNaWedstrijd, oudeClubStart, oudeClubWeg } from './trainer/oude-club.js';
+import { nalaSeizoen, nalaWeek, trainerAfscheid } from './trainer/nalatenschap.js';
+import { bondsAanbodCheck } from './trainer/bondscoach.js';
 import { groteUitslagKrant } from './media/grote-uitslag.js';
 import { SPEEL_LANDEN, thuisLand } from '../data/landen.js';
 import { GAST_START, clubsLand } from '../data/gegevens.js';
@@ -66,12 +71,12 @@ export function trainerAanbiedingen(){
   if (S.trainerAanbodO23){
     const hoog = r >= 55 ? 1 : 2, l = shuffle(divClubs(hoog)).slice(0, 2).concat(shuffle(divClubs(hoog === 1 ? 2 : 1)).slice(0, 1));
     if (lid >= 0 && CLUBS[lid].t >= 1 && !l.includes(lid) && !ex) l.unshift(lid);
-    return [...new Set(l)].filter(id => !(S.trainer && S.trainer.o23 && S.trainer.ontslag && id === S.trainer.club)).slice(0, 4);
+    return metOudeClub([...new Set(l)].filter(id => !(S.trainer && S.trainer.o23 && S.trainer.ontslag && id === S.trainer.club)).slice(0, 4));
   }
   const top = clamp((r >= 68 ? 1 : 2) + ex, magLeague(1) ? 1 : 2, LAAGSTE);
   const lijst = shuffle(divClubs(top)).slice(0, 2).concat(shuffle(divClubs(Math.min(top + 1, LAAGSTE))).slice(0, 1));
   if (lid >= 0 && CLUBS[lid].t >= 1 && magLeague(CLUBS[lid].t) && !lijst.includes(lid) && !ex) lijst.unshift(lid);
-  return [...new Set(lijst)].filter(id => magLeague(CLUBS[id].t)).slice(0, 4).concat(buitenlandAanbod(r, ex));
+  return metOudeClub([...new Set(lijst)].filter(id => magLeague(CLUBS[id].t)).slice(0, 4).concat(buitenlandAanbod(r, ex)));
 }
 // Clubs uit het buitenland die een trainer zoeken: 1 tot 3, als 'Land|id'. Met een grotere naam bellen ook de sterkere clubs.
 // Na een ontslag: wat minder (en zwakkere) clubs.
@@ -178,6 +183,8 @@ export function kiesTrainerClub(keuze){
   else krantMelding(`${S.sp.naam} nieuwe trainer van ${CLUBS[id].n}`, coach().hoofdSz ? 'Een nieuwe uitdaging voor de trainer.' : 'De oud-speler staat voor het eerst langs de lijn als hoofdtrainer.', KRANTEN[CLUBS[id].t]);
   seizoenStart();
   S.fase = 'trainer';
+  oudeClubStart(keuze); // (oude-club.js: terug bij je oude club? Een welkom; daarna de voorbereiding)
+  startVoorbereiding(); // (voorbereiding.js: trainingskamp en oefenwedstrijden; niet halverwege een seizoen)
 }
 // De training van deze week (vlak voor de wedstrijd)
 function doeTraining(T0){
@@ -233,7 +240,7 @@ function bereid(){
   const basisT = T0.o23 ? refKracht() + 1.5 + (elfKracht() - refKracht()) * .9 : c.s + (elfKracht() - refKracht()) * .9 + vormBonus(T0.club);
   let T = basisT + (T0.moraal - 60) / (T0.o23 ? 12 : 8) + // (jonge spelers: het moraal telt iets minder zwaar)
     Math.min(4, T0.totWed / 60) + (W.thuis && !finale ? 2 : 0)
-    + (tr === 'tactiek' ? 1 : 0) + (tr === 'rust' ? -.5 : 0) + (bs === 'motiveren' ? 1 : 0) + (heeftStaf('aanval') ? .7 : 0) + (E ? E.dT : 0) + aanvoerderBonus();
+    + (tr === 'tactiek' ? 1 : 0) + (tr === 'rust' ? -.5 : 0) + (bs === 'motiveren' ? 1 : 0) + (heeftStaf('aanval') ? .7 : 0) + (E ? E.dT : 0) + aanvoerderBonus() + ingespeeldBonus();
   let O = (T0.o23 ? opp.s - 9 + randInt(-2, 2) : opp.s + vormBonus(W.opp)) + (W.thuis || finale ? 0 : 2) - (heeftStaf('keeper') ? .7 : 0) + (E ? E.dO : 0);
   if (heeftStaf('video') && O > T) T += 1;
   let fact = 1;
@@ -441,6 +448,7 @@ function rondAf(L){
   if (T0.o23 && T0.eerste) regels.push(`Het eerste elftal van ${c.n}: ${T0.eerste.thuis ? `${T0.eerste.a}-${T0.eerste.b} tegen ${T0.eerste.opp}` : `${T0.eerste.b}-${T0.eerste.a} bij ${T0.eerste.opp}`}.`);
   for (const x of blessures) regels.push(`${metVoorletter(x)} raakt geblesseerd en is ${x.bles} ${x.bles === 1 ? 'week' : 'weken'} uit de roulatie.`);
   fansNaWedstrijd(L, a, b, regels);
+  oudeClubNaWedstrijd(a, b, regels); // (oude-club.js: extra druk bij je oude club)
   T0.laatste = {opp:opp.n, oppId:L.opp, thuis:L.thuis, a, b, regels, plek:pl, tk:L.tk};
   groteUitslagKrant({wij:T0.o23 ? `${c.n} O23` : c.n, zij:T0.o23 ? `${opp.n} O23` : opp.n, a, b, trainer:S.sp.naam, bron:KRANTEN[c.t]}); // (een hele grote uitslag haalt de krant)
   T0.bespreking = null; T0.drama = T0.drama && T0.drama.klaar ? null : T0.drama; T0.pers = null;
@@ -468,7 +476,7 @@ function rondAfBeker(L){
     const prijs = `${BEKERS[k].naam} ${seizoenLabel()}`; T0.prijzen.push(prijs); T0.hist.push(`${seizoenLabel()}: ${BEKERS[k].naam} gewonnen met ${c.n}`);
     T0.bekerWinst = (T0.bekerWinst || 0) + (k === 'cl' ? 2 : 1); T0.rep = clamp(T0.rep + (k === 'cl' ? 10 : k === 'eur' ? 6 : 4), 0, 100); T0.bestuur = clamp(T0.bestuur + 15, 0, 100); fans(15);
     regels.unshift(`🏆 ${c.n} wint de ${BEKERS[k].naam}! Je spelers gooien je in de lucht.`);
-    S.huldiging = {soort:'beker', prijs:BEKERS[k].naam, clubId:T0.club}; // de huldiging, net als als speler (render/huldigingscene.js, via core/ui.js)
+    S.huldiging = {soort:'beker', prijs:BEKERS[k].naam, clubId:T0.club, trainer:true}; // de huldiging, net als als speler (render/huldigingscene.js, via core/ui.js)
     krantMelding(`${c.n} wint de ${BEKERS[k].naam}!`, `Trainer ${S.sp.naam} pakt de beker${pens ? ' na strafschoppen' : ''}. "Dit is voor de fans."`, KRANTEN[0]);
   } else if (winst){ fans(3); T0.bestuur = clamp(T0.bestuur + 2, 0, 100); regels.unshift(`Door naar de ${bekerRondeNaam(k, B.rondes.length).toLowerCase()} van de ${BEKERS[k].naam}!`); }
   else { fans(-3); regels.unshift(`Uitgeschakeld in de ${L.beker.ronde.toLowerCase()} van de ${BEKERS[k].naam}.`); }
@@ -481,7 +489,7 @@ function rondAfBeker(L){
 function ontslaan(c, reden){
   const T0 = S.trainer;
   T0.ontslagen = (T0.ontslagen || 0) + 1; T0.rep = clamp(T0.rep - 8, 0, 100); T0.hist.push(`${seizoenLabel()}: ontslagen bij ${c.n}`);
-  krantMelding(`${c.n} ontslaat trainer ${S.sp.naam}`, reden, KRANTEN[c.t]); T0.ontslag = true;
+  krantMelding(`${c.n} ontslaat trainer ${S.sp.naam}`, reden, KRANTEN[c.t]); T0.ontslag = true; oudeClubWeg('ontslag');
 }
 // Bekerrondes van deze week: de andere wedstrijden gesimuleerd, die van jouw club in de wachtrij
 function trainerBekerWeek(){
@@ -494,7 +502,7 @@ function trainerBekerWeek(){
 }
 export function trainerVerder(){
   const T0 = S.trainer; S.M = null;
-  if (T0.ontslag){ S.fase = 'trainerAanbod'; S.trainerAanbod = trainerAanbiedingen(); T0.ontslag = false; return; }
+  if (T0.ontslag){ S.fase = 'trainerAanbod'; S.trainerAanbod = trainerAanbiedingen(); T0.ontslag = false; oudeClubAfscheid(); return; }
   if ((T0.bekerQ || []).length){ S.fase = 'trainer'; return; } // nog een bekerwedstrijd deze week
   trainerVolgende();
 }
@@ -511,6 +519,7 @@ function trainerVolgende(){
   if (S.ronde >= WINTER && S.ronde < vensterTot('winter', WINTER) && T0.vensterRonde !== `${S.jaar}|winter` && !T0.venster && !(T0.bekerQ || []).length){ T0.vensterRonde = `${S.jaar}|winter`; openVenster('winter'); } // de winterstop
   S.fase = 'trainer';
   fansWeek(); maakDrama(); maakPersVoor(volgendeWedstrijd());
+  nalaWeek(); // (nalatenschap.js)
   trainerPriveWeek(); // je privéleven (kan een gebeurtenis openen; daarna terug naar de trainer)
 }
 export function trainerSeizoenEinde(){
@@ -518,7 +527,7 @@ export function trainerSeizoenEinde(){
   const T0 = S.trainer, c = CLUBS[T0.club], t = c.t, plek = (T0.o23 ? o23Stand() : stand(t)).indexOf(T0.club) + 1, prijzen = [];
   zorgVoorTrainer();
   if (T0.o23) return o23SeizoenEinde(T0, c, t, plek);
-  if (plek === 1){ prijzen.push(`Kampioen als trainer: ${DIVS[t]} ${seizoenLabel()}`); T0.bestuur = clamp(T0.bestuur + 25, 0, 100); if (!S.huldiging) S.huldiging = {soort:'titel', prijs:DIVS[t], clubId:T0.club}; }
+  if (plek === 1){ prijzen.push(`Kampioen als trainer: ${DIVS[t]} ${seizoenLabel()}`); T0.bestuur = clamp(T0.bestuur + 25, 0, 100); if (!S.huldiging) S.huldiging = {trainer:true, soort:'titel', prijs:DIVS[t], clubId:T0.club}; }
   const o = oordeel();
   const wissels = bepaalPromotie(), mijn = wissels.find(x => x.id === T0.club);
   T0.prijzen.push(...prijzen); T0.seizoenen++;
@@ -534,14 +543,16 @@ export function trainerSeizoenEinde(){
   const tvj = (T0.eisen.rang - plek) + (plek === 1 ? 3 : 0) + (T0.bekerWinst || 0) * 3 + (mijn && mijn.naar < mijn.van ? 2 : 0) + (t === 1 ? 1 : 0);
   if (tvj >= 6 || (plek === 1 && t === 1)){ const p = `Trainer van het Jaar ${seizoenLabel()}`; prijzen.push(p); T0.prijzen.push(p); T0.rep = clamp(T0.rep + 6, 0, 100); krantMelding(`${S.sp.naam} is de Trainer van het Jaar`, `Met ${c.n} ${plek === 1 ? 'kampioen' : `${plek}e`}${T0.bekerWinst ? ' en een beker' : ''}. Zijn collega's kozen hem unaniem.`, KRANTEN[0]); }
   S.trainerEind = {plek, t, prijzen, mijn, clubNaam:c.n, bestuur:o, tvj:prijzen.some(p => /^Trainer van het Jaar/.test(p))};
+  nalaSeizoen();
   bewaarVorig();
   coach().hoofdSz++;
   voerPromotieUit(wissels);
+  bondsAanbodCheck(); // (trainer/bondscoach.js: belt de bond?)
   S.fase = 'trainerSeizoen';
 }
 // Einde van een seizoen bij de O23: het oordeel van de technisch directeur, en je naam als trainer groeit
 function o23SeizoenEinde(T0, c, t, plek){
-  const prijzen = []; if (plek === 1){ prijzen.push(`Kampioen met de O23 van ${c.n} ${seizoenLabel()}`); if (!S.huldiging) S.huldiging = {soort:'titel', prijs:`O23 ${DIVS[t]}`, clubId:T0.club}; }
+  const prijzen = []; if (plek === 1){ prijzen.push(`Kampioen met de O23 van ${c.n} ${seizoenLabel()}`); if (!S.huldiging) S.huldiging = {trainer:true, soort:'titel', prijs:`O23 ${DIVS[t]}`, clubId:T0.club}; }
   const o = oordeel(), wissels = bepaalPromotie();
   T0.prijzen.push(...prijzen); T0.seizoenen++; coach().o23Sz++;
   T0.rep = clamp(T0.rep + (o.uit === 'tevreden' ? 8 : o.uit === 'waarschuwing' ? 2 : -4) + (plek === 1 ? 6 : plek <= 3 ? 2 : 0) + (T0.sz.door || 0) * 2, 0, 100);
@@ -550,6 +561,7 @@ function o23SeizoenEinde(T0, c, t, plek){
   if (o.uit === 'ontslag') ontslaan(c, o.tekst);
   if (plek <= 2 && (T0.sz.door || 0) >= 2){ const p = `Jeugdtrainer van het Jaar ${seizoenLabel()}`; prijzen.push(p); T0.prijzen.push(p); T0.rep = clamp(T0.rep + 4, 0, 100); }
   S.trainerEind = {o23:true, plek, t, prijzen, mijn:null, clubNaam:`${c.n} O23`, bestuur:o, door:T0.sz.door || 0};
+  nalaSeizoen();
   bewaarVorig();
   voerPromotieUit(wissels);
   S.fase = 'trainerSeizoen';
@@ -565,15 +577,18 @@ export function trainerNieuwSeizoen(){
   if (S.sp.leeftijd >= 70) return stopTrainer('Na een lang leven in het voetbal ga je met pensioen. De kantine is naar je vernoemd.');
   if (T0.o23) o23NieuwSeizoen(); // wie 22 wordt vertrekt, nieuwe jeugd komt erbij
   verhuurSeizoenEinde(); // (verhuur.js: gehuurde spelers komen terug, of de club licht de koopoptie)
+  contractenSeizoenEinde(); // (contracten.js: wie niet verlengde, vertrekt transfervrij)
   seizoenStart();
   S.fase = 'trainer';
+  startVoorbereiding();
 }
 // Ontslagen aan het einde van het seizoen, of zelf een andere club zoeken
 export function trainerAndereClub(){
   S.jaar++; S.sp.leeftijd++; S.ronde = 0; S.tab = nieuweTabellen(); S.ss = {wed:0, g:0, a:0, c:[], bods:0};
   S.fase = 'trainerAanbod'; S.trainerAanbod = trainerAanbiedingen(); if (S.trainer) S.trainer.ontslag = false;
+  oudeClubAfscheid();
 }
-export function stopTrainer(reden){ S.trainer.gestopt = true; S.einde = {reden: reden || 'Je stopt als trainer. Tijd voor de achtertuin en de kleinkinderen.'}; S.fase = 'einde'; }
+export function stopTrainer(reden){ S.trainer.gestopt = true; S.einde = {reden: reden || 'Je stopt als trainer. Tijd voor de achtertuin en de kleinkinderen.'}; S.fase = 'einde'; trainerAfscheid(); }
 // Zelf vertrekken bij je club (midden in het seizoen of erna): je bent dan nog gewoon trainer, alleen zonder club.
 // Je krijgt aanbiedingen van andere clubs (niet je oude club). Pas met stopTrainer stop je echt.
 export function trainerVertrek(){
@@ -585,4 +600,5 @@ export function trainerVertrek(){
   T0.vertrek = true; T0.ontslag = false; T0.live = null; T0.bekerQ = [];
   S.trainerAanbod = trainerAanbiedingen().filter(a => a !== T0.club);
   S.fase = 'trainerAanbod';
+  oudeClubAfscheid('vertrek');
 }

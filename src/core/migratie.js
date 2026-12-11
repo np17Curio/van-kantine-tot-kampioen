@@ -19,7 +19,7 @@ export function herstel(st){
   // Versie 6: interlands en zaakwaarnemer. Herkomst wordt eenmalig gevraagd in de trainingsweek
   if (st && st.sp && st.sp.bonds === undefined){ st.sp.bonds = {}; st.sp.land = null; st.sp.agent = {doel:null, antwoord:null, gehaald:false, sugg:null}; st.car.int = st.car.int || {}; }
   // Waar ga je verder als een opgeslagen scherm niet terug kan komen: als trainer in je trainersscherm, anders in je week
-  const terug = st && st.trainer && !st.trainer.gestopt ? 'trainer' : 'week';
+  const terug = st && st.bondscoach && st.bondscoach.actief ? 'bondscoach' : st && st.trainer && !st.trainer.gestopt ? 'trainer' : 'week';
   if (st && st.fase === 'oproep' && !st.oproep) st.fase = terug;
   // Versie 12: focus, school en ouders
   if (st && st.sp){
@@ -46,6 +46,7 @@ export function herstel(st){
   if (st && st.hoofdstuk !== undefined) delete st.hoofdstuk;
   // Een trainer hoort niet in de week van een speler (oude opslag: na een open gebeurtenis kwam je daar terecht)
   if (st && terug === 'trainer' && st.fase === 'week') st.fase = 'trainer';
+  if (st && terug === 'bondscoach' && /^(week|trainer)$/.test(st.fase)) st.fase = 'bondscoach';
   if (st && st.sp && st.sp.journey && st.sp.journey.h !== undefined){ const J = st.sp.journey; J.verleiding = J.h >= 4; delete J.h; J.v = 3; }
   if (st && st.fase === 'event' && !(st.ev && st.ev.opts && typeof st.ev.opts[0].f === 'function')){ st.ev = null; st.fase = terug;
     if (st.hoogNu){ (st.hoogWacht = st.hoogWacht || []).unshift(st.hoogNu); } } // (een hoogtepunt komt volgende week terug)

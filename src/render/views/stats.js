@@ -1,3 +1,4 @@
+import { vMijnPrijzenkast } from './prijzenkast.js';
 import { mijnPlek } from '../../data/plekken.js';
 import { S, club, tmp } from '../../core/state.js';
 import { knop } from '../../core/ui.js';
@@ -30,6 +31,7 @@ export function vStats(){
     ${land.length || toern.length ? `<div class="paneel"><span class="label">Met je land</span>${kast(land, 'Nog geen toernooi gewonnen.')}${toern.map(x => `<p class="muted klein-tekst">${esc(x)}</p>`).join('')}</div>` : ''}
     ${vHandelsmerk()}
     ${vRecords()}
+    ${vMijnPrijzenkast()}
     ${vTegenOud()}
     <div class="paneel"><span class="label">Persoonlijke prijzen</span>${kast(ind, 'Nog geen persoonlijke prijzen.')}<p class="muted klein-tekst">${vrouwenWereld() ? 'Speelster van de Wedstrijd' : 'Man of the Match'} (een 8,5 of hoger): ${C.motm || 0} keer.</p></div>
     ${overig.length ? `<div class="paneel"><span class="label">Buiten het veld</span>${kast(overig, '')}</div>` : ''}

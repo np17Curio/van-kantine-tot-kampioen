@@ -1,0 +1,4 @@
+/* Trainer: jouw nalatenschap en het aanbod van je oude club */
+.nala-kop .nala-bijnaam{font-family:var(--f-display);font-size:clamp(1.2rem,4vw,1.6rem);margin:4px 0}
+.nala-kop .nala-bijnaam b{color:var(--lamp)}
+.oudeclub-label{color:var(--lamp);display:block;margin-bottom:4px}

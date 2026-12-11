@@ -115,6 +115,7 @@ function confetti(c, f, veel){
   });
 }
 
+// info.trainer = {das, nr}: jij bent de trainer (in pak; je spelers gooien je in de slotlus de lucht in)
 // info = {uit (jouw uiterlijk), tenue (club of land), team: [uiterlijk × 4] (teamgenoten), naam (op het spandoek), titel (op het podium),
 //   prijs ('beker' of 'schaal')}. Geeft {frames:[canvas 222×126], lus (vanaf welk beeld de slotlus begint)}
 export function maakHuldiging(info = {}){
@@ -124,9 +125,10 @@ export function maakHuldiging(info = {}){
   const achter = [0, 1].map(j => inkleuren(stadion(naam, titel, j), {...STIJL, ...club}));
   const prijs = PRIJZEN[info.prijs] || BEKER;
   // jij, in je eigen tenue (met de aanvoerdersband als je aanvoerder bent)
-  const ik = lookVan(info.uit || {}, t, {band:!!info.band});
-  const vIk = {kapsel:ik.kapsel, vrouw:ik.vrouw, kleding:'tenue', patroon:ik.patroon, band:ik.band, baard:ik.baard};
-  const palIk = {...ik.kleuren, ...GOUD, '(':club['('], ')':club[')']};
+  // (als trainer: in je pak, met een das in de clubkleuren)
+  const TR = info.trainer, ik = TR ? lookVan(info.uit || {}, null, {kleding:'pak', das:TR.das, nr:TR.nr || 0}) : lookVan(info.uit || {}, t, {band:!!info.band});
+  const vIk = TR ? {kapsel:ik.kapsel, vrouw:ik.vrouw, kleding:'pak', patroon:'effen', baard:ik.baard} : {kapsel:ik.kapsel, vrouw:ik.vrouw, kleding:'tenue', patroon:ik.patroon, band:ik.band, baard:ik.baard};
+  const palIk = {...ik.kleuren, ...(TR ? {w:'#ffffff'} : {}), ...GOUD, '(':club['('], ')':club[')']};
   const SP = [], spelerCv = f => SP[f] || (SP[f] = inkleuren(spelerBeeld(f, vIk, prijs), palIk));
   // het team: vier teamgenoten in hetzelfde tenue, om en om juichend
   const PLEK = [32, 66, 154, 188];
@@ -139,7 +141,9 @@ export function maakHuldiging(info = {}){
     g.drawImage(achter[(f >> 1) % 2], 0, 0);
     // het team (springend: om de beurt een pixel of twee omhoog)
     maten.forEach((m, i) => { const j = (f + i) % 2, sprong = f >= H_MOMENT.boven && (f + i * 3) % 4 < 2 ? 2 : 0; g.drawImage(m.cv[j], m.x - 23, TREDE - 75 - sprong); });
-    g.drawImage(spelerCv(f), SX - 49, TOP - 75);
+    // als trainer: in de slotlus gooien je spelers je (met prijs en al) een paar keer de lucht in
+    const t2 = f - (H_FRAMES - H_LUS), worp = TR && t2 >= 0 && t2 < 12 ? Math.round(Math.sin(Math.PI * (t2 % 6) / 6) * 7) : 0;
+    g.drawImage(spelerCv(f), SX - 49, TOP - 75 - worp);
     // confetti en vuurwerk over alles heen (in sleutels, met de kleuren van de club en het goud)
     const deeltjes = sprite(HW, HH, c => { if (f >= H_MOMENT.vuurwerk - 2) vuurwerk(c, f); if (f >= H_MOMENT.til) confetti(c, f, f >= H_MOMENT.boven); });
     g.drawImage(inkleuren(deeltjes, {...STIJL, ...club}), 0, 0);

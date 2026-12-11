@@ -1,3 +1,4 @@
+import { vTrainerNalatenschap } from './trainer-nalatenschap.js';
 import { S, resetTmp, seizoenLabel, setS, tmp, wis } from '../../core/state.js';
 import { keuzeKnop, knop } from '../../core/ui.js';
 import { clamp, esc, geldTxt } from '../../core/utils.js';
@@ -106,7 +107,7 @@ export function vEinde(){
     ${Object.keys(C.int || {}).length ? `<div><span class="label">Interlands</span>${Object.entries(C.int).map(([n, st]) => `<p>${esc(n)}: ${st.caps} interlands, ${st.g} goals, ${st.a} assists</p>`).join('')}</div>` : ''}
     <div><span class="label">Prijzenkast</span><div class="prijzen" style="margin-top:6px">${C.prijzen.length ? C.prijzen.map(p => `<span class="prijs">${esc(p)}</span>`).join('') : '<span class="muted">Leeg. Maar de kantine was altijd gezellig.</span>'}</div></div>
     <div class="verhaal"><span class="label">Loopbaan</span>${C.hist.map(h => `<p class="muted">${esc(h)}</p>`).join('')}</div>
-    ${S.trainer && S.trainer.gestopt ? vTrainerSamenvatting() : ''}${vNaSamenvatting()}
+    ${S.trainer && S.trainer.gestopt ? vTrainerSamenvatting() + vTrainerNalatenschap() : ''}${vNaSamenvatting()}
     ${vWatNu()}
     ${vErfgenaamKeuze()}
     ${knop('Nieuwe carrière', () => { wis(); setS(null); resetTmp(); }, 'hoofd', 'data-bevestig="Je opgeslagen carrière wordt gewist." data-ja="Ja, opnieuw beginnen"')}`;

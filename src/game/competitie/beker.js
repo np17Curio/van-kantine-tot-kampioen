@@ -1,3 +1,4 @@
+import { shirtsNaWedstrijd } from '../speler/shirts.js';
 import { groteUitslagKrant } from '../media/grote-uitslag.js';
 import { partnerNaWedstrijd } from '../prive/partner.js';
 import { hoogtepunt } from '../speler/hoogtepunten.js';
@@ -228,6 +229,7 @@ export function eindeBeker(){
   M.statusTekst = checkStatus();
   if (speelde && isProf() && M.beker.ronde === 'Finale' && persWaardig() && persInstel() !== 'uit') M.pers = maakPers(M, 'finale');
   if (M.reunie){ M.bekerWinstRonde = winst; reunieNaWedstrijd(M, speelde); }
+  try { shirtsNaWedstrijd(M); } catch (e){ console.error('shirts', e); }
   S.fase = 'matchEnd';
 }
 // Bekerresultaat van een club dit seizoen, rechtstreeks uit het schema (klopt ook na een transfer)

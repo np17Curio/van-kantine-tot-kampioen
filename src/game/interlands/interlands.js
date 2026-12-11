@@ -1,3 +1,4 @@
+import { shirtsNaWedstrijd } from '../speler/shirts.js';
 import { hoogtepunt } from '../speler/hoogtepunten.js';
 import { S, club, gemCijfer, mod, ovr, seizoenLabel } from '../../core/state.js';
 import { sterrenNa } from '../wedstrijd/opdrachten.js';
@@ -104,6 +105,7 @@ export function eindeInterland(){
     if (new Set([sp.herkomst.geboren, sp.herkomst.vader, sp.herkomst.moeder]).size > 1){ S.car.hist.push(`${seizoenLabel()}: kiest definitief voor ${naam}`); M.interTekst.push(`Je hebt een officiële wedstrijd voor ${naam} gespeeld. Vanaf nu kun je alleen nog voor ${naam} uitkomen.`); }
   }
   const o = ovr(sp); if (o > S.car.maxOvr) S.car.maxOvr = o;
+  try { shirtsNaWedstrijd(M); } catch (e){ console.error('shirts', e); }
   S.fase = 'matchEnd';
 }
 export function naInterland(){

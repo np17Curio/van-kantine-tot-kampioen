@@ -70,6 +70,8 @@ export function verwachteBijdrage(rol){
 import { pers } from '../speler/persoonlijkheid.js';
 import { naRivaalDuel, rivaalNaam, rivaalTegen, sleutel, rivaal, RIVAAL_MOMENTEN, rivaalVoorzet, ploegRivaal, zetBand } from '../speler/rivaal.js';
 import { ik, team, vr } from '../../core/geslacht.js';
+import { omkopingAftrap, omkopingNaWedstrijd } from '../speler/omkoping.js';
+import { shirtsNaWedstrijd } from '../speler/shirts.js';
 // Hoe vaak de keeper van een veel sterkere ploeg jouw goal hooguit voorkomt
 export const KEEPER_MAX = .3;
 // VAR: alleen bij de profs (Topdivisie, Eerste Divisie, Europese bekers, interlands). Bij elke goal (van jou, je teamgenoten
@@ -352,6 +354,7 @@ export function startWedstrijd(){
     if (R.voorbereid){ M.rivaalBonus = .08; M.log.push({m:"1'", t:`Je hebt ${team.zijn} wedstrijden geanalyseerd. Je weet precies wat ${team.hij} gaat doen (focus +${focusBoost(8)}).`, k:'info'}); }
     if (R.uitgedaagd) M.log.push({m:"1'", t:'Na jouw woorden in de krant zijn alle ogen op jullie gericht. Dit duel telt dubbel.', k:'info'}); }
   planWedstrijd(M, T, O);
+  try { omkopingAftrap(M); } catch (e){ console.error('omkoping', e); } // (omkoping.js: de afgesproken kaart, penalty of blunders)
   M.log.push({m:"1'", t:`Aftrap! ${rol === 'basis' ? (sp.statusNiveau >= AANV ? 'Met de aanvoerdersband om je arm leid je het team het veld op.' : statusNiveau() <= 1 ? 'De trainer geeft je als bankspeler een kans in de basis. Grijp hem!' : 'Je staat in de basis.') : 'Je begint op de bank.' + reden}`, k:''});
   S.fase = 'match';
   verderSpelen();
@@ -626,6 +629,7 @@ export function eindeWedstrijd(){
   if (M.po) return eindeNacompetitie();
   M.klaar = true;
   const speelde = M.rol === 'basis' || M.rol === 'invaller';
+  try { omkopingNaWedstrijd(M, speelde); } catch (e){ console.error('omkoping', e); }
   if (speelde){
     if (M.us > M.them) M.cijfer += .3; else if (M.us < M.them) M.cijfer -= .3;
     if ((sp.pos === 'VERD' || sp.pos === 'KEEPER') && M.them === 0 && M.rol === 'basis') M.cijfer += sp.pos === 'KEEPER' ? .7 : .5; // (de nul gehouden)
@@ -700,6 +704,7 @@ export function eindeWedstrijd(){
   if (speelde){ if (sp.huur) sp.huur.cijfers.push(M.cijfer); M.o23Tekst = checkO23(); }
   const o = ovr(sp); if (o > S.car.maxOvr) S.car.maxOvr = o;
   const wv = waarde(sp); if (wv > S.car.maxWaarde) S.car.maxWaarde = wv;
+  try { shirtsNaWedstrijd(M); } catch (e){ console.error('shirts', e); }
   S.fase = 'matchEnd';
 }
 
