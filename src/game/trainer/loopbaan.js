@@ -98,7 +98,7 @@ export const STAF = {
   jeugd:   {n:'Jeugdtrainer',    d:'"Jeugd ontwikkelen" werkt vaker, en bij een O23 groeien je talenten sneller.'},
   video:   {n:'Videoanalist',    d:'+1 tegen een sterkere tegenstander.'},
 };
-const BASIS_BUDGET = [40e6, 6e6, 1.2e6, 250e3, 25e3, 5e3];
+export const BASIS_BUDGET = [40e6, 6e6, 1.2e6, 250e3, 25e3, 5e3];
 export const heeftStaf = k => !!(S.trainer && (S.trainer.staf || []).includes(k));
 export const stafKosten = () => S.trainer && S.trainer.o23 ? 0 : Math.round(BASIS_BUDGET[CLUBS[S.trainer.club].t] * geldF() * .05 / 1000) * 1000;
 export function vraagStaf(k){
@@ -193,7 +193,8 @@ const ruis = (x, q) => { if (q > 1) return 0; let h = S.ronde * 31 + S.jaar; for
 // Hoe de assistent een speler waardeert: klasse min vermoeidheid, strenger dan de wedstrijd zelf (die telt pas onder de 60).
 // Een moe basisspeler zakt elke week verder weg; rust nu voorkomt een slechte reeks en blessures later.
 export const moeGrens = q => q >= 2 ? 78 : 75;
-const keus = (x, q) => x.k + ruis(x, q) - Math.max(0, moeGrens(q) - fit(x)) / 2.5 - (fit(x) < 50 ? 3 : 0);
+// Ook boven die grens telt fitheid mee (een beetje): bij bijna even goede spelers kiest hij de frissere
+const keus = (x, q) => x.k + ruis(x, q) - (100 - fit(x)) / 7 - Math.max(0, moeGrens(q) - fit(x)) / 2.5 - (fit(x) < 50 ? 3 : 0);
 function elfVoor(f, q){
   const sel = mijnSel(), ids = [], nu = opst().ids, k2 = x => keus(x, q) + (nu.includes(x.n) ? .3 : 0); // bij twijfel: wie er nu staat blijft staan
   for (const pos of LINIE){ const n = pos === 'K' ? 1 : FORMATIES[f][pos];

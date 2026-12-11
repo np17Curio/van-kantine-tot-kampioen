@@ -28,6 +28,7 @@ import { ik } from '../core/geslacht.js';
 import { aanvoerderBonus } from './trainer/aanvoerder.js';
 import { ingespeeldBonus, startVoorbereiding } from './trainer/voorbereiding.js';
 import { contractenSeizoenEinde } from './trainer/contracten.js';
+import { jeugdSeizoen, jeugdWeek } from './trainer/jeugd.js';
 import { metOudeClub, oudeClubAfscheid, oudeClubNaWedstrijd, oudeClubStart, oudeClubWeg } from './trainer/oude-club.js';
 import { nalaSeizoen, nalaWeek, trainerAfscheid } from './trainer/nalatenschap.js';
 import { bondsAanbodCheck } from './trainer/bondscoach.js';
@@ -519,6 +520,7 @@ function trainerVolgende(){
   if (S.ronde >= WINTER && S.ronde < vensterTot('winter', WINTER) && T0.vensterRonde !== `${S.jaar}|winter` && !T0.venster && !(T0.bekerQ || []).length){ T0.vensterRonde = `${S.jaar}|winter`; openVenster('winter'); } // de winterstop
   S.fase = 'trainer';
   fansWeek(); maakDrama(); maakPersVoor(volgendeWedstrijd());
+  try { jeugdWeek(); } catch (e){ console.error('jeugd', e); } // (trainer/jeugd.js: je talenten groeien)
   nalaWeek(); // (nalatenschap.js)
   trainerPriveWeek(); // je privéleven (kan een gebeurtenis openen; daarna terug naar de trainer)
 }
@@ -578,6 +580,7 @@ export function trainerNieuwSeizoen(){
   if (T0.o23) o23NieuwSeizoen(); // wie 22 wordt vertrekt, nieuwe jeugd komt erbij
   verhuurSeizoenEinde(); // (verhuur.js: gehuurde spelers komen terug, of de club licht de koopoptie)
   contractenSeizoenEinde(); // (contracten.js: wie niet verlengde, vertrekt transfervrij)
+  try { jeugdSeizoen(); } catch (e){ console.error('jeugd', e); } // (trainer/jeugd.js: een jaar ouder, een nieuwe lichting)
   seizoenStart();
   S.fase = 'trainer';
   startVoorbereiding();

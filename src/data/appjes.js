@@ -14,7 +14,6 @@ export const VRIEND_NORMAAL = [
   ["Eerlijk: word je niet een beetje te groot voor ons? Je appt bijna nooit meer 😅", "Nooit! Sorry man, het is druk. Jij bent en blijft mijn beste maat ❤️", "Doe niet zo raar."],
   ["Ik heb vanavond een date 😬 Tips?", "Gewoon jezelf zijn! En laat me morgen weten hoe het ging 😏", "Geen idee, succes."],
   ["Weet je nog toen we die bal door het raam van de buurman schoten? 😂", "Haha ja! We moesten een maand zijn auto wassen 😂", "Vaag."],
-  ["Ik moet je iets vertellen... ik ga trouwen! 💍", "WAT! Gefeliciteerd! Ik hoop dat ik getuige mag zijn 🥹", "Oh, gefeliciteerd."],
   ["Ik heb een slechte week. Niks ergs, gewoon alles zit tegen. Bier?", "Zeg maar waar en wanneer. Ik ben er 🍻", "Ik heb geen tijd."],
   ["Ik heb kaartjes voor een concert volgende maand. Ga je mee als je vrij bent?", "Als ik vrij ben, ben ik erbij! 🎶", "Ik denk het niet."],
   ["Gewoon even checken of alles goed met je gaat. Je hoeft niet altijd sterk te zijn hè.", "Dank je maat, dat betekent veel. Het gaat goed, echt 🙏", "Ja, gaat prima."],
@@ -46,7 +45,6 @@ export const PARTNER_NORMAAL = [
   ["Ik ben trots op je. Niet alleen om het voetbal, maar om wie je bent ❤️", "Wauw... dit maakt mijn dag. Ik hou van je ❤️", "Dank je."],
   ["De kat heeft weer in je voetbalschoenen geslapen 🐱", "Haha, ze ruiken vast naar winnen 😂", "Ugh."],
   ["Ik heb een nieuwe serie gevonden. We beginnen vanavond, niet stiekem verder kijken hè 😏", "Beloofd! Ik neem popcorn mee 🍿", "Ik ben moe vanavond."],
-  ["Ik ben vandaag geslaagd voor mijn examen! 🎓", "Wat knap! Vanavond gaan we het vieren, ik reserveer een tafel 🥂", "Goed zo."],
   ["Regen de hele dag... Kom je snel thuis? Dan maken we het gezellig ☔", "Ik kom zo snel ik kan! Thee en dekentje? ☕", "Ik weet nog niet hoe laat."],
   ["Ik droomde vannacht dat je de Champions League won 🏆", "Haha, dan moet het wel uitkomen! Jij staat dan naast me ❤️", "Ja, was het maar zo."],
 ];

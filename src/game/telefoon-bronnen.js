@@ -6,6 +6,7 @@ import { vriendActief, vriendClubNaam, vriendContact, vriendGestopt } from './sp
 import { mijnAgent } from './transfers/zaakwaarnemer.js';
 import { stuurBericht, telefoon } from './telefoon.js';
 import { rol } from './prive/rol.js';
+import { verhaalBericht } from './prive/app-verhalen.js';
 import { PARTNER_BOOS, PARTNER_GOAL, PARTNER_NORMAAL, VRIEND_GOAL, VRIEND_KOEL, VRIEND_NORMAAL, VRIEND_SLECHT } from '../data/appjes.js';
 
 /* ===================== Telefoon: wat er elke week binnenkomt ===================== */
@@ -57,6 +58,8 @@ function vriendProf(){
 function vriendBericht(w){
   const sp = S.sp, v = sp.vriend; if (!v || !vriendContact()) return null;
   const n = v.voornaam, warm = (v.band ?? 60) >= 50;
+  // een verhaal dat loopt (de bruiloft): eerst het vervolg (app-verhalen.js)
+  const vh = verhaalBericht('vriend', n, warm); if (vh) return {van:n, soort:'vriend', icoon:'🤝', tekst:vh.tekst, antw:antwoorden(vh, 'vriend')};
   let x;
   if (w && w.goals > 0) x = kies([
     ['Zag je goal! Wat een ding 🔥', 'Haha dank je! Ik kon het zelf ook niet geloven 😄', 'Ja, lekker 👍'],
@@ -85,6 +88,8 @@ function vriendBericht(w){
 function partnerBericht(w){
   const r = S.sp.relatie; if (!r || r.uit) return null;
   const band = r.band ?? 50, n = r.naam;
+  // een verhaal dat loopt (de opleiding en het examen): eerst het vervolg (app-verhalen.js)
+  const vh = verhaalBericht('partner', n, band >= 35); if (vh) return {van:n, soort:'partner', icoon:'❤️', tekst:vh.tekst, antw:antwoorden(vh, 'partner', [2, 3], [0, -1])};
   if (band < 35){
     const x = kies([
       ['Je bent er nooit. Ik voel me echt alleen.', 'Het spijt me. Dit weekend ben ik er helemaal voor jou ❤️', 'Ik doe mijn best, oké?'],

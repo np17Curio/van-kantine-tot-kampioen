@@ -1,0 +1,123 @@
+import { S } from '../../core/state.js';
+import { clamp, pick, randInt, rnd } from '../../core/utils.js';
+import { CLUBS, geldF } from '../../data/gegevens.js';
+import { thuisLand } from '../../data/landen.js';
+import { VOORL, landNaam, selectie } from '../competitie/spelers.js';
+import { metVoorletter } from '../media/nieuws.js';
+import { krantMelding } from '../media/roddel.js';
+import { herschik } from '../transfers/markt.js';
+import { BASIS_BUDGET, heeftStaf, spelerFoto, zwaksteBasis } from './loopbaan.js';
+import { MAX_SEL } from './transfers.js';
+import { team } from '../../core/geslacht.js';
+
+/* ===================== Trainer: je eigen jeugdopleiding ===================== */
+// Als hoofdtrainer (niet bij een O23) heeft je club een jeugdopleiding: een groep talenten van 15 tot 19 jaar. Elke week groeien
+// ze een beetje (sneller met een betere academie, een jeugdtrainer in je staf en de training "Jeugd ontwikkelen"). Is een talent
+// goed genoeg (minstens de zwakste basisspeler van je eerste elftal min 4), dan stuur je hem door naar het eerste.
+// Elke zomer: iedereen een jaar ouder, wie 20 wordt en het niet haalde vertrekt, en er komt een nieuwe lichting bij.
+// T0.jeugd = {club, niveau (1-3, de academie), spelers:[…], door (doorgestroomd, in totaal), nieuws:[…], lichting (jaar)}
+
+export const ACADEMIE = [
+  {n:'Eenvoudige jeugdopleiding', d:'Een paar velden en vrijwillige trainers. Af en toe zit er een talent tussen.'},
+  {n:'Goede jeugdopleiding', d:'Eigen jeugdtrainers en een scout in de regio. Elk jaar een paar echte talenten.'},
+  {n:'Topacademie', d:'Een internaat, sportwetenschappers en scouts in het hele land. Hier komen toekomstige sterren vandaan.'},
+];
+const GROEP = 12, POSITIES = ['K', 'V', 'V', 'V', 'V', 'M', 'M', 'M', 'M', 'A', 'A', 'A'];
+export const JEUGD_MARGE = 4;
+export const actief = () => !!(S.trainer && !S.trainer.o23 && !S.trainer.gestopt && CLUBS[S.trainer.club]);
+
+// De academie van je huidige club (bij een nieuwe club: een nieuwe academie)
+export function jeugd(){
+  const T0 = S.trainer; if (!actief()) return null;
+  if (!T0.jeugd || T0.jeugd.club !== T0.club){
+    const t = CLUBS[T0.club].t;
+    T0.jeugd = {club:T0.club, niveau:t === 1 ? 2 : 1, spelers:[], door:0, nieuws:[], lichting:S.jaar};
+    for (let i = 0; i < GROEP; i++) T0.jeugd.spelers.push(nieuwTalent(POSITIES[i], randInt(15, 19)));
+  }
+  return T0.jeugd;
+}
+// Een talent: hoe sterker de club en de academie, hoe beter (en hoe hoger zijn plafond)
+function nieuwTalent(pos, lft){
+  const T0 = S.trainer, J = T0.jeugd, s = CLUBS[T0.club].s, niv = J ? J.niveau : 1;
+  const gebruikt = new Set([...selectie(T0.club).map(x => x.n), ...((J && J.spelers) || []).map(x => x.n)]);
+  const n = landNaam(thuisLand(), [...gebruikt], true);
+  const k = clamp(s - 30 + (lft - 15) * 3 + randInt(-4, 4) + niv, 20, 85);
+  const parel = rnd() < .04 + niv * .03; // (af en toe een uitzonderlijk talent)
+  const pot = clamp(s - 10 + randInt(-4, 10) + niv * 3 + (parel ? randInt(8, 14) : 0), k + 2, 95);
+  return {v:pick(VOORL), n, pos, k, kStart:k, pot, lft, sinds:S.jaar, parel};
+}
+// Hoe snel ze groeien (kans per week op +1)
+export const groeiKans = () => { const T0 = S.trainer, J = T0.jeugd; return .05 + (J ? J.niveau : 1) * .02 + (heeftStaf('jeugd') ? .03 : 0) + (T0.training === 'jeugd' ? .03 : 0); };
+export const grens = () => zwaksteBasis(S.trainer.club) - JEUGD_MARGE;
+export const klaar = x => x.k >= grens();
+export const talentLabel = x => { const d = (x.pot || x.k) - x.k; return x.parel && d >= 6 ? ['uitzonderlijk talent', 'goedtxt'] : d >= 10 ? ['groot talent', 'goedtxt'] : d >= 4 ? ['kan nog groeien', ''] : ['bijna op zijn top', 'muted']; };
+
+// Elke week (trainer.js trainerVolgende)
+export function jeugdWeek(){
+  const J = jeugd(); if (!J) return;
+  const kans = groeiKans(), was = J.spelers.filter(klaar).map(x => x.n);
+  for (const x of J.spelers) if (x.k < x.pot && rnd() < kans * (x.lft >= 17 ? 1.15 : 1)) x.k++;
+  const nu = J.spelers.filter(x => klaar(x) && !was.includes(x.n));
+  for (const x of nu) meld(J, `Je jeugdtrainer: "${metVoorletter(x)} (${x.lft}) is er klaar voor. ${team.Hij} kan naar het eerste."`);
+}
+// Elke zomer (trainer.js trainerNieuwSeizoen)
+export function jeugdSeizoen(){
+  const J = jeugd(); if (!J || J.lichting === S.jaar) return;
+  J.lichting = S.jaar;
+  const weg = [];
+  for (const x of J.spelers.slice()){ x.lft++; x.kStart = x.k; if (x.lft >= 20){ J.spelers.splice(J.spelers.indexOf(x), 1); weg.push(x); } }
+  if (weg.length) meld(J, `${weg.map(metVoorletter).join(', ')} ${weg.length === 1 ? 'haalde' : 'haalden'} het eerste niet en ${weg.length === 1 ? 'vertrekt' : 'vertrekken'} uit de jeugd.`);
+  // de nieuwe lichting: vul aan tot de groep weer vol is (vooral 15- en 16-jarigen), op de posities die ontbreken
+  const nieuw = [];
+  while (J.spelers.length < GROEP){
+    const tel = p => J.spelers.filter(x => x.pos === p).length, pos = ['K', 'V', 'M', 'A'].find(p => tel(p) < POSITIES.filter(q => q === p).length) || pick(['V', 'M', 'A']);
+    const x = nieuwTalent(pos, randInt(15, 16)); J.spelers.push(x); nieuw.push(x);
+  }
+  if (nieuw.length){ const p = nieuw.find(x => x.parel); meld(J, `De nieuwe lichting is binnen: ${nieuw.length} talenten.${p ? ` Eén springt eruit: ${metVoorletter(p)} (${p.lft}).` : ''}`); }
+}
+function meld(J, t){ J.nieuws.unshift({jaar:S.jaar, ronde:S.ronde, t}); J.nieuws.length = Math.min(J.nieuws.length, 8); }
+
+// Naar het eerste elftal
+export function doorsturen(naam, stil = false){
+  const T0 = S.trainer, J = jeugd(); if (!J) return null;
+  const x = J.spelers.find(y => y.n === naam); if (!x) return null;
+  if (!klaar(x)) return `${metVoorletter(x)} is nog niet klaar: ${team.hij} moet minstens klasse ${grens()} zijn.`;
+  const sel = selectie(T0.club); if (sel.length >= MAX_SEL) return `Je selectie is vol (${MAX_SEL} spelers). Verkoop of verhuur eerst iemand.`;
+  J.spelers.splice(J.spelers.indexOf(x), 1);
+  sel.push({v:x.v, n:x.n, pos:x.pos, k:x.k, pot:x.pot, lft:x.lft, basis:false, g:0, a:0, jeugd:true, eigenJeugd:true, sindsWeek:S.weekNr || 0}); herschik(sel);
+  J.door++; T0.sz && (T0.sz.door = (T0.sz.door || 0) + 1);
+  if (!stil) krantMelding(`${metVoorletter(x)} uit de eigen jeugd naar het eerste`, `De ${x.lft}-jarige ${x.pos === 'K' ? 'keeper' : 'speler'} van ${CLUBS[T0.club].n} maakt de stap. Trainer ${S.sp.naam}: "${team.Hij} heeft het verdiend."`, undefined, spelerFoto(x, T0.club));
+  meld(J, `${metVoorletter(x)} is doorgestroomd naar het eerste.`);
+  return `${metVoorletter(x)} gaat naar het eerste elftal! Uit je eigen jeugd.`;
+}
+// Meerdere talenten tegelijk naar het eerste (zolang er plek is in de selectie); één krantenbericht voor de hele groep
+export function doorsturenMeer(namen){
+  const T0 = S.trainer, J = jeugd(); if (!J) return null;
+  const klaarLijst = namen.map(n => J.spelers.find(y => y.n === n)).filter(x => x && klaar(x));
+  if (!klaarLijst.length) return 'Er is niemand geselecteerd die klaar is voor het eerste.';
+  if (klaarLijst.length === 1) return doorsturen(klaarLijst[0].n);
+  const plek = MAX_SEL - selectie(T0.club).length, mee = klaarLijst.slice(0, Math.max(0, plek)), over = klaarLijst.slice(mee.length);
+  if (!mee.length) return `Je selectie is vol (${MAX_SEL} spelers). Verkoop of verhuur eerst iemand.`;
+  for (const x of mee) doorsturen(x.n, true);
+  const namenTxt = mee.map(metVoorletter), lijst = namenTxt.length === 1 ? namenTxt[0] : namenTxt.slice(0, -1).join(', ') + ' en ' + namenTxt[namenTxt.length - 1];
+  if (mee.length > 1) krantMelding(`${mee.length} talenten uit de eigen jeugd naar het eerste`, `${CLUBS[T0.club].n} haalt in één keer ${lijst} naar de selectie. Trainer ${S.sp.naam}: "Ze hebben het allemaal verdiend."`, undefined, spelerFoto(mee[0], T0.club));
+  else krantMelding(`${metVoorletter(mee[0])} uit de eigen jeugd naar het eerste`, `De ${mee[0].lft}-jarige van ${CLUBS[T0.club].n} maakt de stap.`, undefined, spelerFoto(mee[0], T0.club));
+  return `${lijst} ${mee.length === 1 ? 'gaat' : 'gaan'} naar het eerste elftal!${over.length ? ` Voor ${over.map(metVoorletter).join(', ')} is geen plek meer: je selectie is vol (${MAX_SEL}).` : ''}`;
+}
+// Een talent laten gaan (ruimte voor een nieuwe)
+export function laatGaanJeugd(naam){
+  const J = jeugd(); if (!J) return null; const x = J.spelers.find(y => y.n === naam); if (!x) return null;
+  J.spelers.splice(J.spelers.indexOf(x), 1); J.spelers.push(nieuwTalent(x.pos, randInt(15, 16)));
+  return `${metVoorletter(x)} vertrekt uit de jeugd. Er komt een nieuwe jongen voor in de plaats.`;
+}
+// Investeren in de academie (van je budget): betere talenten en snellere groei
+export const academieKost = () => { const J = jeugd(); if (!J || J.niveau >= 3) return null; return Math.round(BASIS_BUDGET[CLUBS[S.trainer.club].t] * geldF() * (J.niveau === 1 ? .15 : .3) / 1000) * 1000; };
+export function investeer(){
+  const T0 = S.trainer, J = jeugd(), kost = academieKost(); if (!J || kost == null) return null;
+  if ((T0.budget || 0) < kost) return 'Daar is geen budget voor.';
+  T0.budget -= kost; J.niveau++;
+  meld(J, `De club investeert in de jeugd: nu een ${ACADEMIE[J.niveau - 1].n.toLowerCase()}.`);
+  return `Je investeert in de jeugd. ${CLUBS[T0.club].n} heeft nu een ${ACADEMIE[J.niveau - 1].n.toLowerCase()}.`;
+}
+// Is er iemand klaar? (voor het uitroepteken op de tab)
+export const iemandKlaar = () => { const J = actief() && S.trainer.jeugd && S.trainer.jeugd.club === S.trainer.club ? S.trainer.jeugd : null; return !!J && J.spelers.some(klaar); };

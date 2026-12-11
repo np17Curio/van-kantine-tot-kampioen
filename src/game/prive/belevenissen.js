@@ -45,7 +45,7 @@ export function belevenissen({sp, n, jong, bekend, meid}){
         return `${b ? geldTxt(b) + ' en ' : ''}zes uur pijn later heb je een leeuw met een voetbal op je rug. Je moeder schrikt zich rot als ze hem ziet.`; }},
       {l:'Toch maar niet', f(){ beleef('tattoo'); return 'Je bedenkt je in de wachtkamer. Misschien later.'; }}]},
     // 5 · eenmalig
-    {soort:'prive', als: sp.leeftijd >= 18 && !gehad('getuige'), tekst:'Je beste vriend gaat trouwen en vraagt jou als getuige. Je moet een speech houden voor honderd gasten.', opts:[
+    {soort:'prive', als: sp.leeftijd >= 18 && !gehad('getuige') && !Object.keys(sp.appVerhaal || {}).some(k => k.startsWith('vriend|')), tekst:'Je beste vriend gaat trouwen en vraagt jou als getuige. Je moet een speech houden voor honderd gasten.', opts:[
       {l:'Een week lang de speech oefenen', f(){ beleef('getuige'); mod('focus', -4); if (rnd() < .75){ mod('moraal', 12); return 'Je speech is grappig en ontroerend tegelijk. De bruid huilt, je vriend omhelst je. Een avond om nooit te vergeten.'; } mod('moraal', 4); return 'Je zenuwen spelen op, maar met je spiekbriefje kom je er goed doorheen.'; }},
       {l:'Improviseren, dat gaat wel goed', f(){ beleef('getuige'); if (rnd() < .4){ mod('moraal', 10); return 'Je praat recht uit je hart. De hele zaal lacht en klapt.'; } mod('moraal', -6); return 'Je vertelt per ongeluk het verhaal van zijn vorige vriendin. Het wordt heel stil. Je vriend lacht er later wel om. Bijna.'; }}]},
     // 6

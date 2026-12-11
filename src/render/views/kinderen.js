@@ -4,7 +4,7 @@ import { contactBand, isContact } from '../../game/telefoon-contact.js';
 import { clamp, esc, geldTxt } from '../../core/utils.js';
 import { keuzeKnop, knop } from '../../core/ui.js';
 import { kindLeeftijd } from '../../game/prive/gezin.js';
-import { bandTekst, belKind, bezoekKind, bezoekMetWedstrijd, bezoekPrijs, kindIcoon, kindInfo, kinderenDichtbij, laatOverkomen, overkomPrijs,
+import { bandTekst, belKind, bezoekGroep, bezoekKind, bezoekMetWedstrijd, bezoekPrijs, kindIcoon, kindInfo, kinderenDichtbij, laatOverkomen, overkomPrijs,
   tijdSamen, tijdSamenAlle, waaromNiet, waarTekst, mogelijkeOuders, zetOuderZelf } from '../../game/prive/kinderen.js';
 import '../../styles/kinderen.css';
 
@@ -30,7 +30,8 @@ function vKind(k){
   if (i.bijJou || i.zelfdeLand) knoppen.push(keuzeKnop(`Tijd met ${n}`, sub(i.bijJou ? 'band +4 · moraal +5 · focus +2' : 'band +7 · moraal +5 · focus +2', rS), () => tijdSamen(k.naam), uit(rS)));
   if (!i.bijJou) knoppen.push(keuzeKnop(lft < 2 ? `Videobellen met ${esc(i.ouder || 'de andere ouder')}` : `${n} bellen`, sub(lft < 2 ? 'band +1' : 'band +3 · moraal +1', rB), () => belKind(k.naam), uit(rB)));
   if (!i.bijJou && !i.zelfdeLand){
-    knoppen.push(keuzeKnop(`Naar ${esc(i.land)} vliegen · ${geldTxt(bezoekPrijs(k))}`, sub(`band +14 · moraal +6 · fitheid −6 · focus −4${bezoekMetWedstrijd() ? ' · je mist een training: vertrouwen −6' : ''}`, rV), () => bezoekKind(k.naam), uit(rV)));
+    const groep = rV ? [k] : bezoekGroep(k), met = groep.length > 1 ? ` (ook ${groep.slice(1).map(x => esc(x.naam)).join(' en ')})` : '';
+    knoppen.push(keuzeKnop(`Naar ${esc(i.land)} vliegen${met} · ${geldTxt(bezoekPrijs(k))}`, sub(`band +14 · moraal +6 · fitheid −6 · focus −4${bezoekMetWedstrijd() ? ' · je mist een training: vertrouwen −6' : ''}`, rV), () => bezoekKind(k.naam), uit(rV)));
     knoppen.push(keuzeKnop(`${n} laten overkomen · ${geldTxt(overkomPrijs(k))}`, sub('band +12 · moraal +6 · alleen in de vakantie', rO), () => laatOverkomen(k.naam), uit(rO)));
   }
   const gedaan = ((S.week && S.week.kids) || {})[k.naam];

@@ -1,5 +1,7 @@
 import { vMatenTrainer } from './maten.js';
 import { contractenBadge, vContracten } from './trainer-contracten.js';
+import { vJeugdTab } from './trainer-jeugd.js';
+import { iemandKlaar } from '../../game/trainer/jeugd.js';
 import { vBondsAanbod } from './trainer-bondscoach.js';
 import { vOudeClubBod, vTrainerNalatenschap } from './trainer-nalatenschap.js';
 import { matenTrainer } from '../../game/team/maten.js';
@@ -192,9 +194,9 @@ export function vTrainer(){
   if (!T0.eisen.gezien) return `<div class="verhaal"><span class="label">Trainer van ${esc(naam)} · ${seizoenLabel()}</span><h2>${o23 ? 'De eisen van de technisch directeur' : 'De eisen van het bestuur'}</h2>
       <p>${o23 ? `De technisch directeur van ${esc(c.n)} roept je bij zich: "Bij de O23 draait het om talenten klaarstomen voor het eerste. Dit verwachten we ${T0.eisen.halverwege ? 'de rest van' : ''} dit seizoen."` : `De voorzitter roept je bij zich: "Dit verwachten we ${T0.eisen.halverwege ? 'de rest van' : ''} dit seizoen van je." ${esc(c.n)} is op papier de nummer ${T0.eisen.rang} van de ${DIVS[c.t]}.`}</p></div>
     ${vEisen(false)}${o23 ? '' : `<p class="muted">Budget voor transfers: <b>${geldTxt(T0.budget)}</b>${vensterOpen() ? ' · het transfervenster is open' : ''}. Jouw trainersniveau: <b>${trainerNiveau().n}</b>.</p>`}${knop('Begrepen', () => { T0.eisen.gezien = true; })}`;
-  const tab = tmp.trTab === 'contracten' && o23 ? 'talenten' : tmp.trTab === 'transfers' && o23 ? 'talenten' : tmp.trTab === 'talenten' && !o23 ? 'transfers' : tmp.trTab || 'wedstrijd';
-  const tabs = [['wedstrijd', 'Wedstrijd'], ['opstelling', 'Opstelling', geldig() ? null : '!'], o23 ? ['talenten', 'Talenten', mijnSel().some(kanDoorstromen) ? '!' : null] : ['transfers', 'Transfers', vensterOpen() ? '!' : null], ...(o23 ? [] : [['contracten', 'Contracten', contractenBadge()]]), ['training', 'Training'], ['staf', 'Staf & cursus', volgendeCursus() && !heeftDiploma(volgendeCursus()) ? '!' : null], ['bestuur', o23 ? 'Directeur' : 'Bestuur', T0.eisen.lijst.some(e => status(e).staat === 'gevaar') ? '!' : null], ['kast', 'Prijzenkast'], ['nala', 'Nalatenschap'], ['prive', 'Privé', S.sp.geboorte ? '!' : null]];
-  const inhoud = {wedstrijd:vWedstrijdTab, opstelling:vOpstellingTab, transfers:vTransferTab, talenten:vTalentenTab, contracten:() => vContracten(), training:vTrainingTab, staf:vStafTab, bestuur:vBestuurTab, kast:vPrijzenkast, nala:vTrainerNalatenschap, prive:vPriveTab}[tab]();
+  const tab = (tmp.trTab === 'contracten' || tmp.trTab === 'jeugd') && o23 ? 'talenten' : tmp.trTab === 'transfers' && o23 ? 'talenten' : tmp.trTab === 'talenten' && !o23 ? 'transfers' : tmp.trTab || 'wedstrijd';
+  const tabs = [['wedstrijd', 'Wedstrijd'], ['opstelling', 'Opstelling', geldig() ? null : '!'], o23 ? ['talenten', 'Talenten', mijnSel().some(kanDoorstromen) ? '!' : null] : ['transfers', 'Transfers', vensterOpen() ? '!' : null], ...(o23 ? [] : [['contracten', 'Contracten', contractenBadge()], ['jeugd', 'Jeugd', iemandKlaar() ? '!' : null]]), ['training', 'Training'], ['staf', 'Staf & cursus', volgendeCursus() && !heeftDiploma(volgendeCursus()) ? '!' : null], ['bestuur', o23 ? 'Directeur' : 'Bestuur', T0.eisen.lijst.some(e => status(e).staat === 'gevaar') ? '!' : null], ['kast', 'Prijzenkast'], ['nala', 'Nalatenschap'], ['prive', 'Privé', S.sp.geboorte ? '!' : null]];
+  const inhoud = {wedstrijd:vWedstrijdTab, opstelling:vOpstellingTab, transfers:vTransferTab, talenten:vTalentenTab, contracten:() => vContracten(), jeugd:vJeugdTab, training:vTrainingTab, staf:vStafTab, bestuur:vBestuurTab, kast:vPrijzenkast, nala:vTrainerNalatenschap, prive:vPriveTab}[tab]();
   return `<div class="verhaal"><span class="label">Trainer van ${esc(naam)} · ${trainerNiveau().n.toLowerCase()} · week ${S.ronde + 1} van ${AANTAL_RONDES}${S.ronde ? ` · ${pl}e` : ''}</span></div>
     ${T0.bestuur < 35 ? '<p class="melding" style="color:var(--fout);border-color:var(--fout)">Het bestuur wordt ongeduldig. Nog een paar nederlagen en je wordt ontslagen.</p>' : ''}
     ${(() => { try { matenTrainer(); return vMatenTrainer(); } catch (e){ return ''; } })()}

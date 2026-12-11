@@ -232,12 +232,20 @@ export function belKind(naam){
   }
   w.tekst.push(t); return {tekst:t, ok};
 }
-// Naar het kind vliegen (een ander land). In een week met een wedstrijd is de trainer daar niet blij mee.
+// Wie je in één reis ziet: al je kinderen die in hetzelfde land wonen (en die je deze week nog niet zag)
+export const bezoekGroep = k => { const land = kindInfo(k).land; return [k, ...kinderen().filter(x => x !== k && kanBezoeken(x) && kindInfo(x).land === land)]; };
+const namenLijst = l => l.length === 1 ? l[0].naam : l.slice(0, -1).map(x => x.naam).join(', ') + ' en ' + l[l.length - 1].naam;
+// Naar het kind vliegen (een ander land), samen met de broertjes en zusjes die daar ook wonen: één ticket, één reis.
+// In een week met een wedstrijd is de trainer daar niet blij mee.
 export function bezoekKind(naam){
   const k = vind(naam); if (!k || !kanBezoeken(k)) return null;
-  const sp = S.sp, p = bezoekPrijs(k), i = kindInfo(k), w = wk();
-  sp.geld -= p; gedaan()[k.naam] = 'bezoek'; k.gezien = 0; k.belofte = 0;
-  zetBand(k, 14); mod('moraal', 6); mod('fit', -6); mod('focus', -4);
+  const sp = S.sp, p = bezoekPrijs(k), i = kindInfo(k), w = wk(), groep = bezoekGroep(k);
+  sp.geld -= p;
+  for (const x of groep){ gedaan()[x.naam] = 'bezoek'; x.gezien = 0; x.belofte = 0; zetBand(x, 14); }
+  mod('moraal', 6); mod('fit', -6); mod('focus', -4);
+  if (groep.length > 1){ let t = `Je vliegt naar ${i.land} (${geldTxt(p)}) en ziet ${namenLijst(groep)} in één reis. ${pick(['Ze vechten erom wie naast je mag zitten.', 'Twee dagen vol: school, voetbal in de tuin en samen ontbijten.', "Op het vliegveld staan ze met z'n allen te zwaaien."])}`;
+    if (bezoekMetWedstrijd()){ mod('vert', -6); mod('fit', -4); mod('focus', -3); t += ' Je mist een training. De trainer is er niet blij mee.'; }
+    w.tekst.push(t); return t; }
   let t = `Je vliegt naar ${i.land} (${geldTxt(p)}) om ${k.naam} te zien. ${pick([`${g(k).Hij} rent je tegemoet in de aankomsthal.`, `Jullie hebben twee dagen, en die zijn veel te kort.`, `${g(k).Hij} laat je ${g(k).zijn} kamer, ${g(k).zijn} school en ${g(k).zijn} vrienden zien.`])}`;
   if (bezoekMetWedstrijd()){ mod('vert', -6); mod('fit', -4); mod('focus', -3); t += ' Je mist een training. De trainer is er niet blij mee.'; }
   w.tekst.push(t); return t;
