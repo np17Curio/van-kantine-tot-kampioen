@@ -118,7 +118,7 @@ function vTransferTab(){
   const T0 = S.trainer, sel = mijnSel();
   if (!vensterOpen()) return `<div class="paneel"><span class="label">Transfers</span><p>Het transfervenster is dicht. ${S.ronde < WINTER ? `Het gaat weer open in de winterstop (na week ${WINTER}).` : 'Het gaat weer open in de zomer.'}</p><p class="muted">Budget: <b>${geldTxt(T0.budget)}</b></p></div>` + vScoutPaneel(fn => () => { tmp.trMelding = fn(); }) + vVerhuurPaneel(fn => () => { tmp.trMelding = fn(); }) + (tmp.trMelding ? `<p class="melding">${esc(tmp.trMelding)}</p>` : '');
   const m = tmp.trMelding ? `<p class="melding">${esc(tmp.trMelding)}</p>` : '';
-  const zeg = fn => () => { tmp.trMelding = fn(); }, N = trainerNiveau(), beg = N.k === 'beginnend';
+  const zeg = fn => () => { tmp.trMelding = fn(); tmp.vhMelding = null; }, N = trainerNiveau(), beg = N.k === 'beginnend';
   const O = onderh(), koopKnop = x => beg ? '' : afgehaakt(x) ? '<span class="tag fouttxt">afgehaakt</span>' : O && O.bron === 'markt' && O.n === x.n && O.v === x.v ? '<span class="tag">in gesprek</span>' : knop('Koop', zeg(() => { tmp.scrollNaar = '.onderh'; return onderhandelMarkt(T0.markt.indexOf(x)); }), 'klein', 'data-blijf');
   const wk = nogWeken(), dl = deadlineDay(), nieuws = T0.marktNieuws || [];
   const klok = dl ? '<p class="melding deadline">⏰ <b>Deadline day!</b> Dit is de laatste week van de transferperiode. Na de volgende wedstrijd gaat het venster dicht.</p>'

@@ -8,6 +8,7 @@ import { dramaAuto, dramaKeuze } from './drama.js';
 import { rivaalClub } from './pers.js';
 import { geldig, vulAan } from './ploeg.js';
 import { o23Stand } from './loopbaan.js';
+import { isVriendClub } from './vriend-trainer.js';
 import { deadlineDay, vensterSleutel, weigerBod } from './transfers.js';
 import { kiesEvent } from '../gebeurtenissen.js';
 import { appjesBeantwoorden } from '../seizoensim.js';
@@ -31,6 +32,7 @@ export function trainerDuel(W = volgendeWedstrijd()){
     else if (W.beker.k === 'cl') l.push({k:'europa', kop:`${naam}: ${W.beker.ronde.toLowerCase()}`, regel:'Een Europese avond. Heel Europa kijkt mee.', spandoek:'EUROPESE AVOND'});
     else if (B.europa && W.beker.ronde === 'Kwartfinale') l.push({k:'europa', kop:`${naam}: kwartfinale`, regel:'Een Europese avond. Heel Europa kijkt mee.', spandoek:'EUROPESE AVOND'});
   }
+  if (!T0.o23 && isVriendClub(W.opp)){ const v = S.sp.vriend; l.push({k:'vriend', kop:`Tegen je beste vriend ${v.voornaam}`, regel:`${v.voornaam} staat aan de andere kant. Wie verliest, betaalt het etentje.`, spandoek:'VRIENDENDUEL'}); }
   if (!(T0.hier > 0)) l.push({k:'eerste', kop:`Je eerste wedstrijd als trainer van ${c.n}${T0.o23 ? ' O23' : ''}`, regel:'Iedereen wil zien wat de nieuwe trainer kan.', spandoek:'DE NIEUWE TRAINER'});
   if (!W.beker){
     if (W.opp === rivaalClub()) l.push({k:'derby', kop:'Derby', regel:`Derby tegen ${zij}. Alle ogen op jou, trainer.`, spandoek:'DERBY'});

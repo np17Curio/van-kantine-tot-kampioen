@@ -29,6 +29,7 @@ import { aanvoerderBonus } from './trainer/aanvoerder.js';
 import { ingespeeldBonus, startVoorbereiding } from './trainer/voorbereiding.js';
 import { contractenSeizoenEinde } from './trainer/contracten.js';
 import { jeugdSeizoen, jeugdWeek } from './trainer/jeugd.js';
+import { vriendDuelNa, vriendTrainerSeizoen, vriendTrainerWeek } from './trainer/vriend-trainer.js';
 import { metOudeClub, oudeClubAfscheid, oudeClubNaWedstrijd, oudeClubStart, oudeClubWeg } from './trainer/oude-club.js';
 import { nalaSeizoen, nalaWeek, trainerAfscheid } from './trainer/nalatenschap.js';
 import { bondsAanbodCheck } from './trainer/bondscoach.js';
@@ -450,6 +451,7 @@ function rondAf(L){
   for (const x of blessures) regels.push(`${metVoorletter(x)} raakt geblesseerd en is ${x.bles} ${x.bles === 1 ? 'week' : 'weken'} uit de roulatie.`);
   fansNaWedstrijd(L, a, b, regels);
   oudeClubNaWedstrijd(a, b, regels); // (oude-club.js: extra druk bij je oude club)
+  try { vriendDuelNa(L.opp, a, b, regels); } catch (e){ console.error('vriend-duel', e); } // (vriend-trainer.js)
   T0.laatste = {opp:opp.n, oppId:L.opp, thuis:L.thuis, a, b, regels, plek:pl, tk:L.tk};
   groteUitslagKrant({wij:T0.o23 ? `${c.n} O23` : c.n, zij:T0.o23 ? `${opp.n} O23` : opp.n, a, b, trainer:S.sp.naam, bron:KRANTEN[c.t]}); // (een hele grote uitslag haalt de krant)
   T0.bespreking = null; T0.drama = T0.drama && T0.drama.klaar ? null : T0.drama; T0.pers = null;
@@ -482,6 +484,7 @@ function rondAfBeker(L){
   } else if (winst){ fans(3); T0.bestuur = clamp(T0.bestuur + 2, 0, 100); regels.unshift(`Door naar de ${bekerRondeNaam(k, B.rondes.length).toLowerCase()} van de ${BEKERS[k].naam}!`); }
   else { fans(-3); regels.unshift(`Uitgeschakeld in de ${L.beker.ronde.toLowerCase()} van de ${BEKERS[k].naam}.`); }
   fansNaWedstrijd(L, a, b, regels);
+  try { vriendDuelNa(L.opp, a, b, regels); } catch (e){ console.error('vriend-duel', e); }
   T0.laatste = {opp:opp.n, oppId:L.opp, thuis:L.thuis, a, b, regels, plek:stand(c.t).indexOf(T0.club) + 1, tk:L.tk, beker:L.beker, pens};
   groteUitslagKrant({wij:c.n, zij:opp.n, a, b, trainer:S.sp.naam, bron:KRANTEN[c.t]});
   T0.bespreking = null; T0.drama = T0.drama && T0.drama.klaar ? null : T0.drama; T0.pers = null;
@@ -521,6 +524,7 @@ function trainerVolgende(){
   S.fase = 'trainer';
   fansWeek(); maakDrama(); maakPersVoor(volgendeWedstrijd());
   try { jeugdWeek(); } catch (e){ console.error('jeugd', e); } // (trainer/jeugd.js: je talenten groeien)
+  try { vriendTrainerWeek(volgendeWedstrijd()); } catch (e){ console.error('vriend-trainer', e); } // (trainer/vriend-trainer.js)
   nalaWeek(); // (nalatenschap.js)
   trainerPriveWeek(); // je privéleven (kan een gebeurtenis openen; daarna terug naar de trainer)
 }
@@ -581,6 +585,7 @@ export function trainerNieuwSeizoen(){
   verhuurSeizoenEinde(); // (verhuur.js: gehuurde spelers komen terug, of de club licht de koopoptie)
   contractenSeizoenEinde(); // (contracten.js: wie niet verlengde, vertrekt transfervrij)
   try { jeugdSeizoen(); } catch (e){ console.error('jeugd', e); } // (trainer/jeugd.js: een jaar ouder, een nieuwe lichting)
+  try { vriendTrainerSeizoen(); } catch (e){ console.error('vriend-trainer', e); }
   seizoenStart();
   S.fase = 'trainer';
   startVoorbereiding();

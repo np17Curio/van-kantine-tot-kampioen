@@ -19,8 +19,10 @@ const cijferKlas = c => { const v = parseFloat(String(c).replace(',', '.')); ret
 // Wie komt in aanmerking? Jong, of weinig speeltijd: die zetten we bovenaan als suggestie
 const suggestie = x => ((x.lft || 25) <= 21 ? 3 : (x.lft || 25) <= 23 ? 2 : 0) + (x.basis ? 0 : 2) + (x.eis === 'speeltijd' || x.ontevreden > 0 ? 2 : 0) - ((x.lft || 25) >= 30 ? 2 : 0);
 
-export function vVerhuurPaneel(zeg){
+export function vVerhuurPaneel(){
   const T0 = S.trainer; if (!T0 || T0.o23) return '';
+  // de melding na een klik hier komt in dit paneel zelf (bovenaan de tab zie je hem niet: dit paneel staat helemaal onderaan)
+  const zeg = fn => () => { tmp.vhMelding = fn() || null; tmp.trMelding = null; }, vm = tmp.vhMelding ? `<p class="melding" role="status">${esc(tmp.vhMelding)}</p>` : '';
   const open = vensterOpen(), sel = mijnSel(), B = huurBiedingen().filter(b => sel.some(y => y.n === b.n && y.leenlijst)), V = verhuurd(), op = sel.filter(x => x.leenlijst);
 
   // ---- huurbiedingen ----
@@ -81,7 +83,7 @@ export function vVerhuurPaneel(zeg){
   const terug = terugVanHuur().filter(r => r.jaar >= S.jaar - 1).slice(0, 3), berichten = verhuurLog().slice(0, 4);
   return `<div class="paneel verhuur">
     <div class="vh-kop"><span class="label">Verhuur</span>
-      <div class="vh-tellers"><span class="tag">Leenlijst <b>${op.length}</b></span><span class="tag">Uitgeleend <b>${V.length}</b></span>${B.length ? `<span class="tag vh-nieuw">Biedingen <b>${B.length}</b></span>` : ''}</div></div>
+      <div class="vh-tellers"><span class="tag">Leenlijst <b>${op.length}</b></span><span class="tag">Uitgeleend <b>${V.length}</b></span>${B.length ? `<span class="tag vh-nieuw">Biedingen <b>${B.length}</b></span>` : ''}</div></div>${vm}
     <p class="muted klein-tekst">${open ? 'Het transfervenster is open: clubs kunnen een huurbod doen op spelers op je leenlijst.' : 'Zet spelers op de leenlijst. Zodra het transfervenster opengaat (winterstop en zomer), doen clubs een huurbod.'} Een jonge speler die veel speelt, groeit. Wie op de bank zit niet.</p>
     ${B.length ? `<span class="label">Huurbiedingen</span><div class="vh-grid">${B.map(bod).join('')}</div>` : ''}
     ${V.length ? `<span class="label">Uitgeleend</span><div class="vh-grid">${V.map(leen).join('')}</div>` : ''}

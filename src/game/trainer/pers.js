@@ -17,7 +17,7 @@ const VOORNAMEN = ['Frank', 'Ronald', 'Peter', 'Erik', 'John', 'Dick', 'Louis', 
 // Elke club heeft een vaste trainer (zolang jij daar niet zelf trainer bent)
 // (in het vrouwenvoetbal is ongeveer de helft van de trainers een vrouw)
 const VOORNAMEN_V = ['Sarina', 'Emma', 'Andries', 'Vera', 'Mark', 'Jonas', 'Sonia', 'Martina', 'Hesterine', 'Corinne', 'Jill', 'Pia'];
-export function trainerVan(id){ let h = id * 7919 + 17; const L = vrouwenWereld() ? VOORNAMEN_V : VOORNAMEN; return `${L[h % L.length]} ${ACHTERNAMEN[(h * 31) % ACHTERNAMEN.length]}`; }
+export function trainerVan(id){ const vt = S.sp && S.sp.vriend; if (vt && vt.gestopt && vt.gestopt.rol === 'trainer' && vt.trainerClub === id && !vt.weg) return `${vt.voornaam} ${vt.n}`; let h = id * 7919 + 17; const L = vrouwenWereld() ? VOORNAMEN_V : VOORNAMEN; return `${L[h % L.length]} ${ACHTERNAMEN[(h * 31) % ACHTERNAMEN.length]}`; }
 export const rivaalClub = () => { const T0 = S.trainer; if (!T0 || T0.o23) return null; const r = rivaal(T0.club); return r != null && CLUBS[r] && CLUBS[r].t === CLUBS[T0.club].t ? r : null; };
 // Een duel tegen een trainer bijhouden (alleen de aartsrivaal krijgt een eigen regel in je prijzenkast)
 export function noteerDuel(opp, a, b){

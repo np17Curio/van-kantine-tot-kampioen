@@ -408,7 +408,7 @@ export function vriendStopt(stil = false){
   const c0 = S.car && S.car.clubs && S.car.clubs[0];
   // wat hij gaat doen: een topspeler vaak tv-analist; anders trainer, jeugdtrainer, een café, of (met wat geld) een eigen club
   const top = v.k >= 74 || (v.int && v.int.caps > 0);
-  const rol = top ? pick(['analist', 'analist', 'trainer', 'eigenaar', 'jeugd']) : pick(['trainer', 'trainer', 'jeugd', 'cafe', 'eigenaar']);
+  const rol = S.trainer && !S.trainer.gestopt && rnd() < .5 ? 'trainer' : top ? pick(['analist', 'analist', 'trainer', 'eigenaar', 'jeugd']) : pick(['trainer', 'trainer', 'jeugd', 'cafe', 'eigenaar']); // (ben jij trainer, dan wil hij dat vaak ook: trainer/vriend-trainer.js)
   const waar = rol === 'trainer' || rol === 'eigenaar' ? naClub(rol, v.k) : null;
   v.gestopt = {jaar:S.jaar, lft:a, club:oud, rol, ...(waar ? {waar} : {})};
   if (oud && (v.vorigeClubs || []).at(-1) !== oud) (v.vorigeClubs = v.vorigeClubs || []).push(oud);
