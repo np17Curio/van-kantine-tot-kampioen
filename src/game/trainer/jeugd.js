@@ -10,6 +10,7 @@ import { BASIS_BUDGET, heeftStaf, spelerFoto, zwaksteBasis } from './loopbaan.js
 import { MAX_SEL, MIN_KEEPERS } from './transfers.js';
 import { opst } from './ploeg.js';
 import { team } from '../../core/geslacht.js';
+import { registreerActie, stuurBericht } from '../telefoon.js';
 
 /* ===================== Trainer: je eigen jeugdopleiding (O16 tot en met O23) ===================== */
 // Als hoofdtrainer (niet bij een O23-baan) heeft je club een jeugdopleiding zoals bij een echte club: de O16, O17, O18, O19 en
@@ -30,10 +31,12 @@ export const TEAMS = ['O16', 'O17', 'O18', 'O19', 'O23'];
 // Per team: hoeveel spelers op welke positie
 const OPBOUW = {klein:{K:2, V:4, M:4, A:4}, O23:{K:2, V:6, M:5, A:5}};
 const opbouw = t => t === 'O23' ? OPBOUW.O23 : OPBOUW.klein;
-export const JEUGD_MARGE = 4, MIN_LFT_EERSTE = 16, MAX_LFT_O23 = 22;
+export const JEUGD_MARGE = 4, MIN_LFT_EERSTE = 16, MAX_LFT_O23 = 22, O23_MAX = 18;
 export const actief = () => !!(S.trainer && !S.trainer.o23 && !S.trainer.gestopt && CLUBS[S.trainer.club]);
-// In welk team speelt hij?
-export const teamVan = x => x.team === 'O23' || x.lft >= 19 ? 'O23' : `O${clamp(x.lft + 1, 16, 19)}`;
+// In welk team speelt hij? Het team van zijn leeftijd, of hoger als hij is doorgeschoven (x.team)
+export const leeftijdTeam = x => x.lft >= 19 ? 'O23' : `O${clamp(x.lft + 1, 16, 19)}`;
+export const teamVan = x => { const l = leeftijdTeam(x); return x.team && TEAMS.indexOf(x.team) > TEAMS.indexOf(l) ? x.team : l; };
+export const volgendTeam = t => TEAMS[TEAMS.indexOf(t) + 1] || null;
 const leeftijdVoor = t => t === 'O23' ? randInt(19, 21) : +t.slice(1) - 1;
 
 // De academie van je huidige club (bij een nieuwe club: een nieuwe academie). Oude opslag (één groep): aangevuld tot alle teams
@@ -46,6 +49,7 @@ export function jeugd(){
   const J = T0.jeugd;
   if (!J.teams){ J.teams = {}; for (const x of J.spelers){ x.wed = x.wed || 0; x.g = x.g || 0; x.as = x.as || 0; x.tot = x.tot || {wed:0, g:0, as:0}; } }
   for (const t of TEAMS){ J.teams[t] = J.teams[t] || {w:0, gl:0, v:0, dv:0, dt:0}; vulTeam(J, t); }
+  if (!J.trainers){ J.trainers = {}; const gebruikt = new Set(); for (const t of TEAMS){ const n = landNaam(thuisLand(), [...gebruikt], true); gebruikt.add(n); J.trainers[t] = `${pick(TRAINER_VOORNAMEN)} ${n}`; } }
   return J;
 }
 function vulTeam(J, t){
@@ -54,6 +58,7 @@ function vulTeam(J, t){
     const x = nieuwTalent(pos, leeftijdVoor(t)); if (t === 'O23') x.team = 'O23'; J.spelers.push(x);
   }
 }
+const TRAINER_VOORNAMEN = ['Henk', 'Ruud', 'Marco', 'Erik', 'Dennis', 'Jaap', 'Sjoerd', 'Patrick', 'Kees', 'Arjen', 'Mehmet', 'Youssef', 'Ingrid', 'Marieke'];
 // Een talent: hoe sterker de club en de academie, hoe beter (en hoe hoger zijn plafond)
 function nieuwTalent(pos, lft){
   const T0 = S.trainer, J = T0.jeugd, s = CLUBS[T0.club].s, niv = J ? J.niveau : 1;
@@ -102,6 +107,7 @@ export function jeugdWeek(){
   for (const x of J.spelers) if (x.k < x.pot && rnd() < kans * (x.lft >= 17 ? 1.15 : 1) * (x.speelde ? 1.2 : .8)) x.k++;
   const nu = J.spelers.filter(x => klaar(x) && !was.includes(x.n));
   for (const x of nu) meld(J, `Je jeugdtrainer: "${metVoorletter(x)} (${x.lft}, ${teamVan(x)}) is er klaar voor. ${team.Hij} kan naar het eerste."`);
+  jeugdTrainersWeek(J);
 }
 // Elke zomer (trainer.js trainerNieuwSeizoen)
 export function jeugdSeizoen(){
@@ -109,8 +115,11 @@ export function jeugdSeizoen(){
   J.lichting = S.jaar;
   const weg = [];
   for (const x of J.spelers.slice()){ x.lft++; x.kStart = x.k; x.wed = 0; x.g = 0; x.as = 0; if (x.lft > MAX_LFT_O23){ J.spelers.splice(J.spelers.indexOf(x), 1); weg.push(x); } }
+  // de O23 heeft plek voor 18: wie van de O19 doorschuift en niet bij de beste hoort, vertrekt (wie je zelf terugstuurde blijft)
+  const o23 = J.spelers.filter(x => teamVan(x) === 'O23').sort((a, b) => (b.terug ? 1 : 0) - (a.terug ? 1 : 0) || b.k - a.k);
+  for (const x of o23.slice(O23_MAX)){ J.spelers.splice(J.spelers.indexOf(x), 1); weg.push(x); }
   for (const t of TEAMS) J.teams[t] = {w:0, gl:0, v:0, dv:0, dt:0};
-  if (weg.length) meld(J, `${weg.map(metVoorletter).join(', ')} ${weg.length === 1 ? 'haalde' : 'haalden'} het eerste niet en ${weg.length === 1 ? 'vertrekt' : 'vertrekken'} uit de O23.`);
+  if (weg.length) meld(J, `${weg.map(metVoorletter).join(', ')} ${weg.length === 1 ? 'haalde' : 'haalden'} het eerste niet en ${weg.length === 1 ? 'vertrekt' : 'vertrekken'} uit de jeugd.`);
   // de nieuwe lichting in de O16, en de andere teams aangevuld
   const voor = J.spelers.length;
   for (const t of TEAMS) vulTeam(J, t);
@@ -184,5 +193,56 @@ export function investeer(){
   meld(J, `De club investeert in de jeugd: nu een ${ACADEMIE[J.niveau - 1].n.toLowerCase()}.`);
   return `Je investeert in de jeugd. ${CLUBS[T0.club].n} heeft nu een ${ACADEMIE[J.niveau - 1].n.toLowerCase()}.`;
 }
+// ---------- de jeugdtrainers: hun advies, en spelers een team omhoog of terug ----------
+// Hoe sterk is een team? (het gemiddelde van de beste elf)
+export function teamSterkte(J, t){ const l = spelersVan(J, t).map(x => x.k).sort((a, b) => b - a).slice(0, 11); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0; }
+// Het advies van de trainers: wie is te goed voor zijn team, wie kan naar het eerste, en wie heeft het te zwaar in een hoger team.
+// Geeft [{soort:'omhoog'|'omlaag'|'eerste', x, van, naar, trainer, tekst}]
+export function adviezen(J = jeugd()){
+  if (!J) return [];
+  const uit = [], sterk = {}; for (const t of TEAMS) sterk[t] = teamSterkte(J, t);
+  for (const x of J.spelers){
+    const t = teamVan(x), tr = J.trainers[t], nm = metVoorletter(x), stats = x.wed ? ` (${x.wed} ${x.wed === 1 ? 'wedstrijd' : 'wedstrijden'}, ${x.g} ${x.g === 1 ? 'goal' : 'goals'}, ${x.as} ${x.as === 1 ? 'assist' : 'assists'})` : '';
+    if (klaar(x)) uit.push({soort:'eerste', x, van:t, naar:'1e', trainer:tr, tekst:`${nm} is klaar voor het eerste${stats}. Ik zou ${team.hem} doorsturen.`});
+    else if (t !== 'O23' && x.k >= sterk[volgendTeam(t)]) uit.push({soort:'omhoog', x, van:t, naar:volgendTeam(t), trainer:tr, tekst:`${nm} is te goed voor de ${t}${stats}. Laat ${team.hem} in de ${volgendTeam(t)} spelen.`});
+    else if (x.team && x.team === t && t !== leeftijdTeam(x) && x.k < sterk[t] - 6 && x.wed >= 6){ const terug = TEAMS[TEAMS.indexOf(t) - 1];
+      uit.push({soort:'omlaag', x, van:t, naar:terug, trainer:tr, tekst:`${nm} heeft het zwaar in de ${t}${stats}. Misschien beter terug naar de ${terug}.`}); }
+  }
+  return uit.sort((a, b) => TEAMS.indexOf(a.van) - TEAMS.indexOf(b.van));
+}
+// Een team omhoog (O16 → O17 …; vanuit de O19 naar de O23)
+export function omhoog(naam){
+  const J = jeugd(); if (!J) return null; const x = J.spelers.find(y => y.n === naam); if (!x) return null;
+  const van = teamVan(x), naar = volgendTeam(van); if (!naar) return `${metVoorletter(x)} speelt al in de O23.`;
+  x.team = naar; x.adv = null; vulTeam(J, van);
+  meld(J, `${metVoorletter(x)} (${x.lft}) gaat van de ${van} naar de ${naar}.`);
+  return `${metVoorletter(x)} gaat van de ${van} naar de ${naar}.`;
+}
+// Een team terug (alleen wie hoger speelt dan zijn leeftijd)
+export function omlaag(naam){
+  const J = jeugd(); if (!J) return null; const x = J.spelers.find(y => y.n === naam); if (!x) return null;
+  const van = teamVan(x), l = leeftijdTeam(x); if (van === l) return `${metVoorletter(x)} speelt al in het team van ${team.zijn} leeftijd.`;
+  const naar = TEAMS[TEAMS.indexOf(van) - 1]; x.team = naar === l ? null : naar; x.adv = null;
+  meld(J, `${metVoorletter(x)} gaat terug van de ${van} naar de ${naar}.`);
+  return `${metVoorletter(x)} gaat terug van de ${van} naar de ${naar}. Daar krijgt ${team.hij} meer speeltijd.`;
+}
+export const kanOmlaag = x => teamVan(x) !== leeftijdTeam(x);
+// Het advies opvolgen
+export function volgAdvies(soort, naam){ return soort === 'eerste' ? doorsturen(naam) : soort === 'omhoog' ? omhoog(naam) : soort === 'omlaag' ? omlaag(naam) : null; }
+// Een antwoord op het appje van een jeugdtrainer (telefoon.js): het advies opvolgen
+registreerActie('jeugd', (b, a) => { try { if (a.doen){ const t = volgAdvies(a.soort, a.naam); if (t && S.week && S.week.tekst) S.week.tekst.push(t); } } catch (e){ console.error('jeugd-actie', e); } });
+// Elke week: laten de jeugdtrainers iets van zich horen? Met "zelf laten beslissen" (J.auto) schuiven ze spelers zelf door.
+function jeugdTrainersWeek(J){
+  const A = adviezen(J);
+  if (J.auto) for (const a of A.filter(a => a.soort !== 'eerste')){ volgAdvies(a.soort, a.x.n); }
+  // één appje per week (hooguit), en per speler één keer per seizoen per soort advies
+  const nieuw = A.filter(a => !(J.auto && a.soort !== 'eerste') && a.x.adv !== `${S.jaar}|${a.soort}`);
+  if (!nieuw.length || rnd() >= .5) return;
+  const a = nieuw[0]; a.x.adv = `${S.jaar}|${a.soort}`;
+  const ja = a.soort === 'eerste' ? `Doen, haal ${team.hem} naar het eerste` : a.soort === 'omhoog' ? `Goed idee, zet ${team.hem} in de ${a.naar}` : `Akkoord, terug naar de ${a.naar}`;
+  stuurBericht({van:`${a.trainer} (${a.van})`, soort:'club', icoon:'🧢', tekst:`Trainer, even iets over de ${a.van}: ${a.tekst}`,
+    antw:[{l:ja, moraal:0, actie:'jeugd', doen:true, soort:a.soort, naam:a.x.n}, {l:'Nog even niet', moraal:0, actie:'jeugd', doen:false}]});
+}
+export function wisselAuto(){ const J = jeugd(); if (!J) return null; J.auto = !J.auto; return J.auto ? 'Je jeugdtrainers schuiven spelers nu zelf door naar een hoger team (of terug). Naar het eerste beslis jij.' : 'Je beslist weer zelf wie er doorschuift.'; }
 // Is er iemand klaar? (voor het uitroepteken op de tab)
 export const iemandKlaar = () => { const J = actief() && S.trainer.jeugd && S.trainer.jeugd.club === S.trainer.club ? S.trainer.jeugd : null; return !!J && J.spelers.some(klaar); };
