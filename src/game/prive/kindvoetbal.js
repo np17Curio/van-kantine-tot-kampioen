@@ -49,6 +49,8 @@ export function kindProf(k){
   if (L) return {x:L.speler, key:null, id:L.club, land:thuisLand(), naam:CLUBS[L.club] ? CLUBS[L.club].n : '?', bijJou:false, buiten:false, huur:true, L};
   return null;
 }
+// Speelt je kind in jouw jeugdopleiding (trainer/zoon-jeugd.js)? Dan speelt het daar zijn wedstrijden
+export const inJeugdVanJou = k => { const T0 = S.trainer, J = T0 && !T0.gestopt && T0.jeugd; return !!(J && J.club === T0.club && J.spelers.some(x => x.kind && x.kindNaam === k.naam)); };
 // Het voetbal van één kind: talent (vast, met wat van jouw talent), positie en het huidige seizoen
 export function kindVoetbal(k){
   if (kindLeeftijd(k) < KIND_MIN || k.geenVoetbal) return null;
@@ -88,7 +90,7 @@ export function rangVan(sz){
 // Elke week (game/week.js en trainer/prive.js): een jeugdwedstrijd voor elk kind dat voetbalt
 export function kindVoetbalWeek(){
   for (const k of kinderen()){
-    const lft = kindLeeftijd(k); if (lft > KIND_MAX || kindProf(k)) continue; // (al in een eerste elftal: geen jeugd meer)
+    const lft = kindLeeftijd(k); if (lft > KIND_MAX || kindProf(k) || inJeugdVanJou(k)) continue; // (al in een eerste elftal, of in jouw jeugdopleiding: daar speelt het)
     const V = kindVoetbal(k); if (!V) continue;
     const sz = V.sz; if (sz.wed >= 22 || rnd() > .7) continue; // (een jeugdseizoen: zo'n 22 wedstrijden, met vrije weken)
     // Nieuw seizoen, eerste wedstrijd: vertel waar je kind dit jaar speelt

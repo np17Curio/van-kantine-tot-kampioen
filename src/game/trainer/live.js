@@ -10,7 +10,7 @@ import { fit, mijnSel, opst } from './ploeg.js';
 export function maakSchema(){
   return [
     {min:randInt(14, 24), soort:'moment'},
-    ...(rnd() < .6 ? [{min:randInt(30, 40), soort:'moment', alleenEvent:true}] : []),
+    {min:randInt(31, 40), soort:'moment'},
     {min:45, soort:'rust'},
     {min:randInt(55, 63), soort:'moment'},
     {min:70, soort:'slot'},
@@ -45,7 +45,7 @@ export function kiesMoment(L, alleenEvent, hulp){
       opts:[...bank.slice(0, 3).map((y, i) => ({k:'in:' + y.n, n:`▲ ${metVoorletter(y)} erin`, d:`Klasse ${y.k}, fit ${Math.round(fit(y))}${i === 0 ? '. De beste keus.' : '.'}`})),
         ...(bank.length ? [] : [{k:'tien', n:'Met tien verder', d:hulp.over > 0 ? `Er zit geen fitte ${posKl(x)} meer op de bank.` : 'Je hebt geen wissels meer.'}, {k:'door', n:'Laten doorbijten', d:'Hij speelt op één been verder. Zijn blessure wordt erger.'}])]}; }
   // een gele kaart: laat je hem staan (kans op rood) of haal je hem eruit?
-  if (!G.geel && veld.length && rnd() < .22){ G.geel = true; const x = pick(veld), bank = kanWissel(x) ? hulp.bank(x) : [];
+  if (!G.geel && veld.length && rnd() < (L.bord && L.bord.instr.hard ? .4 : .22)){ G.geel = true; const x = pick(veld), bank = kanWissel(x) ? hulp.bank(x) : [];
     return {soort:'geel', wie:x.n, min, tekst:`${min}e minuut. Geel voor ${metVoorletter(x)} (${posKl(x)}) na een late tackle. Nog één overtreding en hij staat op de kant. Je assistent kijkt je aan.`,
       opts:[...(bank.length ? [{k:'wissel:' + bank[0].n, n:'Hem eruit halen', d:`${metVoorletter(bank[0])} komt erin. Geen risico op rood.`}] : []),
         {k:'praat', n:'Bij de lijn roepen: rustig blijven', d:'Hij blijft staan. Een kleine kans op rood.'},
@@ -58,6 +58,20 @@ export function kiesMoment(L, alleenEvent, hulp){
       opts:[{k:'flanken', n:'Breed spelen en voorzetten', d:'Over de flanken, om de bus heen.', t:'Je spreidt je armen: "Breed! Over de flanken!"', r:m => `${m}e minuut: de tegenstander parkeert de bus. Jij laat breed spelen.`}, {k:'afstand', n:'Van afstand schieten', d:'Ze staan diep: probeer het van buiten de zestien.', t:'Je roept: "Schieten! Probeer het gewoon!"', r:m => `${m}e minuut: de tegenstander parkeert de bus. Jij laat van afstand schieten.`}, {k:'niets', n:'Geduld houden', d:'Het doelpunt komt vanzelf.', r:m => `${m}e minuut: de tegenstander parkeert de bus. Jij blijft geduldig.`}]};
     return {soort:'tegen', variant:'druk', min, tekst:`${min}e minuut. De tegenstander zet hoog druk en jaagt op je verdedigers.`,
       opts:[{k:'lang', n:'Lange ballen over de druk heen', d:'Snel voorbij hun eerste linie.', t:'Je roept naar je keeper: "Lang! Over de druk heen!"', r:m => `${m}e minuut: de tegenstander zet hoog druk. Jij laat lange ballen spelen.`}, {k:'durf', n:'Rustig blijven, durven voetballen', d:'Werkt vooral als je ploeg technisch beter is.', t:'Je klapt in je handen: "Durven! Voetballen!"', r:m => `${m}e minuut: de tegenstander zet hoog druk. Jij laat je ploeg eronderuit voetballen.`}, {k:'niets', n:'Niets veranderen', d:'Zo doorgaan.', r:m => `${m}e minuut: de tegenstander zet hoog druk. Jij verandert niets.`}]}; }
+  // een vrije trap of corner op een goede plek: hoe neem je hem?
+  if (!G.vrijetrap && rnd() < .3){ G.vrijetrap = true;
+    const veldAll = inVeld(L).filter(x => x.pos !== 'K'), s = veldAll.slice().sort((a, b) => (b.pos === 'M' || b.pos === 'A' ? b.k + 3 : b.k) - (a.pos === 'M' || a.pos === 'A' ? a.k + 3 : a.k))[0];
+    if (s){ const corner = rnd() < .5, wat = corner ? 'een corner' : 'een vrije trap op twintig meter', kans = Math.max(.06, Math.min(.25, .1 + (s.k - 60) / 200 + (L.bord && L.bord.instr.standaard ? .04 : 0)));
+      return {soort:'vrijetrap', schutter:s.n, wat, kans, min, tekst:`${min}e minuut. ${corner ? 'Corner' : 'Vrije trap op twintig meter'} voor jouw ploeg. Je spelers kijken naar de bank: welke variant?`,
+        opts:[{k:'direct', n:corner ? `${metVoorletter(s)} draait hem direct op het doel` : `${metVoorletter(s)} schiet direct`, d:`Je beste trapper (klasse ${s.k}).`},
+          {k:'kop', n:'Iedereen mee naar voren', d:'Alle lange mensen in de zestien. Grote kans, maar achterin sta je open voor een counter.'},
+          {k:'kort', n:'Ingestudeerde variant', d:'Kort nemen, zoals op de training. Kleinere kans, geen risico.'}]}; } }
+  // een omstreden beslissing van de scheidsrechter
+  if (!G.scheids && min >= 20 && rnd() < .2){ G.scheids = true; const wat = pick(['de scheidsrechter keurt een goal van jouw ploeg af voor buitenspel', 'de scheidsrechter geeft geen penalty na een duidelijke duw in de zestien', 'de scheidsrechter geeft de tegenstander een vrije trap voor niets']);
+    return {soort:'scheids', wat, min, tekst:`${min}e minuut. ${wat[0].toUpperCase() + wat.slice(1)}. Je bank springt op.`,
+      opts:[{k:'protest', n:'Fel protesteren', d:'Je ploeg wordt er wakker van. Maar misschien krijg je zelf geel.'},
+        {k:'vierde', n:'Rustig met de vierde official praten', d:'Je maakt je punt zonder risico.'},
+        {k:'niets', n:'Je ploeg kalmeren', d:'"Niet over zeuren, doorgaan." Je ploeg blijft scherp.'}]}; }
   // je assistent ziet dat iemand op is
   if (!G.moe && min >= 50){ const x = veld.filter(y => nuFit(L, y) < 55 && kanWissel(y)).sort((a, b) => nuFit(L, a) - nuFit(L, b))[0];
     if (x && rnd() < .6){ G.moe = true; const y = hulp.bank(x)[0];

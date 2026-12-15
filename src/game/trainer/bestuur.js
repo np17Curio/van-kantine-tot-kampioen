@@ -5,6 +5,7 @@ import { stand } from '../competitie/spelers.js';
 import { rivaal } from '../wedstrijd/fans-pers.js';
 import { jeugdSpeler, mijnSel, refKracht } from './ploeg.js';
 import { o23Stand } from './loopbaan.js';
+import { visieEis } from './visie.js';
 
 /* ===================== Trainer: de eisen van het bestuur ===================== */
 // Aan het begin van elk seizoen 3 eisen: een hoofdeis (de eindklassering, telt dubbel) en twee nevendoelen.
@@ -29,7 +30,10 @@ export function maakEisen(halverwege = false){
   ];
   const r = rivaal(id); if (r != null && CLUBS[r].t === t) pool.push({soort:'rivaal', tegen:r, tekst:`Haal minstens één punt tegen aartsrivaal ${CLUBS[r].n}`});
   // halverwege het seizoen: geen transferdoel dat al bijna niet meer kan
-  const kies = shuffle(pool.filter(e => !halverwege || (e.soort !== 'verkoop' && e.soort !== 'aankoop'))).slice(0, 2);
+  // de visie van het bestuur (visie.js): één nevendoel past bij de club (jeugd, handel of nu presteren)
+  const ve = visieEis(halverwege);
+  const kies = shuffle(pool.filter(e => (!halverwege || (e.soort !== 'verkoop' && e.soort !== 'aankoop')) && !(ve && (e.soort === ve.soort || (ve.soort === 'jongBasis' && e.soort === 'jeugd'))))).slice(0, ve ? 1 : 2);
+  if (ve) kies.unshift(ve);
   T0.eisen = {jaar:S.jaar, halverwege, rang, lijst:[hoofd, ...kies], gezien:false};
   return T0.eisen;
 }
@@ -58,6 +62,8 @@ export function status(e){
     case 'verkoop': { const ok = z.saldo >= e.n, nogOpen = S.ronde < WINTER || !!T0.venster; return {ok, staat: ok ? (nogOpen ? 'koers' : 'gehaald') : nogOpen ? 'koers' : 'gevaar', tekst:`Saldo ${geldTxt(z.saldo)}`}; }
     case 'aankoop': { const ok = z.gekocht.some(k => k >= e.n); return {ok, staat: ok ? 'gehaald' : S.ronde < WINTER || T0.venster ? 'koers' : 'gevaar', tekst: ok ? 'Gehaald' : 'Nog niet'}; }
     case 'door': { const d = z.door || 0, ok = d >= e.n; return {ok, staat: ok ? 'gehaald' : klaar ? 'gevaar' : S.ronde > AANTAL_RONDES * .7 ? 'gevaar' : 'koers', tekst:`${d} van ${e.n} doorgestroomd`}; }
+    case 'jongBasis': { const b = mijnSel().filter(jeugdSpeler).reduce((a, x) => a + (x.bT || 0), 0), ok = b >= e.n; return {ok, staat: ok ? 'gehaald' : b / Math.max(1, T0.wed || 0) * AANTAL_RONDES >= e.n * .9 || (T0.wed || 0) < 4 ? 'koers' : 'gevaar', tekst:`${b} van ${e.n} basisplaatsen`}; }
+    case 'jongAankoop': { const ok = (z.gekochtLft || []).some(l => l <= e.n); return {ok, staat: ok ? 'gehaald' : S.ronde < WINTER || T0.venster ? 'koers' : 'gevaar', tekst: ok ? 'Gehaald' : 'Nog niet'}; }
     case 'groei': { const d = mijnSel().filter(x => x.k - (x.kStart ?? x.k) >= 3).length, ok = d >= e.n; return {ok, staat: ok ? 'gehaald' : klaar ? 'gevaar' : 'koers', tekst:`${d} van ${e.n} spelers +3`}; }
     case 'rivaal': { const ok = (z.rivaalPt || 0) > 0; return {ok, staat: ok ? 'gehaald' : z.rivaalGes < 2 ? 'koers' : 'gevaar', tekst: ok ? `${z.rivaalPt} ${z.rivaalPt === 1 ? 'punt' : 'punten'}` : `${z.rivaalGes} van 2 gespeeld`}; }
   }

@@ -4,6 +4,7 @@ import { clamp, geldTxt, pick, randInt, rnd } from '../../core/utils.js';
 import { CLUBS, LAAGSTE, divClubs } from '../../data/gegevens.js';
 import { POS_NAAM, selectie } from '../competitie/spelers.js';
 import { metVoorletter } from '../media/nieuws.js';
+import { visieReactie } from './visie.js';
 import { krantMelding } from '../media/roddel.js';
 import { herschik, noteerDeal } from '../transfers/markt.js';
 import { mijnSel, opst, pasToe, refKracht } from './ploeg.js';
@@ -98,7 +99,7 @@ export const vensterSleutel = () => S.trainer && S.trainer.venster ? `${S.jaar}-
 // Betalen en de afspraken uit de onderhandeling vastleggen (zonder deal: de hele som, zoals de technisch directeur doet)
 export function betaalAankoop(x, som, deal, vanNaam){
   const T0 = S.trainer, nu = deal ? deal.nu + deal.extra : som;
-  T0.budget -= nu; T0.sz.saldo -= nu; T0.sz.gekocht.push(x.k);
+  T0.budget -= nu; T0.sz.saldo -= nu; T0.sz.gekocht.push(x.k); (T0.sz.gekochtLft = T0.sz.gekochtLft || []).push(x.lft || 25);
   if (!deal) return;
   Object.assign(x, {loon:deal.loon, contract:deal.jaren, contractTot:S.jaar + deal.jaren, rol:deal.rol});
   if (deal.doorverkoop) x.doorverkoop = {pct:10, club:vanNaam};
@@ -128,7 +129,7 @@ export function voerKoopUit(i, som, deal = null){
   T0.markt.splice(i, 1);
   krantMelding(`${CLUBS[T0.club].n} haalt ${metVoorletter(x)} bij ${CLUBS[m.van].n}`, `De ${POS_NAAM[x.pos].toLowerCase()} (${x.lft}, klasse ${x.k}) komt over voor ${geldTxt(som)}. Trainer ${S.sp.naam}: "Precies wat we zochten."`, undefined, spelerFoto(x, T0.club)); // (een foto van de nieuwe speler)
   tmp.presentatie = {n:x.n, som, van:CLUBS[m.van].n}; // (de presentatie in het stadion: core/ui.js)
-  return `Gelukt! ${metVoorletter(x)} komt voor ${geldTxt(som)}. Zet hem in de opstelling als je hem wilt laten spelen.`;
+  return `Gelukt! ${metVoorletter(x)} komt voor ${geldTxt(som)}. Zet hem in de opstelling als je hem wilt laten spelen.${visieReactie('koop', nx, {versterking:nx.k >= voor + 2})}`;
 }
 // Een beginnende trainer vraagt de technisch directeur om een versterking: hij kiest zelf wie (de beste betaalbare op je zwakste plek)
 export function vraagVersterking(){
@@ -158,6 +159,9 @@ export function biedAan(naam){
 export function accepteerBod(){
   const T0 = S.trainer, b = T0.bod; T0.bod = null; if (!b || !vensterOpen()) return null;
   const x = mijnSel().find(y => y.n === b.naam); if (!x){ volgendBod(); return null; }
+  const I = interesse(b, x); // (wie er weinig zin in heeft, kan zelf nee zeggen)
+  if (I.v < 40 && rnd() < (40 - I.v) / 40 * .8){ volgendBod(); x.boos = Math.min(10, (x.boos || 0) + (x.wilWeg ? 0 : 1));
+    return T0.bodUit = `${metVoorletter(x)} wil niet naar ${koperNaam(b)}. Hij weigert de persoonlijke voorwaarden en blijft. ${x.wilWeg ? '' : 'Dat je hem wilde verkopen, valt slecht bij hem.'}`; }
   const uit = verkoopSpeler(x, b); volgendBod(); return T0.bodUit = uit;
 }
 // Weigeren. Bij een ongevraagd bod: wie weg wilde (of droomde van die grote club), baalt
@@ -237,7 +241,7 @@ export function verkoopSpeler(x, b){
   else if (ster){ T0.moraal = clamp(T0.moraal - 2, 20, 100); gevolg.push('de groep mist een van de besten (moraal -2)'); }
   if (b.som >= prijs(x) * 1.2){ T0.bestuur = clamp(T0.bestuur + 2, 0, 100); gevolg.push('het bestuur is blij met de opbrengst'); }
   krantMelding(`${CLUBS[T0.club].n} verkoopt ${metVoorletter(x)} aan ${naar}`, `De ${POS_NAAM[x.pos].toLowerCase()} (${x.lft}, klasse ${x.k}) vertrekt voor ${geldTxt(b.som)}.${wil ? ' Hij wilde zelf graag weg.' : ''}`);
-  return `${metVoorletter(x)} is verkocht aan ${naar} voor ${geldTxt(b.som)}.${gevolg.length ? ' Gevolg: ' + gevolg.join(', ') + '.' : ''}${dv ? ` Doorverkooppercentage: ${geldTxt(dv)} gaat naar ${x.doorverkoop.club}.` : ''}`;
+  return `${metVoorletter(x)} is verkocht aan ${naar} voor ${geldTxt(b.som)}.${gevolg.length ? ' Gevolg: ' + gevolg.join(', ') + '.' : ''}${visieReactie('verkoop', x, {ster, winst:b.som >= prijs(x) * 1.15 || (x.gekochtSz != null && b.som >= prijs(x))})}${dv ? ` Doorverkooppercentage: ${geldTxt(dv)} gaat naar ${x.doorverkoop.club}.` : ''}`;
 }
 function weigerReactie(b){
   const x = mijnSel().find(y => y.n === b.naam); if (!x) return 'Hij is al weg.';
@@ -245,6 +249,8 @@ function weigerReactie(b){
     return `Je weigert het bod van ${koperNaam(b)}. ${metVoorletter(x)} is woedend: "Je wist dat ik weg wilde!" Hij is erg ontevreden.`; }
   if (b.groot && ego(x) >= 55){ x.boos = Math.min(10, (x.boos || 0) + 2); x.ontevreden = Math.max(x.ontevreden || 0, 3);
     return `Je weigert het bod van ${koperNaam(b)}. ${metVoorletter(x)} hoort het en baalt: "Dit was mijn kans." Hij is ontevreden.`; }
+  if (b.interesse && b.interesse.v >= 75){ x.boos = Math.min(10, (x.boos || 0) + 1); x.ontevreden = Math.max(x.ontevreden || 0, 2);
+    return `Je weigert het bod van ${koperNaam(b)}. ${metVoorletter(x)} wilde daar graag heen en is teleurgesteld. Hij is ontevreden.`; }
   if (b.ster){ S.trainer.fans = clamp((S.trainer.fans ?? 50) + 1, 0, 100); return `Je weigert het bod van ${koperNaam(b)}. ${metVoorletter(x)} is niet te koop, en de fans horen het graag.`; }
   return `Je weigert het bod van ${koperNaam(b)}. ${metVoorletter(x)} blijft.`;
 }
@@ -257,6 +263,31 @@ export function tegenbod(b, x){
     return `${koperNaam(b)} vindt ${geldTxt(meer)} te veel en trekt zich terug.${x.wilWeg ? ` ${metVoorletter(x)} baalt flink.` : ''}`; }
   return `${koperNaam(b)} blijft bij ${geldTxt(b.som)}. Meer zit er niet in.`;
 }
+// Hoe graag wil de speler zelf naar de club die biedt? (0-100, vast per bod) met de redenen erbij: [{t, d}] (d = + of -)
+// De club (groter of kleiner dan de jouwe), zijn speeltijd, of hij weg wil of ontevreden is, zijn ego, zijn leeftijd,
+// eigen jeugd (trouw aan de club) en het buitenland (een avontuur, of heimwee).
+export function interesse(b, x = mijnSel().find(y => y.n === b.naam)){
+  if (!x) return {v:50, redenen:[]};
+  if (b.interesse && b.interesse.n === x.n) return b.interesse;
+  const c = CLUBS[S.trainer.club], R = [], plus = (d, t) => { if (Math.round(d)) R.push({t, d:Math.round(d)}); return d; };
+  const koperS = b.koper != null ? CLUBS[b.koper].s : b.groot ? c.s + 8 : c.s - 2, verschil = koperS - c.s;
+  let v = 45 + randInt(-6, 6);
+  v += plus(clamp(verschil * 3, -30, 30), verschil > 2 ? `${koperNaam(b)} is een grotere club` : verschil < -2 ? `${koperNaam(b)} is een kleinere club` : '');
+  if (x.wilWeg) v += plus(30, 'Hij wil zelf weg');
+  else if ((x.ontevreden || 0) > 0 || (x.boos || 0) > 0) v += plus(8 + (x.boos || 0) * 2, 'Hij is ontevreden bij jou');
+  v += plus(x.basis ? -10 : 14, x.basis ? 'Hij speelt in de basis' : 'Hij zit vaak op de bank');
+  if (verschil > 2) v += plus((ego(x) - 50) / 4, ego(x) >= 60 ? 'Hij is ambitieus' : ego(x) <= 35 ? 'Hij is niet zo ambitieus' : '');
+  const lft = x.lft || 25;
+  if (lft >= 31 && verschil > 0) v += plus(6, 'Nog één mooi contract aan het eind van zijn loopbaan');
+  else if (lft >= 31) v += plus(-6, 'Op zijn leeftijd verhuist hij niet graag meer');
+  if (lft <= 22 && verschil > 2) v += plus(6, 'Een jonge speler die de stap wil maken');
+  if (x.eigenJeugd) v += plus(-14, 'Hij komt uit je eigen jeugd');
+  if (b.koper == null) v += plus(b.groot ? 6 : -8, b.groot ? `Een avontuur in ${b.land}` : `Hij moet naar ${b.land} verhuizen`);
+  const A = S.trainer.aanv; if (A && (A.ids || []).includes(x.n)) v += plus(-6, 'Hij is aanvoerder');
+  b.interesse = {n:x.n, v:clamp(Math.round(v), 0, 100), redenen:R.filter(r => r.t)};
+  return b.interesse;
+}
+export const interesseWoord = v => v >= 80 ? 'Wil heel graag' : v >= 60 ? 'Wil graag' : v >= 40 ? 'Twijfelt' : v >= 20 ? 'Weinig zin' : 'Wil niet';
 // Karaktertrek: hoe groot is zijn ego? (vast per speler, uit zijn naam, zoals leiderschap)
 export function ego(x){
   if (x.ego == null){ let h = 13; for (const c of (x.n || '') + '#' + (x.v || '')) h = (h * 37 + c.charCodeAt(0)) % 1000003; x.ego = 10 + h % 86; }

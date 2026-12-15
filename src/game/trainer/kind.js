@@ -6,7 +6,7 @@ import { krantMelding } from '../media/roddel.js';
 import { KRANTEN } from '../media/nieuws.js';
 import { team } from '../../core/geslacht.js';
 import { mijnSel, pasToe } from './ploeg.js';
-import { kindProf } from '../prive/kindvoetbal.js';
+import { inJeugdVanJou, kindProf } from '../prive/kindvoetbal.js';
 import { prijs } from './transfers.js';
 import { geldTxt } from '../../core/utils.js';
 
@@ -31,7 +31,7 @@ export function kindWeek(){
   const vrouwen = S.wereld === 'v';
   // (al bij jou, of door jou verhuurd: dan niet vragen; speelt je kind bij een andere club, dan vraagt het om een transfer)
   const k = kinderen().find(k => { if (k.eigenWeg || k.jongen !== !vrouwen) return false; const P = kindProf(k);
-    return k.teamVraag !== S.jaar && kindLeeftijd(k) >= minLeeftijd() && kindLeeftijd(k) <= 30 && !(P && (P.bijJou || P.huur)) && !inSelectie(k); });
+    return k.teamVraag !== S.jaar && kindLeeftijd(k) >= minLeeftijd() && kindLeeftijd(k) <= 30 && !(P && (P.bijJou || P.huur)) && !inSelectie(k) && !inJeugdVanJou(k); }); // (in jouw jeugd: naar het eerste gaat via de tab Jeugd)
   if (k){ k.teamVraag = S.jaar; const P = kindProf(k); S.wachtEv = P && !T0.o23 ? transferEvent(k, P) : P ? null : vraagEvent(k); }
 }
 function vraagEvent(k){

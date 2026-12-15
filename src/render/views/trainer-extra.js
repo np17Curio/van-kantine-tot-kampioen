@@ -8,8 +8,9 @@ import { geefNaam } from '../../game/prive/gezin.js';
 import { TOON } from '../../game/speler/journey.js';
 import { MAX_WISSELS, PEPTALK, SLOT, TACTIEK, liveBank, liveEff, liveKies, liveMoment, liveTactiek, liveWissel, slotKeuze, tweedeHelft } from '../../game/trainer.js';
 import { inVeld, nuFit } from '../../game/trainer/live.js';
+import { BORD, INSTRUCTIES, bordTip, wisselInstructie, zetBord } from '../../game/trainer/tactiekbord.js';
 import { dramaKeuze, dramaOpties, dramaTekst } from '../../game/trainer/drama.js';
-import { accepteerBod, koperNaam, prijs, vraagMeer, weigerBod } from '../../game/trainer/transfers.js';
+import { accepteerBod, interesse, interesseWoord, koperNaam, prijs, vraagMeer, weigerBod } from '../../game/trainer/transfers.js';
 import { DIPLOMAS, heeftDiploma } from '../../game/trainer/loopbaan.js';
 import { persAntwoord, persOpenTrainer, persVragenTrainer, rivaalClub, trainerVan } from '../../game/trainer/pers.js';
 import { fit, mijnSel, opst } from '../../game/trainer/ploeg.js';
@@ -32,7 +33,7 @@ export function vTrainerLive(){
   // bij een blessure kies je de invaller in de keuzes hierboven (stap 1 is al gedaan: hij moet eruit)
   return `${score}${vPitch()}<div class="verhaal"><span class="label">${L.beker ? `${esc(L.beker.naam)} · ${esc(L.beker.ronde)}` : 'Live coachen'} · langs de lijn</span>
     <p${mom ? ' class="moment"' : ''}>${esc(tekst)}</p></div>
-    ${rust ? '' : keuzes}${vLangsDeLijn(L)}${mom && mom.soort === 'blessure' ? '' : vLiveWissels(L)}${rust ? vLiveTactiek(L) + keuzes : ''}`;
+    ${mom && mom.soort === 'blessure' ? '' : vTactiekBord(L)}${rust ? '' : keuzes}${vLangsDeLijn(L)}${mom && mom.soort === 'blessure' ? '' : vLiveWissels(L)}${rust ? keuzes : ''}`;
 }
 // Wat je vanaf de bank ziet: balbezit, schoten, de conditie van je elf en de laatste gebeurtenissen (de nieuwste bovenaan)
 const TIK_KL = {goal:'goedtxt', tegen:'fouttxt', kaart:'fouttxt', jij:'', bord:'muted', kans:'muted'};
@@ -71,6 +72,17 @@ function vLiveWissels(L){
     <p class="muted klein-tekst">Je spelers worden in de loop van de wedstrijd moe: hoe lager de fitheid, hoe slechter ze spelen. Een frisse invaller helpt dan.</p>
     <table class="tabel trsel"><thead><tr><th>In het veld</th><th>Positie</th><th>Klasse</th><th>Fit</th><th></th></tr></thead><tbody>${veld.map(rij).join('')}</tbody></table>${weg}</div>`;
 }
+// Het tactiekbord: bij elke stilstand aan te passen; het geldt zodra de wedstrijd weer begint (tactiekbord.js)
+function vTactiekBord(L){
+  const B = L.bord; if (!B) return '';
+  const rij = s => `<div class="rij" style="gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0"><span class="klein-tekst" style="min-width:92px"><b>${BORD[s].n}</b></span>${Object.entries(BORD[s].opts).map(([k, x]) => knop(x.n, () => zetBord(s, k), `klein${B[s] === k ? ' aan' : ' tweede'}`, `data-blijf title="${esc(x.d)}"`)).join('')}</div>`;
+  const instr = `<div class="rij" style="gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0"><span class="klein-tekst" style="min-width:92px"><b>Instructies</b></span>${Object.entries(INSTRUCTIES).map(([k, x]) => knop(`${B.instr[k] ? '✓ ' : ''}${x.n}`, () => wisselInstructie(k), `klein${B.instr[k] ? ' aan' : ' tweede'}`, `data-blijf title="${esc(x.d)}"`)).join('')}</div>`;
+  const uitleg = [...Object.keys(BORD).map(s => `${BORD[s].opts[B[s]].n}: ${BORD[s].opts[B[s]].d}`), ...Object.keys(B.instr).filter(k => B.instr[k]).map(k => `${INSTRUCTIES[k].n}: ${INSTRUCTIES[k].d}`)];
+  return `<div class="paneel"><span class="label">Tactiekbord · geldt zodra de wedstrijd weer begint</span>
+    ${Object.keys(BORD).map(rij).join('')}${instr}
+    <p class="klein-tekst">Je assistent: ${esc(bordTip(L))}</p>
+    <details><summary class="klein-tekst muted">Wat doet je huidige tactiek?</summary>${uitleg.map(t => `<p class="klein-tekst muted">${esc(t)}</p>`).join('')}</details></div>`;
+}
 function vLiveTactiek(L){
   return `<div class="paneel"><span class="label">Tactiek voor de tweede helft</span><div class="rij" style="gap:6px;flex-wrap:wrap">${Object.entries(TACTIEK).map(([k, x]) => knop(x.n, () => liveTactiek(k), `klein${L.tk === k ? ' aan' : ''}`, 'data-blijf')).join('')}</div></div>`;
 }
@@ -79,7 +91,16 @@ function vLiveTactiek(L){
 export function vBodKeuze(zeg = fn => () => fn()){
   const T0 = S.trainer, b = T0.bod; if (!b) return '';
   const x = mijnSel().find(y => y.n === b.naam) || {v:'', n:b.naam}, wil = x.wilWeg ? (x.wegMag ? ' Hij mag van jou vertrekken.' : ' Hij wil zelf graag weg.') : '';
-  return `<div class="melding">${esc(koperNaam(b))} biedt <b>${geldTxt(b.som)}</b> voor ${esc(metVoorletter(x))}${b.ongevraagd && x.k ? ` (${POS_NAAM[x.pos].toLowerCase()}, klasse ${x.k}, marktwaarde ${geldTxt(prijs(x))})` : ''}.${esc(wil)} ${(T0.bodQ || []).length ? `<span class="muted klein-tekst">(nog ${T0.bodQ.length} ${T0.bodQ.length === 1 ? 'bod' : 'biedingen'})</span> ` : ''}${knop('Accepteren', zeg(accepteerBod), 'klein', 'data-blijf')}${b.ongevraagd && !b.tegen ? knop('Meer vragen', zeg(vraagMeer), 'klein', 'data-blijf') : ''}${knop('Weigeren', zeg(weigerBod), 'klein', 'data-blijf')}</div>`;
+  return `<div class="melding">${esc(koperNaam(b))} biedt <b>${geldTxt(b.som)}</b> voor ${esc(metVoorletter(x))}${b.ongevraagd && x.k ? ` (${POS_NAAM[x.pos].toLowerCase()}, klasse ${x.k}, marktwaarde ${geldTxt(prijs(x))})` : ''}.${esc(wil)} ${(T0.bodQ || []).length ? `<span class="muted klein-tekst">(nog ${T0.bodQ.length} ${T0.bodQ.length === 1 ? 'bod' : 'biedingen'})</span> ` : ''}${x.k ? vInteresse(b, x) : ''}${knop('Accepteren', zeg(accepteerBod), 'klein', 'data-blijf')}${b.ongevraagd && !b.tegen ? knop('Meer vragen', zeg(vraagMeer), 'klein', 'data-blijf') : ''}${knop('Weigeren', zeg(weigerBod), 'klein', 'data-blijf')}</div>`;
+}
+// Hoe graag wil de speler zelf? Een balk van 0 tot 100, met de redenen
+function vInteresse(b, x){
+  const I = interesse(b, x), kl = I.v >= 60 ? 'goedtxt' : I.v < 40 ? 'fouttxt' : '', kleur = I.v >= 60 ? '#3fae5a' : I.v < 40 ? '#d9534f' : '#e0a030';
+  const gevolg = I.v >= 75 ? 'Weiger je, dan is hij teleurgesteld.' : I.v < 40 ? 'Accepteer je, dan kan hij zelf nog weigeren.' : '';
+  return `<div style="margin:6px 0"><span class="klein-tekst">Interesse van ${esc(metVoorletter(x))}: <b class="${kl}">${esc(interesseWoord(I.v))} (${I.v})</b></span>
+    <div style="height:8px;background:rgba(128,128,128,.25);border-radius:4px;max-width:260px;margin:3px 0"><div style="height:8px;width:${I.v}%;background:${kleur};border-radius:4px"></div></div>
+    ${I.redenen.length ? `<p class="klein-tekst muted" style="margin:2px 0">${I.redenen.map(r => `<span class="${r.d > 0 ? 'goedtxt' : 'fouttxt'}">${r.d > 0 ? '▲' : '▼'}</span> ${esc(r.t)}`).join(' · ')}</p>` : ''}
+    ${gevolg ? `<p class="klein-tekst muted" style="margin:2px 0">${esc(gevolg)}</p>` : ''}</div>`;
 }
 function vBodPaneel(){
   const T0 = S.trainer, b = T0.bod;
