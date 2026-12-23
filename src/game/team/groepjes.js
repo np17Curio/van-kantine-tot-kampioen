@@ -70,7 +70,7 @@ export function sluitAan(kant){
     if (kant === 'feest'){ mod('moraal', 8); mod('focus', -3); mod('vert', -2); }
     const G = GROEPEN[kant], wie = pick(leden(kant, sel)) || null;
     t = `Je sluit je aan bij ${G.n.toLowerCase()}. ${G.voordeel}.`;
-    if (wie) stuurBericht({van:`${wie.v}. ${wie.n}`, tekst:kant === 'feest' ? 'Welkom bij de club 🍻 zaterdag na de wedstrijd: jij trakteert!' : kant === 'oud' ? 'Goed dat je erbij bent. Hard werken, dan komt het goed.' : 'Yes! Morgen na de training nog even extra schieten?', soort:'team', icoon:G.i});
+    if (wie) stuurBericht({van:`${wie.v}. ${wie.n}`, tekst:kant === 'feest' ? (S.sp.leeftijd < 18 ? 'Welkom bij de club 🎉 zaterdag na de wedstrijd: jij trakteert op patat!' : 'Welkom bij de club 🍻 zaterdag na de wedstrijd: jij trakteert!') : kant === 'oud' ? 'Goed dat je erbij bent. Hard werken, dan komt het goed.' : 'Yes! Morgen na de training nog even extra schieten?', soort:'team', icoon:G.i});
   }
   if (w && w.tekst) w.tekst.push(t);
   return t;

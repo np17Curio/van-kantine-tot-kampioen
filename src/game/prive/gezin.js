@@ -9,7 +9,7 @@ import { ik, isVrouw, pa, partnerVrouw } from '../../core/geslacht.js';
 import { kindInfo, zetKindOuder } from './kinderen.js';
 import { kindNamenLand } from '../../data/voornamen-land.js'; // (babynamen die passen bij het land waar het kind opgroeit)
 import { thuisLand } from '../../data/landen.js';
-import { woonLand } from './afstand.js';
+import { partnerVerWeg, woonLand } from './afstand.js';
 import { geheimGeboren, isGeheimeOuder } from './geheim-kind.js';
 
 /* ===================== Samen verder: samenwonen, verloven, trouwen, kinderen ===================== */
@@ -22,7 +22,7 @@ export function relatieEisen(){
   const sp = S.sp, r = sp.relatie; if (!r) return {};
   const eigen = woning().prijs > 0;
   return {
-    samen: r.samen ? null : r.weken < 10 ? `Samenwonen kan als jullie 10 weken samen zijn (nu ${r.weken}).` : r.band < 50 ? 'Samenwonen: het moet eerst beter gaan tussen jullie.' : '',
+    samen: r.samen ? null : partnerVerWeg() ? `Samenwonen: eerst moet ${r.naam} naar jou toe verhuizen.` : r.weken < 10 ? `Samenwonen kan als jullie 10 weken samen zijn (nu ${r.weken}).` : r.band < 50 ? 'Samenwonen: het moet eerst beter gaan tussen jullie.' : '',
     aanzoek: r.verloofd || r.getrouwd ? null : r.weken < 20 ? `Een aanzoek kan na 20 weken samen (nu ${r.weken}).` : r.band < 60 ? 'Aanzoek: het moet eerst nog beter gaan tussen jullie.' : '',
     trouwen: !r.verloofd || r.getrouwd ? null : r.weken - (r.verloofdOp || 0) < 6 ? `Een bruiloft regel je niet zomaar: nog ${6 - (r.weken - (r.verloofdOp || 0))} weken voorbereiden.` : '',
     // (een man en een vrouw: geen knop, dat gebeurt gewoon na samen naar bed: intiem.js. Twee mannen of twee vrouwen: adoptie of een donor via deze knop)

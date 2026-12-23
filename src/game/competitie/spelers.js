@@ -63,6 +63,8 @@ export function selectie(id){
   if (lijst.length < 21) vulAan(lijst, lijst.length >= 15 ? club : null, landVanSel(id));
   lijst.landOk = 1; // (niet opgeslagen: alleen om de controle niet elke keer te doen)
   // Elke speler heeft een klasse en een leeftijd (oude opslag: nu uitdelen, rond de sterkte van de club)
+  // Iemand zonder goal- of assistgewicht (een oude maat die hierheen ging, oude opslag): de linie opnieuw verdelen naar klasse
+  if (lijst.some(x => !Number.isFinite(x.g) || !Number.isFinite(x.a))) for (const [pos, o] of Object.entries(OPBOUW)) lijst.filter(x => x.pos === pos).sort((a, b) => (b.k || 0) - (a.k || 0)).forEach((x, i) => { if (!Number.isFinite(x.g) || !Number.isFinite(x.a)){ x.g = o.g[Math.min(i, o.g.length - 1)]; x.a = o.a[Math.min(i, o.a.length - 1)]; } });
   if (lijst.some(x => x.k === undefined)){ const s = CLUBS[club] ? CLUBS[club].s : 50; lijst.forEach(x => { if (x.k === undefined) geefKlasse(x, s); }); }
   return lijst;
 }
@@ -104,18 +106,33 @@ export function startElf(id, metJou, vulPos){
   return {elf, bank};
 }
 // Een speler kiezen naar zijn gewicht (g = scoort vaak, a = geeft vaak assists).
-// Je jeugdvriend scoort naar zijn niveau: hij is een van de belangrijkste spelers van zijn ploeg (minstens 25% meer dan de beste op zijn
-// linie, als spits nog wat meer), en vaker naarmate hij beter is dan zijn ploeggenoten
-export const VRIEND_SCOOR = {min:1.25, max:2.2, spits:1.2};
-export function scoorGewicht(x, k, gem){
-  if (!x.vriend || (k !== 'g' && k !== 'a')) return x[k] || 0;
-  const top = (OPBOUW[x.pos] || {g:[1], a:[1]})[k][0], f = Math.max(VRIEND_SCOOR.min, Math.min(VRIEND_SCOOR.max, 1 + ((x.k || 0) - gem) / 10));
-  return Math.max(x[k] || 0, top) * f * (k === 'g' && x.pos === 'A' ? VRIEND_SCOOR.spits : 1) * (x.basis ? 1 : 1 / 3);
+// Je jeugdvriend en je rivalen zijn belangrijke spelers van hun ploeg: zij krijgen een vast deel van de goals (en assists) van hun club,
+// iets meer als ze beter zijn dan hun ploeggenoten. Lopen ze achter op dat deel, dan halen ze het in (geen spits die maar op 0 blijft
+// staan); lopen ze ver voor, dan gaat het wat minder. Een vriend op de bank krijgt een derde; een rivaal staat altijd in de basis.
+export const STER_DEEL = {g:{A:.33, M:.17, V:.06, K:0}, a:{A:.15, M:.22, V:.1, K:.01}};
+const isSter = x => !!(x.vriend || x.rivaal);
+function sterDeel(x, k, gem){
+  const sp = S.sp, R = x.vriend ? sp.vriend : [sp.rivaal, ...(sp.rivalen || [])].find(r => r && r.n === x.n && r.v === x.v), club = R ? R.club : null;
+  // (in de basis: ook als de formatie hem erbij haalt, dus wie je echt in de opstelling ziet staan)
+  const start = x.basis || x.rivaal || (club != null && startElf(club).elf.includes(x));
+  const basis = (STER_DEEL[k][x.pos] || 0) * clamp(1 + ((x.k || gem) - gem) * .03, .8, 1.35) * (start ? 1 : 1 / 3);
+  const tab = club != null && S.tab && S.tab[club], st = S.ss && S.ss.st; if (!tab || !basis) return basis;
+  const eigen = club === sp.club ? S.ss.g || 0 : 0, had = ((st && st[club + '|' + x.n]) || {})[k] || 0; // (jouw eigen goals tellen niet mee voor zijn deel)
+  const tekort = Math.max(0, tab.dv - eigen) * basis * (k === 'a' ? .7 : 1) - had;
+  return Math.min(.6, basis * clamp(1 + tekort * .3, .6, 2));
 }
 export function gewogen(lijst, k){
-  const metV = lijst.some(x => x.vriend), b = metV ? lijst.filter(x => x.basis && x.k !== undefined && !x.vriend) : [], gem = b.length ? b.reduce((a, x) => a + x.k, 0) / b.length : 60;
-  const w = x => x.bles > 0 ? 0 : metV ? scoorGewicht(x, k, gem) : x[k]; // (een geblesseerde speelt niet, dus scoort niet)
-  let tot = 0; for (const x of lijst) tot += w(x); let r = rnd() * tot; for (const x of lijst){ r -= w(x); if (r <= 0) return x; } return lijst[lijst.length - 1];
+  const fit = x => !(x.bles > 0), gewoon = x => fit(x) && Number.isFinite(x[k]) && x[k] > 0 ? x[k] : 0; // (geblesseerd = niet gespeeld; zonder gewicht telt als 0, anders loopt de loting vast)
+  const sterren = k === 'g' || k === 'a' ? lijst.filter(x => isSter(x) && fit(x)) : [];
+  let w = gewoon;
+  if (sterren.length){
+    const b = lijst.filter(x => x.basis && x.k !== undefined && !isSter(x)), gem = b.length ? b.reduce((a, x) => a + x.k, 0) / b.length : 60;
+    const rest = lijst.reduce((a, x) => a + (sterren.includes(x) ? 0 : gewoon(x)), 0), deel = new Map(sterren.map(x => [x, sterDeel(x, k, gem)]));
+    const som = [...deel.values()].reduce((a, d) => a + d, 0), f = som > .75 ? .75 / som : 1; // (samen nooit meer dan driekwart)
+    if (rest > 0) w = x => deel.has(x) ? deel.get(x) * f / (1 - som * f) * rest : gewoon(x);
+  }
+  let tot = 0; for (const x of lijst) tot += w(x); if (!(tot > 0)) return pick(lijst);
+  let r = rnd() * tot; for (const x of lijst){ const g = w(x); r -= g; if (g > 0 && r <= 0) return x; } return lijst[lijst.length - 1];
 }
 export const vindSpeler = (id, n) => selectie(id).find(x => x.n === n) || null;
 // Statistieken van dit seizoen: per club en speler (jij staat erin als 'JIJ')

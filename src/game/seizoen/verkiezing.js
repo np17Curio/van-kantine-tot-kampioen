@@ -24,6 +24,7 @@ export const wedHier = () => { const d = S.ss && S.ss.delen; return d && d.lengt
 export function magMeedoen(wed, basis, gem){
   const MIN_WED = minWedSeizoen(), MIN_BASIS = minBasisSeizoen(club().t), hier = wedHier();
   if (hier !== null && hier < Math.round((rondesVan(club().t) || AANTAL_RONDES) * HIER_DEEL)) return `Je kwam pas tijdens het seizoen bij ${club().n}. Alleen wie (bijna) het hele seizoen bij één club speelde, kan Speler van het Seizoen worden.`;
+  if (wed < MIN_WED && !wed && (S.sp.o23 || (S.ss && S.ss.o23))) return 'Je speelde dit seizoen in de O23, en alleen wedstrijden in het eerste elftal tellen mee.';
   if (wed < MIN_WED) return `Je speelde maar ${wed} wedstrijden (minstens ${MIN_WED} nodig).`;
   if (basis < MIN_BASIS) return `Je stond maar ${basis} keer in de basis (minstens ${MIN_BASIS} nodig).`;
   if (gem === null || gem < MIN_CIJFER) return `Je gemiddelde cijfer was te laag (minstens ${MIN_CIJFER.toFixed(1).replace('.', ',')} nodig).`;

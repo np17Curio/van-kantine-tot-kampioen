@@ -10,6 +10,7 @@ import { isBuitenland, vreemdeClub, winterInhalen, wisselLand } from '../transfe
 import { startBuitenland, thuis as thuisStart } from '../prive/buitenland-leven.js';
 import { fixture, simGoals } from '../competitie/competitie.js';
 import { selectie, speelRonde } from '../competitie/spelers.js';
+import { o23CompRonde } from './o23-competitie.js';
 import { KRANTEN, reeks } from '../media/nieuws.js';
 import { krantMelding } from '../media/roddel.js';
 import { topBonus } from '../prive/sponsors.js';
@@ -25,6 +26,7 @@ import { teamKracht } from '../team/kleedkamer.js';
 import { ik } from '../../core/geslacht.js';
 import { vriendInSelectie } from './journey.js';
 import { nieuwBijClub } from '../transfers/vertrek.js';
+import { zetPartnerVraag } from '../prive/partner-huur.js';
 
 /* ===================== O23 en verhuur ===================== */
 export const gemiddelde = l => l.reduce((a, b) => a + b, 0) / l.length;
@@ -37,9 +39,15 @@ export function checkO23(){
   const slecht = r.filter(c => c < 6).length, g5 = gemiddelde(r);
   if (slecht <= 1 || g5 >= 6.5) sp.gewaarschuwd = false;
   if (statusNiveau() > 2) return null; // fanfavorieten en aanvoerders zakken eerst in status
+  // Een jonge speler (onder de 21): de club is geduldig. Net doorgestroomd uit de O23 word je de eerste 12 wedstrijden niet teruggezet,
+  // daarna alleen bij een echt slechte reeks (4 van de 5 onder de 6, gemiddeld onder de 5,8), en niet zolang je klasse in de buurt
+  // blijft van wat de club van je verwacht (o23Drempel): dan is het een dipje, en zak je alleen in status. Een talent mag fouten maken
+  const jong = (sp.leeftijd || 0) < 21; if (jong && sp.doorWed != null) sp.doorWed++;
+  if (jong && (sp.doorWed ?? 99) <= 12) return null;
+  if (jong){ const D = o23Drempel(); if (D.nodig != null && D.o >= D.nodig - 2) return null; }
   // Echt een slechte reeks: minstens 3 van de laatste 5 onder de 6 én gemiddeld onder de 6.
   // Altijd eerst een waarschuwing; pas bij de volgende slechte wedstrijd ga je naar de O23
-  const reeks = slecht >= 3 && g5 < 6;
+  const reeks = jong ? slecht >= 4 && g5 < 5.8 : slecht >= 3 && g5 < 6;
   if (sp.gewaarschuwd && M.cijfer < 6 && reeks) return naarO23();
   if (reeks && !sp.gewaarschuwd){
     sp.gewaarschuwd = true;
@@ -49,7 +57,7 @@ export function checkO23(){
 }
 export function naarO23(){
   const sp = S.sp;
-  sp.o23 = {cijfers:[], g:0, a:0};
+  sp.o23 = {cijfers:[], g:0, a:0, gezakt:true}; // (gezakt: je speelde al in het eerste, en moet je bij de O23 opnieuw bewijzen)
   sp.status = Math.min(sp.status, 10); sp.vert = Math.min(sp.vert, 35); sp.recent = []; sp.gewaarschuwd = false;
   sp.statusNiveau = statusNiveau();
   mod('moraal', -10);
@@ -57,12 +65,47 @@ export function naarO23(){
   krantMelding(`${sp.naam} teruggezet naar de O23`, `De trainer van ${club().n} is niet tevreden over ${ik.zijn} vorm. Bij de O23 moet ${ik.hij} zich opnieuw bewijzen.`);
   return `De trainer is klaar met je slechte wedstrijden: je gaat terug naar de O23 van ${club().n}. Laat je daar zien, dan haalt hij je terug.`;
 }
-export const O23_EIS = 'Haal over 3 wedstrijden gemiddeld een 7,0 (of twee keer op rij gemiddeld 7,6) en de trainer haalt je terug.';
+export const O23_EIS = 'Speel bij de O23 een paar weken goed (gemiddeld een 7,0) en zorg dat je klasse in de buurt komt van de basisspelers van het eerste elftal. Dan krijg je je kans in de selectie, ook als je nog geen 18 bent.';
+// Je zaakwaarnemer laten zoeken naar een club waar je wél in het eerste elftal past (in de volgende transferperiode)
+export function o23Zoeken(){
+  const sp = S.sp; if (!sp.o23 || sp.o23.zoek) return;
+  sp.o23.zoek = true; mod('vert', -3);
+  S.week.tekst.push('Je belt je zaakwaarnemer: je wilt echte wedstrijden spelen. Hij gaat op zoek naar een club waar je meteen bij het eerste elftal hoort. In de volgende transferperiode hoor je wat hij gevonden heeft. Je trainer is er niet blij mee (vertrouwen −3).');
+}
+// Hoe ver ben je nog van het eerste elftal? (weekscherm: het O23-blok)
+export function o23Afstand(){
+  const D = o23Drempel(), O = S.sp.o23, c = (O && O.cijfers) || [], n = O && O.gezakt && D.lft >= 21 ? 3 : 5, gem = c.length ? gemiddelde(c.slice(-n)) : null;
+  return {...D, tekort:Math.max(0, D.nodig - D.o), gem, n, vormOk:c.length >= n && gem >= 7};
+}
+// Ben je goed genoeg voor het eerste elftal? Niet je cijfers bij de O23 (daar speel je tegen leeftijdsgenoten van je eigen niveau),
+// maar je klasse tegen die van de basisspelers op jouw linie: je moet in de buurt komen van de zwakste van hen. En de club is geduldig
+// met een jonkie: nooit voor je 16e, op je 16e alleen als je al beter bent dan die basisspeler (een uitzonderlijk talent), vanaf je 17e tot 1 punt eronder (vanaf je 21e 4)
+const LINIE = {SPITS:'A', MID:'M', VERD:'V', KEEPER:'K'};
+export function o23Drempel(){
+  const sp = S.sp; let sel = []; try { sel = (selectie(sp.club) || []).filter(x => !x.jij && x.n !== sp.naam && !(x.bles > 0)); } catch (e){}
+  const basis = sel.filter(x => x.basis && x.k != null), lijn = basis.filter(x => x.pos === LINIE[sp.pos]), l = (lijn.length ? lijn : basis).map(x => x.k).sort((a, b) => a - b);
+  // (een opgevuld jeugdspelertje in de basis telt niet als maatstaf: nooit lager dan de clubsterkte min 6)
+  const ref = Math.max(l.length ? l[0] : club().s - 4, club().s - 6), lft = sp.leeftijd || 0;
+  // (onder de 18 kan het ook, maar alleen als je echt goed genoeg bent: minstens zo goed als de zwakste basisspeler op jouw plek)
+  return {ref, nodig: lft < 17 ? ref : lft < 18 ? ref - 1 : lft < 21 ? ref - 3 : ref - 5, lft, o:ovr(sp)};
+}
+// Klaar voor het eerste? (een teruggezette prof van 21+: na 3 wedstrijden met een 7,0 of 2 met een 7,6; een jonge speler: na 5 met een 7,0)
+export function o23Klaar(){
+  const sp = S.sp, O = sp.o23, c = O.cijfers, D = o23Drempel();
+  const vorm = O.gezakt && (sp.leeftijd || 0) >= 21 ? (c.length >= 3 && gemiddelde(c.slice(-3)) >= 7) || (c.length >= 2 && gemiddelde(c.slice(-2)) >= 7.6) : c.length >= 5 && gemiddelde(c.slice(-5)) >= 7;
+  return {vorm, klasse: D.nodig != null && D.o >= D.nodig, D};
+}
 export function terugUitO23(){
-  const sp = S.sp;
-  sp.o23 = null; sp.status = Math.max(sp.status, 20); sp.vert = Math.max(sp.vert, 48); sp.recent = []; sp.gewaarschuwd = false;
+  const sp = S.sp, gezakt = !!(sp.o23 && sp.o23.gezakt);
+  sp.o23 = null; sp.status = Math.max(sp.status, gezakt ? 20 : 14); sp.vert = Math.max(sp.vert, 48); sp.recent = []; sp.gewaarschuwd = false;
+  sp.doorWed = (sp.leeftijd || 0) < 21 ? 0 : null; // (de wedstrijden sinds je terugkeer in de selectie: checkO23)
   sp.statusNiveau = statusNiveau();
   mod('moraal', 8);
+  if (!gezakt){
+    S.car.hist.push(`${seizoenLabel()}: doorgestroomd van de O23 naar het eerste elftal van ${club().n}`);
+    krantMelding(`${sp.naam} stroomt door naar het eerste van ${club().n}`, `Na een leerzame periode bij de O23 is ${ik.hij} volgens de trainer klaar voor de stap naar het eerste elftal.`);
+    return `Je bent klaar voor de volgende stap! De trainer haalt je van de O23 naar de selectie van het eerste elftal van ${club().n}. Je begint als bankspeler.`;
+  }
   S.car.hist.push(`${seizoenLabel()}: teruggehaald bij de selectie van ${club().n}`);
   return `Je hebt je bewezen bij de O23! De trainer haalt je terug bij de selectie van ${club().n}. Je begint als bankspeler.`;
 }
@@ -73,7 +116,7 @@ export function startO23(){
   // O23-teams bestaan uit jonge spelers van ongeveer jouw niveau (de O23 van een sterkere club is iets beter).
   // Ben je zelf al goed (een teruggezette prof), dan zijn ze hooguit zo sterk als het eerste elftal min 8
   const o = ovr(sp), o23 = (s, d) => Math.round(Math.min(s - 8, o + d + (s - 66) * .25));
-  const wijS = o23(c.s, -3), oppS = o23(opp.s, -8 + randInt(-1, 1)), thuis = rnd() < .5;
+  const wijS = o23(c.s, -3), oppS = o23(opp.s, -8 + randInt(-1, 1)), thuis = !!fx.thuis; // (zelfde thuis/uit als in het programma)
   const T = teamKracht(wijS, {speelt:true, thuis, bonus:false}), O = oppS + (thuis ? 0 : 2);
   const M = {o23:true, eerste:{us:a, them:b, opp:fx.opp, thuis:fx.thuis}, oppS, wij:`${c.n} O23`, zij:`${opp.n} O23`, thuis, rol:'basis', us:0, them:0, min:0, ev:[], idx:0, log:[], cijfer:sp.pos === 'VERD' || sp.pos === 'KEEPER' ? 6.3 : 6.0, goals:0, assists:0, geel:false, rood:false, pending:null, klaar:false};
   S.M = M;
@@ -93,6 +136,9 @@ export function eindeO23(){
   staminaNaWedstrijd(M);
   mod('vert', (M.cijfer - 6.5) * 3);
   O.cijfers.push(M.cijfer); O.g += M.goals; O.a += M.assists;
+  // (de O23-cijfers van dit seizoen apart: S.ss telt alleen het eerste elftal, de zijbalk en het weekscherm tonen allebei)
+  const Z = S.ss.o23 = S.ss.o23 || {wed:0, g:0, a:0, c:[]}; Z.wed++; Z.g += M.goals || 0; Z.a += M.assists || 0; Z.c.push(M.cijfer);
+  try { o23CompRonde(E.opp, M.us, M.them, M.thuis); } catch (e){ console.error('o23-competitie', e); } // (de O23-stand: o23-competitie.js)
   focusNaWedstrijd(M);
   M.bonus = topBonus(M); sterrenNa(M); // (de wedstrijddoelen: opdrachten.js)
   M.groei = null;
@@ -107,17 +153,21 @@ export function eindeO23(){
   const eUit = E.us > E.them ? 'W' : E.us < E.them ? 'V' : 'G', eStand = E.thuis ? `${E.us}-${E.them}` : `${E.them}-${E.us}`;
   (S.ss.uitslagen = S.ss.uitslagen || [])[S.ronde] = {r:eUit, s:`${eStand} tegen ${CLUBS[E.opp].n}`, mee:false, opp:E.opp, thuis:E.thuis};
   M.eersteTekst = `Het eerste elftal van ${club().n} speelde ondertussen ${eStand} tegen ${CLUBS[E.opp].n} (${eUit === 'W' ? 'gewonnen' : eUit === 'V' ? 'verloren' : 'gelijk'}).`;
-  // Terug naar de selectie?
-  const c = O.cijfers;
-  if ((c.length >= 3 && gemiddelde(c.slice(-3)) >= 7) || (c.length >= 2 && gemiddelde(c.slice(-2)) >= 7.6)) M.o23Tekst = terugUitO23();
-  else M.o23Tekst = c.length < 3 ? `Je cijfers bij de O23: ${c.map(fmt1).join(' · ')}. ${O23_EIS}` : `Gemiddeld over je laatste 3 O23-wedstrijden: ${fmt1(gemiddelde(c.slice(-3)))}. Je hebt een 7,0 nodig om terug te komen.`;
+  // Naar het eerste elftal? Goede cijfers alleen zijn niet genoeg: je klasse moet ook in de buurt komen van de basisspelers
+  const c = O.cijfers, K = o23Klaar(), D = K.D, n = O.gezakt && (sp.leeftijd || 0) >= 21 ? 3 : 5;
+  if (K.vorm && K.klasse) M.o23Tekst = terugUitO23();
+  else if (K.vorm && D.lft < 18) M.o23Tekst = `De trainer is tevreden over je vorm. Onder de 18 haalt hij je alleen naar het eerste elftal als je minstens zo goed bent als de zwakste basisspeler op jouw plek: klasse ${D.nodig} (je hebt ${D.o}).`;
+  else if (K.vorm) M.o23Tekst = `De trainer is tevreden over je vorm, maar vindt je nog niet klaar voor het eerste elftal: je klasse (${D.o}) moet dichter bij die van de basisspelers op jouw plek komen. Je hebt minstens ${D.nodig} nodig.`;
+  else if (c.length < n) M.o23Tekst = `Je cijfers bij de O23: ${c.map(fmt1).join(' · ')}. ${O23_EIS}`;
+  else if (D.nodig != null && D.o < D.nodig) M.o23Tekst = `Gemiddeld over je laatste ${n} O23-wedstrijden: ${fmt1(gemiddelde(c.slice(-n)))}. Je hebt een 7,0 nodig, en je klasse (${D.o}) moet naar minstens ${D.nodig}.`;
+  else M.o23Tekst = `Gemiddeld over je laatste ${n} O23-wedstrijden: ${fmt1(gemiddelde(c.slice(-n)))}. Je hebt een 7,0 nodig.`;
   const o = ovr(sp); if (o > S.car.maxOvr) S.car.maxOvr = o;
   S.fase = 'matchEnd';
 }
-// Huur: alleen voor profs die bij de O23 zitten of het hele seizoen slecht spelen
+// Huur: alleen voor profs vanaf 18 jaar die bij de O23 zitten of het hele seizoen slecht spelen
 export function huurNodig(){
   const sp = S.sp;
-  if (sp.huur || nieuwBijClub()) return false; // (je eerste jaar bij een nieuwe club verhuurt die je niet)
+  if (sp.huur || nieuwBijClub() || (sp.leeftijd || 0) < 18) return false; // (je eerste jaar bij een nieuwe club verhuurt die je niet, en een speler onder de 18 ook niet)
   if (sp.o23) return true;
   if (!(S.ss.c.length >= 5 && gemiddelde(S.ss.c) < 6.2)) return false;
   // Een slechte periode, maar je bent een van de dragende spelers: dan verhuurt je club je niet. Een aanvoerder, fanfavoriet of
@@ -155,6 +205,7 @@ export function gaHuren(x){
   seizoenDeel(); // (een huurperiode vanaf de winter)
   sp.huur = {ouder:sp.club, ouderLand:thuisLand(), ouderNaam:ouder.n, ouderT:ouder.t, ouderS:ouder.s, clubWed:sp.clubWed, clubSz:sp.clubSz, status:sp.status, legende:sp.legendeHier, cijfers:[],
     ...(bl ? {bl:sp.buitenland || null, heimwee:sp.heimwee || 0} : {})}; // (na de huur weer zoals het was)
+  zetPartnerVraag(false, o.club); // (gaat je partner mee? partner-huur.js)
   if (bl) wisselLand(o.land); // (daarna hoort het clubnummer bij een club in dat land: ouder is een kopie)
   const naam = CLUBS[o.club].n, waar = bl ? ` in ${o.land}` : '';
   sp.o23 = null; sp.recent = []; sp.gewaarschuwd = false;
@@ -177,6 +228,7 @@ export function terugVanHuur(){
   // Hoe het was bij de huurclub: koopt die je (de koopoptie), dan blijf je daar en hoef je niet opnieuw te beginnen
   // (je status, je wedstrijden, en in het buitenland je leven daar: transfers.js wissel)
   sp.huurStaat = {club:huurId, status:sp.status, clubWed:sp.clubWed, clubSz:sp.clubSz, ...(weg ? {land:huurLand, bl:sp.buitenland || null, heimwee:sp.heimwee || 0} : {})};
+  const praten = zetPartnerVraag(true, h.ouder); // (leerde je je partner hier kennen: gaat die mee terug? partner-huur.js)
   // Een huurperiode in het buitenland: terug naar je eigen land (taal en heimwee weer zoals vóór de huur)
   if (weg){ wisselLand(h.ouderLand); sp.buitenland = h.bl || null; sp.heimwee = h.heimwee || 0; }
   const ouder = CLUBS[h.ouder], c = h.cijfers, g = c.length ? gemiddelde(c) : null;
@@ -187,8 +239,13 @@ export function terugVanHuur(){
   // Een goede huurperiode maakt je nog geen basisspeler bij je eigen club: je komt terug als bankspeler die dicht tegen een
   // basisplaats aan zit (een jonkie stond eerst nog onderaan). Alleen als je klasse echt goed genoeg is voor de club (die je
   // dan ook bij een gewone overstap als vaste waarde zou zien), begin je meteen in de basis
-  const kanBasis = startStatus(h.ouder) >= 35;
-  if (g !== null && g >= 7){ sp.status = kanBasis ? Math.max(h.status, 38) : Math.max(h.status, Math.min(34, Math.max(h.status + 14, 26))); sp.vert = 55;
+  const kanBasis = startStatus(h.ouder) >= 35, D = o23Drempel();
+  // Een jonge speler die nog lang niet goed genoeg is voor het eerste elftal (o23Drempel): die gaat niet op de bank zitten om daarna
+  // weer teruggezet te worden, maar sluit weer aan bij de O23 (en kan van daaruit opnieuw verhuurd worden)
+  if (sp.leeftijd < 23 && (D.nodig == null || D.o < D.nodig)){ sp.o23 = {cijfers:[], g:0, a:0}; sp.status = Math.min(h.status, 10); sp.vert = g !== null && g >= 6.4 ? 50 : 40;
+    tekst = g !== null ? `Je speelde bij ${huurNaam} gemiddeld een ${fmt1(g)}. Voor het eerste elftal van ${ouder.n} ben je nog niet goed genoeg (je klasse is ${D.o}, de trainer wil minstens ${D.nodig ?? D.ref}): je sluit weer aan bij de O23.`
+      : `Voor het eerste elftal van ${ouder.n} ben je nog niet goed genoeg (je klasse is ${D.o}, de trainer wil minstens ${D.nodig ?? D.ref}): je sluit weer aan bij de O23.`; }
+  else if (g !== null && g >= 7){ sp.status = kanBasis ? Math.max(h.status, 38) : Math.max(h.status, Math.min(34, Math.max(h.status + 14, 26))); sp.vert = 55;
     tekst = kanBasis ? `Je huurperiode bij ${huurNaam} was een succes (gemiddeld ${fmt1(g)}). ${ouder.n} haalt je terug en rekent op je.` : `Je huurperiode bij ${huurNaam} was een succes (gemiddeld ${fmt1(g)}). Terug bij ${ouder.n} zit je dicht tegen een basisplaats aan, maar die moet je hier nog verdienen.`; }
   else if (g !== null && g >= 6.4){ sp.status = Math.max(h.status, Math.min(24, h.status + 6)); sp.vert = 45; tekst = `Je speelde redelijk bij ${huurNaam} (gemiddeld ${fmt1(g)}). Terug bij ${ouder.n} moet je knokken voor een basisplaats.`; }
   else { sp.status = Math.min(h.status, 12); sp.vert = 30; tekst = `Je huurperiode bij ${huurNaam} liep niet goed${g !== null ? ` (gemiddeld ${fmt1(g)})` : ''}. ${ouder.n} is nog niet overtuigd.`; }
@@ -196,6 +253,7 @@ export function terugVanHuur(){
   tekst += huurIndrukBijTerugkeer(h); sp.statusNiveau = statusNiveau(); // (hoe je het deed tegen je eigen club: huurduel.js)
   S.car.hist.push(`${seizoenLabel()}: terug van huur bij ${huurNaam} naar ${ouder.n}`);
   if (weg) tekst = `${h.ouderLand === thuisStart() ? 'Terug thuis' : `Terug in ${h.ouderLand}`} na een seizoen in ${huurLand}. ` + tekst;
+  if (praten) tekst += ` ${sp.relatie.naam} woont nog in de buurt van ${huurNaam}. Als je daar weggaat, moeten jullie praten.`;
   // Wat wil je eigen club? Ging het goed of redelijk: terug in de selectie. Zo niet: opnieuw verhuren (nog een lang contract)
   // of verkopen (je contract loopt bijna af). En ging het heel goed, dan wil de huurclub je kopen (een koopoptie)
   const oordeel = g === null || g >= 6.4 ? 'terug' : (sp.contract ?? 0) >= 2 ? 'verhuur' : 'verkoop';

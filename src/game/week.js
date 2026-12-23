@@ -10,11 +10,12 @@ import { maakEvent } from './gebeurtenissen.js';
 import { uitgaanKrant } from './media/uitgaan-krant.js';
 import { buitenWeek } from './prive/buiten-week.js';
 import { dieren } from './prive/dieren.js';
-import { familieWeek } from './prive/familie.js';
+import { familieWeek, oudersWonenWeek } from './prive/familie.js';
 import { relatieWeek } from './prive/gezin.js';
 import { onsWeek } from './prive/onenightstand.js';
 import { vreemdWeek } from './prive/vreemdgaan.js';
 import { spanningWeek } from './prive/relatie-spanning.js';
+import { partnerVerhuisWeek } from './prive/partner-huur.js';
 import { exVriendWeek } from './prive/ex-vrienden.js';
 import { flirtWeek } from './prive/flirt.js';
 import { argwaanWeek } from './prive/argwaan.js';
@@ -28,7 +29,7 @@ import { telefoonWeek } from './telefoon-bronnen.js';
 import { erfgenaamWeek } from './nacarriere/erfgenaam.js';
 import { matenWeek } from './team/maten.js';
 import { isProf, maakSponsorEvent } from './prive/sponsors.js';
-import { woning, woningMoraal } from './prive/wonen-auto.js';
+import { oudersVerWeg, woning, woningMoraal } from './prive/wonen-auto.js';
 import { kalmData, kalmWeek, kroegEvent, kroegKans } from './speler/kalmte.js';
 import { checkStatus, statusPunten } from './speler/status.js';
 import { kleedWeek } from './team/kleedkamer.js';
@@ -82,7 +83,7 @@ export function nieuweWeek(eerste){
   const huur = woning().huur;
   if (!eerste && huur){
     if (sp.geld >= huur) sp.geld -= huur;
-    else { const was = woning().n.toLowerCase(); sp.woning = 'ouders'; mod('moraal', -6); if (sp.relatie) sp.relatie.samen = false; S.week.tekst.push(`Je kunt de huur van je ${was} niet meer betalen. Je trekt weer in bij je ouders.`); }
+    else { const was = woning().n.toLowerCase(), ver = oudersVerWeg(); sp.woning = ver ? 'clubkamer' : 'ouders'; mod('moraal', -6); if (sp.relatie) sp.relatie.samen = false; S.week.tekst.push(`Je kunt de huur van je ${was} niet meer betalen. ${ver ? 'Je ouders wonen te ver weg, dus de club regelt een simpele kamer voor je.' : 'Je trekt weer in bij je ouders.'}`); }
   }
   if (!sp.o23 && !sp.clubloos && !(sp.rug && sp.rug.club === ck(sp.club))) rugnummer();
   if (sp.rugMelding){ S.week.tekst.push(sp.rugMelding); sp.rugMelding = null; }
@@ -91,13 +92,14 @@ export function nieuweWeek(eerste){
   kalmWeek(eerste);
   try { omkopingWeek(eerste); } catch (e){ console.error('omkoping', e); } // (omkoping.js: een vreemde die je wil omkopen; vóór tuchtWeek)
   if (!sp.clubloos) tuchtWeek(eerste);
+  try { partnerVerhuisWeek(eerste); } catch (e){ console.error('partner verhuist', e); } // (na een huurperiode: gaat je partner mee?)
   relatieWeek(eerste); partnerWeek(eerste); onsWeek(eerste); vreemdWeek(eerste); try { spanningWeek(eerste); exVriendWeek(eerste); } catch (e){ console.error('spanning', e); } try { flirtWeek(eerste); argwaanWeek(eerste); liefdesBijwerken(); intiemWeek(eerste); } catch (e){ console.error('flirt', e); } erfgenaamWeek(eerste); try { matenWeek(eerste); } catch (e){ console.error('maten', e); } // (one night stand: een stalker, een zwangerschap of chantage)
   raceWeek(eerste); // je rivaal: de race en zijn blessure
   buitenlandWeek(eerste); // in het buitenland: taal en heimwee
   if (!eerste) gbMoment(); // Gouden Bal: wat veranderde er sinds vorige week
   buitenWeek(eerste);
   if (!sp.clubloos) kleedWeek(eerste);
-  familieWeek(eerste); kinderenWeek(eerste); try { geheimKindWeek(eerste); stilteWeek(eerste); } catch (e){ console.error('stilte', e); } // (je kinderen: band, waar ze wonen, verjaardagen: prive/kinderen.js)
+  familieWeek(eerste); try { oudersWonenWeek(); } catch (e){ console.error('ouders wonen', e); } kinderenWeek(eerste); try { geheimKindWeek(eerste); stilteWeek(eerste); } catch (e){ console.error('stilte', e); } // (je kinderen: band, waar ze wonen, verjaardagen: prive/kinderen.js; oudersWonenWeek: naar een ander land terwijl je thuis woont, prive/familie.js)
   if (!eerste) kindVoetbalWeek(); // (je kinderen in de jeugd: hun wedstrijden)
   S.fase = sp.clubloos ? 'clubloos' : 'week';
   clubloosWeek(eerste); // zonder club: weken tellen, moraal en fitheid zakken

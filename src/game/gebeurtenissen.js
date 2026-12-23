@@ -5,7 +5,7 @@ import { selectie } from './competitie/spelers.js';
 import { roddel } from './media/roddel.js';
 import { belevenissen } from './prive/belevenissen.js';
 import { dieren } from './prive/dieren.js';
-import { ouders } from './prive/familie.js';
+import { ouders, oudersLand, oudersVer } from './prive/familie.js';
 import { kindLeeftijd, scheidingKosten } from './prive/gezin.js';
 import { schoolVakken, schoolCijfer } from './prive/school.js';
 import { checkStatus, statusPunten } from './speler/status.js';
@@ -58,12 +58,12 @@ export function maakEvent(){
 
   // Je ouders
   if (rnd() < .07){ const o = ouders();
-    const og = ver ? [
-      {soort:'prive', tekst:`Je vader is jarig. De hele familie is bij hem in ${thuis()}.`, opts:[
+    const og = oudersVer() ? [ // (zijn je ouders met je meeverhuisd, dan wonen ze om de hoek: prive/familie.js)
+      {soort:'prive', tekst:`Je vader is jarig. De hele familie is bij hem in ${oudersLand()}.`, opts:[
         {l:'Naar huis vliegen', f(){ const p = vlieg(); o.band = clamp(o.band + 10, 0, 100); mod('vert', -3); mod('fit', -3); return `Je vliegt naar huis (${geldTxt(p)}) en staat ineens in de kamer. Je vader is sprakeloos. Je mist wel een training.`; }},
         {l:'Videobellen terwijl hij de taart aansnijdt', f(){ o.band = clamp(o.band + 4, 0, 100); return 'De hele familie zwaait naar het scherm. Je vader houdt een stuk taart voor de camera.'; }},
         {l:'Een berichtje sturen', f(){ o.band = clamp(o.band - 3, 0, 100); return 'Hij stuurt een duimpje terug. Je moeder belt later: "Hij had je graag even gezien, al was het maar op het scherm."'; }}]},
-      {soort:'prive', tekst:`Je moeder belt vanuit ${thuis()}: ze heeft griep en ligt in bed.`, opts:[
+      {soort:'prive', tekst:`Je moeder belt vanuit ${oudersLand()}: ze heeft griep en ligt in bed.`, opts:[
         {l:'Bloemen en soep laten bezorgen', f(){ sp.geld = Math.max(0, sp.geld - 50); o.band = clamp(o.band + 7, 0, 100); return 'Er staat ineens een bezorger met bloemen en soep voor de deur. Je moeder belt je huilend van blijdschap.'; }},
         {l:'Elke dag even bellen', f(){ o.band = clamp(o.band + 4, 0, 100); return 'Elke avond bel je even. Na een week is ze weer de oude. "Eet jij daar wel genoeg?"'; }},
         {l:'Beterschap wensen via de app', f(){ o.band = clamp(o.band - 2, 0, 100); return 'Ze stuurt een hartje terug.'; }}]},
@@ -114,7 +114,7 @@ export function maakEvent(){
         {l:'Gefocust blijven', f(){ mod('vert', 2); return 'Je knikt even en focust op de warming-up.'; }}]},
       {soort:'prive', tekst:`Jullie krijgen ruzie. ${lief} vindt dat je alleen nog maar met voetbal bezig bent.`, opts:[
         {l:'Een weekend vrij voor ' + pa.hem + '', f(){ r.band = clamp(r.band + 15, 0, 100); mod('fit', 10); mod('vert', -3); return 'Jullie gaan een weekend naar de kust. De ruzie is vergeten.'; }},
-        {l:'"Voetbal gaat voor"', f(){ r.band -= 30; if (r.band <= 0) return eindRelatie(`${lief} maakt het uit.`); mod('moraal', -5); mod('focus', -8); return 'Het blijft een tijdje ijzig stil thuis. Je kunt je slecht concentreren.'; }},
+        {l:'"Voetbal gaat voor"', f(){ r.band -= 30; if (r.band <= 0) return eindRelatie(`${lief} maakt het uit.`); mod('moraal', -5); mod('focus', -8); return 'Het blijft een tijdje ijzig stil tussen jullie. Je kunt je slecht concentreren.'; }},
         {l:'Bloemen en sorry zeggen', f(){ r.band = clamp(r.band + 8, 0, 100); sp.geld = Math.max(0, sp.geld - 40); return 'Rozen werken altijd. Bijna altijd.'; }}]}
     ];
     rel.push(
@@ -141,10 +141,10 @@ export function maakEvent(){
       {l:'Boos op de fotograaf', f(){ mod('rep', -4); r.band = clamp(r.band - 5, 0, 100); roddel(`${sp.naam} valt uit tegen fotograaf`, `Op een terras met ${lief} verloor ${ik.hij} ${ik.zijn} geduld. Het filmpje gaat viraal.`); return 'Iemand filmt hoe je uitvalt. Het filmpje gaat viraal.'; }}]});
     // Ruzie: hoe slechter het gaat, hoe vaker
     if (r.band < 70) rel.push({soort:'prive', tekst:`${lief} vindt dat je veel te weinig tijd voor haar hebt. "Het is altijd maar voetbal!"`, opts:[
-      {l:'Sorry zeggen en een avond vrij nemen', f(){ r.band = clamp(r.band + 8, 0, 100); mod('vert', -2); return 'Jullie praten het uit. Je slaat een extra training over, maar thuis is het weer goed.'; }},
+      {l:'Sorry zeggen en een avond vrij nemen', f(){ r.band = clamp(r.band + 8, 0, 100); mod('vert', -2); return 'Jullie praten het uit. Je slaat een extra training over, maar het is weer goed tussen jullie.'; }},
       {l:'Bloemen kopen', f(){ sp.geld = Math.max(0, sp.geld - 50); if (rnd() < .6){ r.band = clamp(r.band + 6, 0, 100); return '' + pa.Ze + ' glimlacht weer. Voor nu is het goed.'; } r.band = clamp(r.band - 3, 0, 100); return '"Denk je dat bloemen alles oplossen?" Blijkbaar niet.'; }},
       {l:'Zeggen dat voetbal nu even voorgaat', f(){ r.band = clamp(r.band - 12, 0, 100); mod('focus', 3); return '' + pa.Ze + ' slaat de deur dicht. Je hebt wel rust om je op voetbal te richten.'; }},
-      {l:'Boos weglopen', f(){ r.band = clamp(r.band - 18, 0, 100); mod('moraal', -5); mod('focus', -5); return 'Je slaapt die nacht op de bank. Of bij een teamgenoot.'; }}]});
+      {l:'Boos weglopen', f(){ r.band = clamp(r.band - 18, 0, 100); mod('moraal', -5); mod('focus', -5); return r.samen ? 'Je slaapt die nacht op de bank. Of bij een teamgenoot.' : 'Je loopt boos naar huis. Die nacht slaap je slecht.'; }}]});
     if (r.samen && r.band < 65) rel.push({soort:'prive', tekst:`${lief} vindt dat je te veel geld uitgeeft aan onzin.`, opts:[
       {l:'Beloven dat je zuiniger wordt', f(){ r.band = clamp(r.band + 5, 0, 100); return '' + pa.Ze + ' is gerustgesteld. Die nieuwe gameconsole moet maar even wachten.'; }},
       {l:'"Het is mijn geld"', f(){ r.band = clamp(r.band - 15, 0, 100); mod('moraal', -4); return 'Dat was niet slim. Het blijft dagen ijzig stil in huis.'; }}]});

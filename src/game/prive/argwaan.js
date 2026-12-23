@@ -6,6 +6,8 @@ import { eindRelatie } from '../gebeurtenissen.js';
 import { flirts, stopFlirt, modGevoel } from './flirt.js';
 import { zetGeheim, betraptEvent } from './vreemdgaan.js';
 
+import { woontSamen } from './partner-huur.js';
+
 /* ===================== Argwaan: je partner merkt dingen ===================== */
 // S.sp.relatie.argwaan (0-100): hoe achterdochtig je partner is. Groeit met je geheime contacten (flirt.js) en een geheim
 // (vreemdgaan.js), zakt langzaam als er niks (meer) is. Bij oplopende argwaan appt je partner je (actie 'argwaan'),
@@ -69,9 +71,9 @@ const APPJES = [
   [0, false, () => [`Waarom lig je de laatste tijd steeds met je telefoon naar beneden? 📱`, '📱',
     SM('Gewoontje van de kleedkamer. Daar pikken ze alles 😅', .55), LG('Doe ik toch niet? Dat verbeeld je je.', .5),
     BO('Ga je nu ook al bijhouden hoe ik mijn telefoon neerleg?'), GR('Kijk, hij ligt hier. Ik ben helemaal van jou vanavond 😘'), EE('Omdat ik iets verberg. Ik wil het je vertellen.')]],
-  [20, false, (n, lief) => [`Je was gisteren pas om 3 uur thuis. Waar was je? 🕒`, '🕒',
-    SM('Teamuitje. Het liep een beetje uit de hand 🍻', .6), LG('Om 3 uur? Het was hooguit half 1. Je droomde.', .45),
-    BO('Ben ik nu een kind met een avondklok?'), GR('Sorry dat het zo laat werd. Ik maak het goed: morgen gaan we samen uit eten.'), EE('Ik was niet waar ik zei dat ik was.')]],
+  [20, false, (n, lief) => [woontSamen() ? `Je was gisteren pas om 3 uur thuis. Waar was je? 🕒` : `Je nam gisteravond je telefoon niet op. Waar was je? 🕒`, '🕒',
+    SM('Teamuitje. Het liep een beetje uit de hand 🍻', .6), LG(woontSamen() ? 'Om 3 uur? Het was hooguit half 1. Je droomde.' : 'Gewoon thuis. Ik sliep al.', .45),
+    BO('Ben ik nu een kind met een avondklok?'), GR(!woontSamen() ? 'Sorry, ik had je even moeten bellen ❤️' : 'Sorry dat het zo laat werd. Ik maak het goed: morgen gaan we samen uit eten.'), EE('Ik was niet waar ik zei dat ik was.')]],
   [15, true, n => [`Wie is ${n}? Die liket al je foto's 🤔`, '🤔',
     SM(`Een fan. Ik ken ${pa.hem} niet eens 🤷`, .6), LG(`${n}? Geen idee. Iemand van de club, denk ik.`, .55),
     BO('Ga je nu ook al mijn likes bijhouden?'), GR('Niemand. Jij bent de enige wiens likes ik zie ❤️'), EE(`${n} is iemand die ik heb leren kennen. Ik moet je iets vertellen.`)]],
@@ -206,7 +208,7 @@ function telefoonEvent(){
     if (contact() && rnd() < .5 && betrapt(`${n} ziet je de chats wissen en pakt de telefoon af. De laatste berichten staan er nog`)) return 'Je bent te langzaam.';
     return `${n} ziet je duim over het scherm vliegen. "Wat ben je aan het wissen?!" Je zegt dat het spam was. Niemand gelooft dat.`; }});
   opts.push({l:'Weigeren: "Dat is privé" (argwaan omhoog)', f(){ modArgwaan(12); band(-6);
-    return pick([`"Nee. Dat is privé." ${n} loopt de kamer uit en slaat de deur dicht. Die nacht slaap je op de bank.`, `Je stopt de telefoon in je zak. ${n} lacht kort, zonder plezier. "Dat zegt genoeg."`]); }});
+    return pick([`"Nee. Dat is privé." ${n} loopt de kamer uit en slaat de deur dicht. ${woontSamen() ? 'Die nacht slaap je op de bank.' : 'Je hoort die avond niks meer.'}`, `Je stopt de telefoon in je zak. ${n} lacht kort, zonder plezier. "Dat zegt genoeg."`]); }});
   opts.push({l:contact() ? 'Gewoon laten zien (er staan berichten op...)' : 'Gewoon laten zien: er staat niks op', f(){
     if (contact() && betrapt(`${n} scrolt door je berichten en stopt bij één naam`)) return `Je geeft de telefoon. Je weet al hoe dit afloopt.`;
     modArgwaan(-30); band(4); mod('moraal', 2);
@@ -220,7 +222,7 @@ function telefoonEvent(){
 /* ---------- 100: de confrontatie ---------- */
 function confrontatieEvent(){
   const r = rel(), n = r.naam, iets = () => !!(r.geheim || flirts().length);
-  return {soort:'prive', tekst:`${n} zit aan tafel als je thuiskomt. Er staat een tas bij de deur. "Ik ben niet gek. Al weken klopt er niks van. Nu eerlijk zijn, of ik ga."`, opts:[
+  return {soort:'prive', tekst:`${woontSamen() ? `${n} zit aan tafel als je thuiskomt. Er staat een tas bij de deur.` : `${n} staat ineens voor je deur.`} "Ik ben niet gek. Al weken klopt er niks van. Nu eerlijk zijn, of ik ga."`, opts:[
     {l:'Alles opbiechten', f(){ if (!iets()){ r.argwaan = 20; band(-4); return `"Er is niemand. Echt niet. Ik ben gewoon slecht geweest in er voor je zijn." ${n} huilt. Dan knikt ${pa.ze}. De tas gaat weer open.`; }
       return biecht(r); }},
     {l:'Zweren dat er niks is (een gok)', f(){

@@ -41,6 +41,7 @@ export const inHetVeld = M => !!M.stam && !M.rood && M.gewisseld === undefined;
 export function wisselCheck(M){
   if (M.rol !== 'basis' || !inHetVeld(M) || M.klaar) return;
   const st = stamina(M), coach = M.inter ? 'De bondscoach' : 'De trainer';
+  if (slechtWissel(M, coach)) return;
   if (!M.wisselWaarschuwing && st < M.wisselGrens + WAARSCHUW && M.min >= 40){
     M.wisselWaarschuwing = true;
     M.log.push({m:M.min + "'", t:`Je benen worden zwaar${isRoutinier() ? ` (je bent ${lft()}: de laatste minuten worden zwaarder)` : ''}. Langs de lijn begint een wisselspeler warm te lopen. Kies wat rustigere acties.`, k:'gevaar'});
@@ -49,6 +50,28 @@ export function wisselCheck(M){
     M.gewisseld = M.min;
     M.log.push({m:M.min + "'", t: isRoutinier() ? `${coach} haalt je naar de kant. Je bent ${lft()} en de benen willen niet meer: "Goed gedaan, ik spaar je voor de volgende wedstrijd." Een klopje op je schouder en je gaat op de bank zitten.` : `${coach} haalt je naar de kant. Je bent helemaal kapot. Je krijgt een klopje op je schouder en gaat op de bank zitten.`, k:'mis'});
   }
+}
+// Slecht spelen: de trainer haalt je eraf. Na rust of vanaf minuut 55 (een heel slechte eerste helft: al in de rust).
+// Eerst loopt er iemand warm (een waarschuwing), daarna ga je eraf als het niet beter wordt. Een aanvoerder of clublegende
+// krijgt meer krediet, een keeper wordt alleen bij een rampwedstrijd gewisseld. Je cijfer telt tot dat moment.
+function slechtWissel(M, coach){
+  const c = M.cijfer ?? 6, niv = S.sp.statusNiveau || 0, keeper = S.sp.pos === 'KEEPER';
+  const grens = (keeper ? 4.2 : 4.9) - (niv >= 5 ? .6 : niv >= 4 ? .3 : 0) + (M.us < M.them ? .2 : 0); // (sta je achter, dan grijpt de trainer eerder in)
+  if (M.min < 45 || c > grens + .3){ return false; }
+  if (!M.slechtWaarschuwing){
+    if (c <= grens + .3){ M.slechtWaarschuwing = M.min;
+      M.log.push({m:M.min + "'", t:`${coach} staat met de armen over elkaar langs de lijn en kijkt jouw kant op. Er loopt een wisselspeler warm op jouw positie. Laat snel iets zien!`, k:'gevaar'}); }
+    return false;
+  }
+  // (een heel slechte eerste helft: in de rust al naar de kant; anders vanaf minuut 55, minstens 5 minuten na de waarschuwing)
+  const rust = M.min <= 50 && c <= grens - .5, later = M.min >= 55 && M.min - M.slechtWaarschuwing >= 5 && c <= grens;
+  if (!rust && !later) return false;
+  if (later && rnd() < .25) return false; // (soms krijg je nog een paar minuten)
+  M.gewisseld = M.min; M.slechtGewisseld = true;
+  M.log.push({m:M.min + "'", t: rust ? `Rust. ${coach} zegt het kort in de kleedkamer: "Jij blijft binnen. Dit was niks vandaag." Je trekt je shirt uit en gaat op de bank zitten.`
+    : `Het bord gaat omhoog: jouw nummer. ${coach} geeft je geen hand als je langsloopt. Je hebt vandaag niet laten zien wat je kunt.`, k:'mis'});
+  S.sp.moraal = clamp((S.sp.moraal ?? 60) - 4, 0, 100); S.sp.vert = clamp((S.sp.vert ?? 50) - 3, 0, 100);
+  return true;
 }
 // Na afloop: wat je stamina nog is, is je nieuwe fitheid
 export function staminaNaWedstrijd(M){

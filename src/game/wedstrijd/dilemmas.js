@@ -130,7 +130,7 @@ const DILEMMA_MOMENTEN = () => ({
   dilemma_provoceer:{dilemma:{titel:'Uitlokken?', uitleg:'Hun heethoofd staat op ontploffen. Eén zinnetje en hij gaat eruit... of jij.'},
     get teksten(){ const g = S.M && S.M.geel ? ' Jij staat zelf al op geel.' : ''; return [`${dil().n || 'Hun verdediger'} heeft al geel en loopt al de hele wedstrijd te mopperen. Bij de volgende stilstand staat ${team.hij} naast je.${g}`]; },
     opts:[
-      {l:'Iets in zijn oor fluisteren', st:'kalm', b:56, vast:true, kaart:'geel', toon:'fel', gevolg:'Tien tegen elf, maar niet sportief',
+      {l:'Iets in zijn oor fluisteren', st:'kalm', b:56, vast:true, anim:['duel', 'fluister'], kaart:'geel', toon:'fel', gevolg:'Tien tegen elf, maar niet sportief',
         get l(){ return `Iets in ${team.zijn} oor fluisteren`; },
         ok(){ koos('uitlokken'); mod('rep', -1); const M = S.M; M.tegenRood = true; if (rnd() < .4) roddel(`${naam()} lokt rode kaart uit`, `Wat zei ${naam()} tegen ${dil().n}? "Dat blijft op het veld," grijnsde ${naam()}.`);
           return {t:`Je fluistert iets. ${dil().n} ontploft en duwt je omver. ROOD voor ${team.hem}! Zij moeten met tien man verder.`, d:.4, minderThem:true, extraUs:rnd() < .5}; },

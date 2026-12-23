@@ -78,6 +78,7 @@ function pitchSceneBasis(type){
     juichen:  [e('J',97,38,'wij'), e('A',92,34,'wij'), e('B',93,45,'wij'), e('C',89,40,'wij'), e('X',95,30,'zij'), e('R',85,47,'R')],
     opbouw:   [e('J',20,34,'wij'), e('A',31,19,'wij'), e('B',32,49,'wij'), e('X',30,33,'zij'), e('Y',38,40,'zij'), e('k',1.5,34,'k')],
     provocatie:[e('J',60,34,'wij'), e('A',56,39,'wij'), e('X',61.6,34.8,'zij'), e('Y',65,29,'zij'), e('R',57,27,'R')],
+    dilemma_provoceer:[e('J',60,34,'wij'), e('A',56,39,'wij'), e('X',61.6,34.8,'zij'), e('Y',65,29,'zij'), e('R',57,27,'R')], // (iets in zijn oor fluisteren: zelfde plaatje als een provocatie)
     opstootje:[e('J',58,34,'wij'), e('A',61,37,'wij'), e('X',62,35,'zij'), e('Y',60,31,'zij'), e('R',55,27,'R')],
     // je valt in: jij bij de dug-out, de vierde official met het bord, de speler die eruit gaat in het veld
     // live coachen: jij (in pak) in je vak langs de lijn, je ploeg in het veld (de wedstrijd ligt even stil)
@@ -379,6 +380,18 @@ function animScriptBasis(a){
       stap(450, {J:{x:X.x - 1.4, y:X.y + 1.1, pose:'trek'}}, null);
       stap(900, {J:{x:X.x - 5, y:X.y + 4}, A:{x:X.x - 4.4, y:X.y + 4.5, pose:null}, X:{pose:'roep'}}, null, a.ok ? 'rustig' : null);
       kaartStap('J');
+    } else if (v === 'fluister'){ // iets in zijn oor fluisteren: hij ontploft (rood voor hem) of lacht je uit (geel voor jou)
+      stap(500, {J:{x:X.x - .5, y:X.y - .4, pose:null}}, null);
+      stap(1000, {J:{pose:'praat'}, X:{pose:'kalm'}}, null, 'fluister');
+      if (a.ok){
+        stap(260, {X:{pose:'duw'}, J:{x:X.x - 1.6, pose:'struikel'}}, null);
+        stap(450, {J:{x:X.x - 2.4, y:X.y - .2, pose:'val'}}, null, 'geduwd');
+        if (E.R){ stap(500, {R:{x:X.x - 1, y:X.y - 1.8, pose:null}}, null); stap(900, {R:{pose:'kaart'}, X:{pose:'protest'}}, null, 'rood'); }
+        stap(700, {X:{x:X.x + 4, y:X.y + 3, pose:'balen'}, J:{pose:'kniel'}}, null);
+      } else {
+        stap(800, {X:{pose:'lach'}, J:{pose:null}}, null);
+        if (!kaartStap('J')) stap(600, {J:{x:J.x - 3, pose:'balen'}}, null);
+      }
     } else { // rustig blijven
       stap(400, {X:{x:J.x + .8, pose:'duw'}}, null);
       stap(450, {J:{x:J.x - .5, pose:'kalm'}, X:{pose:'roep'}}, null);
@@ -754,7 +767,7 @@ export function tekenVeld(cv, toestand){
     ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(t, W / 2, H * .45); ctx.fillStyle = toestand.tekstKleur || '#fff'; ctx.fillText(t, W / 2, H * .45); ctx.globalAlpha = 1; }
   ctx.restore();
 }
-export const FX = {paal:['Paal!', '#fff'], lijn:['Van de lijn!', '#fff'], onzeRedding:['Redding!', '#b9ff9c'], goal:['GOAL!', '#ffd84a'], tegen:['Tegengoal', '#ff7b7b'], redding:['Redding!', '#fff'], naast:['Naast!', '#fff'], over:['Over!', '#fff'], onderschept:['Onderschept', '#ff9b9b'], afgepakt:['Afgepakt', '#ff9b9b'],
+export const FX = {fluister:['*fluister*', '#ffd84a'], paal:['Paal!', '#fff'], lijn:['Van de lijn!', '#fff'], onzeRedding:['Redding!', '#b9ff9c'], goal:['GOAL!', '#ffd84a'], tegen:['Tegengoal', '#ff7b7b'], redding:['Redding!', '#fff'], naast:['Naast!', '#fff'], over:['Over!', '#fff'], onderschept:['Onderschept', '#ff9b9b'], afgepakt:['Afgepakt', '#ff9b9b'],
   gewonnen:['Bal veroverd!', '#b9ff9c'], langs:['Hij is erlangs', '#ff9b9b'], weg:['Weggewerkt!', '#b9ff9c'], geel:['Gele kaart', '#ffd400'], rood:['Rode kaart!', '#ff5a5a'], rustig:['Rustig gebleven', '#b9ff9c'],
   geduwd:['Geduwd!', '#ff9b9b'], geblesseerd:['Geblesseerd!', '#ff9b9b'], blessureJij:['Au! Geblesseerd…', '#ff7b7b'], eraf:['Je moet eraf', '#ff9b9b'], blesWissel:['Hij moet eraf', '#ffd84a'],overtreding:['Overtreding!', '#ffd400'], buitenspel:['Buitenspel!', '#b9ff9c'], weggelopen:['Weggelopen', '#b9ff9c'], klaar:['Klaar voor de 2e helft!', '#c6f432'], respect:['Respect', '#b9ff9c'], ssst:['Ssst…', '#ffd84a'], feest:['Feest!', '#ffd84a'], uit:['Bal uit', '#b9ff9c'], gevangen:['Gevangen!', '#b9ff9c'], geblokt:['Geblokt', '#ff9b9b'], uitgekapt:['Uitgekapt!', '#b9ff9c']};
 export let PITCH = null; // lopende animatie

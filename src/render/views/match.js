@@ -6,6 +6,7 @@ import { vDoelenBalk, vSterren } from './sterren.js';
 import { act, keuzeKnop, knop, render } from '../../core/ui.js';
 import { toast } from '../../core/feedback.js';
 import { TOON, vriendNa, vriendNaOpties } from '../../game/speler/journey.js';
+import { maatNa, maatNaam, maatNaOpties } from '../../game/team/maten.js';
 import { lichaamKans } from '../../game/speler/lichaam.js';
 import { esc } from '../../core/utils.js';
 import { AANTAL_RONDES, CLUBS, DIVS, WINTER, rondesVoor } from '../../data/gegevens.js';
@@ -204,6 +205,14 @@ function vVriendNa(M){
   return `<div class="paneel">${kop}<p>${V.bank ? `${esc(vn)} zat vandaag op de bank, maar na afloop komt hij naar je toe.` : `${esc(vn)} komt naar je toe in de middencirkel.`}${M.vriendGoalsTegen ? ` Hij scoorde vandaag tegen je${M.us < M.them ? ', en won' : ''}.` : ''}</p>
     <div class="keuzes">${opts.map((o, i) => keuzeKnop(`${TOON[o.toon].i} ${esc(o.l)}`, `${TOON[o.toon].n} · ${o.e}`, () => vriendNa(i), 'data-blijf')).join('')}</div></div>`;
 }
+// Na afloop tegen een oude maat (een teamgenoot van vroeger): shirts ruilen, napraten of plagen
+function vMaatNa(M){
+  if (!M.maatTegen || M.cijfer === null) return '';
+  const n = maatNaam(M.maatTegen.id), opts = maatNaOpties(M), kop = `<span class="label">Na het laatste fluitsignaal · ${esc(n)} 🤝</span>`;
+  if (M.maatTegen.keuze != null) return `<div class="paneel">${kop}<p><b>Jij:</b> ${esc(opts[M.maatTegen.keuze].l)}</p><p class="melding">${esc(M.maatTegen.uit)}</p></div>`;
+  return `<div class="paneel">${kop}<p>Je oude ploeggenoot ${esc(n)} komt naar je toe.</p>
+    <div class="keuzes">${opts.map((o, i) => keuzeKnop(`${TOON[o.toon].i} ${esc(o.l)}`, `${TOON[o.toon].n} · ${o.e}`, () => maatNa(i), 'data-blijf')).join('')}</div></div>`;
+}
 export function vMatchEnd(){
   const M = S.M, sp = S.sp;
   if (M.inter) return vInterEnd();
@@ -244,13 +253,13 @@ export function vMatchEnd(){
     if (M.grootTekst) html += `<p class="melding">${esc(M.grootTekst)}</p>`;
     if (M.fansTekst) html += `<p class="muted">${esc(M.fansTekst)}</p>`;
     html += vPers();
-    html += vVriendNa(M);
+    html += vVriendNa(M) + vMaatNa(M);
     html += vReunieEinde(M);
     html += vKrant(M.nieuws);
     html += vKrant((S.ss && S.ss.compRonde) || [], 'Ook in het nieuws'); // de rest van de competitie
     html += vOokGespeeld();
     if (sp.vert < 25) html += `<p style="color:var(--fout)">Pas op: het vertrouwen van de trainer is laag. Zakt het onder de 15, dan word je bij de volgende transferperiode weggestuurd.</p>`;
-  } else { html += `<p>${esc(M.log[0].t)}</p>`; html += vReunieEinde(M); html += vVriendNa(M); if (M.derbyTekst) html += `<p class="melding">${esc(M.derbyTekst)}</p>`; if (M.kampioen) html += `<div class="kampioen"><span class="label">Kampioen!</span><h2>🏆 ${esc(club().n)}</h2><p>${esc(M.kampioenTekst)}</p></div>`; html += vKrant(M.nieuws); html += vOokGespeeld(); }
+  } else { html += `<p>${esc(M.nietNodig || M.log[0].t)}</p>`; html += vReunieEinde(M); html += vVriendNa(M) + vMaatNa(M); if (M.derbyTekst) html += `<p class="melding">${esc(M.derbyTekst)}</p>`; if (M.kampioen) html += `<div class="kampioen"><span class="label">Kampioen!</span><h2>🏆 ${esc(club().n)}</h2><p>${esc(M.kampioenTekst)}</p></div>`; html += vKrant(M.nieuws); html += vOokGespeeld(); }
   html += `</div>` + vLog();
   html += knop(S.ronde + 1 === WINTER ? 'Naar de winterstop' : S.ronde + 1 >= AANTAL_RONDES ? 'Seizoen afsluiten' : 'Volgende week', naWedstrijd);
   return html;

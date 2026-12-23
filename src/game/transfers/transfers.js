@@ -80,7 +80,7 @@ function aantalBelangstellend(basis){
 export function maakAanbiedingen(modus){
   const sp = S.sp, eigen = club(), o = ovr(sp), score = transferScore();
   const omhoog = kandidaatClubs();
-  let ids = [];
+  let ids = [], o23Uit = [];
   if (modus === 'normaal' || modus === 'vrij'){
     const k = (rnd() < .6 ? 1 : 0) + (rnd() < .35 ? 1 : 0) + (sp.transferWens ? 1 : 0) + (eigen.t > 1 && score >= MIN[eigen.t - 1] + 4 ? 1 : 0);
     ids = shuffle(omhoog).slice(0, Math.min(3, k, omhoog.length));
@@ -110,13 +110,21 @@ export function maakAanbiedingen(modus){
     ids = ids.concat(omlaag.length ? shuffle(omlaag).slice(0, rest) : erbij ? [] : alle.sort((a, b) => CLUBS[b].s - CLUBS[a].s).slice(0, Math.min(4, rest))); // (wel sterke clubs? dan geen zwakke)
     // Geen club die je wil? Dan zit je straks zonder club
   }
-  if (modus === 'normaal') ids = ids.filter(i => kanBetalen(sp, CLUBS[i])); // (je hebt een contract: alleen clubs die je marktwaarde kunnen betalen, bieden)
+  // Vast in de O23 (nog niet goed genoeg voor jouw eerste elftal)? Dan melden zich clubs waar je klasse wél goed genoeg is
+  // voor het eerste elftal: een stap terug in niveau, maar wel echte wedstrijden. Met je zaakwaarnemer op zoek (o23.zoek) meer
+  if (modus === 'normaal' && sp.o23){
+    const gem = sp.o23.cijfers.length ? sp.o23.cijfers.slice(-8).reduce((t, x) => t + x, 0) / Math.min(8, sp.o23.cijfers.length) : 6.5;
+    const past = CLUBS.map((c, i) => i).filter(i => i !== sp.club && !ids.includes(i) && CLUBS[i].t >= 1 && o >= CLUBS[i].s - 6 && CLUBS[i].s <= o + 8 && o >= MIN[CLUBS[i].t] - 6);
+    const n = (sp.o23.zoek ? 2 : rnd() < .55 ? 1 : 0) + (gem >= 7 ? 1 : 0) + ((sp.leeftijd || 0) >= 18 ? 1 : 0);
+    o23Uit = shuffle(past).slice(0, Math.min(3, n)); ids = ids.concat(o23Uit);
+  }
+  if (modus === 'normaal') ids = ids.filter(i => o23Uit.includes(i) || kanBetalen(sp, CLUBS[i])); // (je hebt een contract: alleen clubs die je marktwaarde kunnen betalen, bieden)
   return ids.map(i => {
     const c = CLUBS[i];
     return {club:i, salaris:Math.round(salarisVoor(c.t, o, c.s) * (.9 + rnd() * .3) / 100) * 100,
       jaren: sp.leeftijd >= 31 ? randInt(1, 2) : randInt(2, 4),
       ...(modus === 'clubloos' ? {salaris:Math.round(salarisVoor(c.t, o, c.s) * .8 / 100) * 100, jaren:1} : {}),
-      som: modus === 'normaal' ? bodSom(sp, c) : 0};
+      som: modus === 'normaal' ? bodSom(sp, c) : 0, ...(o23Uit.includes(i) ? {o23Uit:true} : {})};
   }).sort((a, b) => CLUBS[a.club].t - CLUBS[b.club].t || CLUBS[b.club].s - CLUBS[a.club].s);
 }
 
@@ -153,7 +161,7 @@ export function openVenster(soort){
   }
   if (sp.transferlijst && modus === 'normaal') intro += ' Je staat op de transferlijst: je club laat je gaan als je een club kiest.';
   // Je eerste seizoen bij deze club (vertrek.js): nog geen biedingen. De droomclub en het bod via je vriend wachten tot de zomer
-  const eerste = modus === 'normaal' && !terug && nieuwBijClub(); // (je eerste jaar bij de club: niet verkopen, niet verhuren)
+  const eerste = modus === 'normaal' && !terug && nieuwBijClub() && !(sp.o23 && sp.o23.zoek); // (je zaakwaarnemer zoekt een club voor je: dan mag het wel) // (je eerste jaar bij de club: niet verkopen, niet verhuren)
   // Net terug van een huurperiode: je eigen club beslist (o23.js terugVanHuur). Wil die je terug of verhuurt die je opnieuw,
   // dan komen er geen andere clubs langs; alleen de huurclub kan je via een koopoptie overnemen. Bij verkoop: de transferlijst
   const naHuur = terug && modus === 'normaal' ? terug.oordeel : null;
@@ -197,6 +205,8 @@ export function openVenster(soort){
   if (zwaar) intro = (modus === 'normaal' ? '' : intro + ' ') + `Je bent nog ${blesWk} weken geblesseerd${sp.blesSoort && sp.blesSoort.kort ? ` (${sp.blesSoort.kort})` : ''}. Geen enkele club durft een bod te doen op een ${ik.speler} die nog zo lang uit de roulatie is. ${modus === 'normaal' ? (verlenging ? `${club().n} wil je contract wel verlengen.` : `Je blijft bij ${club().n} en werkt aan je herstel.`) : 'Eerst herstellen, dan zien we verder.'}`;
   if (terug) intro = terug.tekst + (terug.koop != null ? ` ${clubInfo(terug.koop).n}${terug.koop.land ? ` uit ${terug.koop.land}` : ''} wil de koopoptie lichten en je definitief overnemen!` : '') + ' ' + (stil ? '' : intro);
   if (modus !== 'clubloos' && !eerste && !stil){ const bl = buitenlandseBods(modus, soort === 'winter'); if (bl.length){ bods = bods.concat(bl); const gs = bl.find(b => b.gescout); intro += `${gs ? ` ${clubInfo(gs).n} uit ${gs.land} heeft je het hele seizoen gevolgd en doet een bod!` : ''} Er is ook interesse uit het buitenland: ${[...new Set(bl.map(b => b.land))].join(' en ')}!`; } sp.scout = null; }
+  if (bods.some(b => b.o23Uit)) intro += ` Je zaakwaarnemer heeft clubs gevonden waar je meteen bij het eerste elftal hoort, in plaats van bij de O23.`;
+  else if (sp.o23 && sp.o23.zoek && modus === 'normaal' && !stil) intro += ' Je zaakwaarnemer heeft rondgebeld, maar nog geen club gevonden waar je goed genoeg bent voor het eerste elftal. Hij blijft zoeken.';
   if (rvTekst) intro += ' ' + rvTekst;
   if (vb) intro += ' ' + vb.tekst;
   const eb = soort === 'zomer' && !zwaar ? eersteClubBod() : null;
@@ -228,7 +238,7 @@ export function wissel(o, hoe){
   if (naarRivaal){ zetFans(oudId, 5); if (sp.fans[ck(o.club)] === undefined) zetFans(o.club, 35); }
   if (landWissel) wisselLand(o.land);
   const nieuw = CLUBS[o.club], terugNaar = (sp.oudeClubs || {})[ck(o.club)];
-  sp.transferlijst = false;
+  sp.transferlijst = false; sp.o23 = null; // (een nieuwe club: je komt bij de selectie van het eerste elftal, niet bij hun O23)
   sp.club = o.club; sp.vert = sp.imago > 0 ? 35 : 45; mod('moraal', 10); sp.clausule = null;
   if (sp.ontbonden){ sp.ontbonden = false; sp.naOntbinding = true; krantMelding(`Nieuwe kans voor ${sp.naam} bij ${nieuw.n}`, `Na de ontbinding bij ${oud.n} krijgt ${ik.hij} een tweede kans. "${ik.Hij} weet dat dit ${ik.zijn} laatste kans is," zegt de trainer.`); }
   sp.salaris = o.salaris; sp.contract = o.jaren; sp.sindsTransfer = 0; sp.huurTerug = false;
@@ -265,11 +275,13 @@ export function wissel(o, hoe){
   else teksten.push(`Je begint als ${statusNaam(sp.statusNiveau).toLowerCase()}: je moet je basisplaats nog verdienen.`);
   if (landWissel && blijf && H.bl){ sp.buitenland = H.bl; sp.heimwee = H.heimwee || 0; teksten.push('Je kent de stad, de taal en de groep al.'); } // (je leven daar gaat gewoon door)
   else if (landWissel){ const t = startBuitenland(o.land); if (t) teksten.push(t); }
-  if (sp.relatie && landWissel){
+  if (sp.relatie && blijf) sp.relatie.vraag = null; // (je blijft waar je al woonde: je partner ook)
+  else if (sp.relatie && landWissel){
+    sp.relatie.vraag = null;
     const naam = sp.relatie.naam, mee = o.partnerMee ?? (o.land === thuisStart() || rnd() < partnerKans());
-    if (mee){ teksten.push(`${naam} verhuist met je mee!${kinderen().length ? ' De kinderen gaan mee.' : ''}`); if (sp.buitenland) sp.heimwee = Math.max(0, (sp.heimwee || 0) - 10); }
+    if (mee){ sp.relatie.stad = null; sp.relatie.afstand = null; sp.relatie.komt = 0; teksten.push(`${naam} verhuist met je mee!${kinderen().length ? ' De kinderen gaan mee.' : ''}`); if (sp.buitenland) sp.heimwee = Math.max(0, (sp.heimwee || 0) - 10); }
     else { const kids = kinderen().length; teksten.push(eindRelatie(`${naam} blijft in ${oudLand}. Jullie gaan uit elkaar.`)); if (sp.buitenland){ sp.heimwee = Math.min(100, (sp.heimwee || 0) + 20 + (kids ? 10 : 0)); if (kids) teksten.push(`Je gaat ${kinderen().length === 1 ? kinderen()[0].naam : 'de kinderen'} heel erg missen.`); } }
-  } else if (sp.relatie && nieuw.t === 1 && nieuw.s >= 80 && !(oud.t === 1 && oud.s >= 80)){
+  } else if (sp.relatie && !sp.relatie.vraag && !sp.relatie.stad && nieuw.t === 1 && nieuw.s >= 80 && !(oud.t === 1 && oud.s >= 80)){
     const naam = sp.relatie.naam;
     if (sp.relatie.getrouwd || sp.relatie.samen || rnd() < .3 + sp.relatie.band / 200) teksten.push(`${naam} verhuist mee naar het buitenland!${kinderen().length ? ' De kinderen gaan er naar een internationale school.' : ''}`);
     else teksten.push(eindRelatie(`${naam} wil niet mee naar het buitenland. Jullie gaan uit elkaar.`));

@@ -31,7 +31,7 @@ export function goudenBalWinst(){
   if (R) r.push((R.band || 0) >= 20 ? `Je rivaal ${R.v}. ${R.n} feliciteert je: "Verdiend. Volgend jaar is hij van mij."` : `Je rivaal ${R.v}. ${R.n} in een interview: "Gouden Bal? Ik had hem ook kunnen winnen als ik bij zijn club speelde."`);
   if (sp.opa) r.push(`Opa ${sp.opa.naam} belt: "Ik heb de uitzending drie keer teruggekeken. Ik heb het hele dorp gebeld."`);
   S.gbReacties = r;
-  S.eind.gala = {keuze:null, uit:null, gevolgen:uit};
+  S.eind.galaWacht = {keuze:null, uit:null, gevolgen:uit}; // (het gala begint pas als je de uitslag bekijkt: onthulGoudenBal)
   krantMelding(`${sp.naam} wint de Gouden Bal!`, 'De beste ' + ik.speler + ' van de wereld. Een droom die uitkomt voor de ' + ik.jongen + ' uit de kantine.', KRANTEN[0], fotoVan('goudenbal', `${sp.naam} met de Gouden Bal.`));
 }
 // Een bericht op het eindscherm van het seizoen zelf (krantMelding komt pas in de eerste week van het nieuwe seizoen in beeld)
@@ -57,6 +57,11 @@ export function vGala(){
     <p>De lichten gaan uit. De presentator opent de envelop... "De Gouden Bal gaat naar: <b>${esc(sp.naam)}</b>!" In de zaal springen ${esc(zaal)} op.</p>
     ${G.keuze == null ? `<p>Je loopt naar het podium. Wat zeg je?</p><div class="keuzes">${opts.map(([l, s], i) => keuzeKnop(esc(l), s, () => galaSpeech(i), 'data-blijf')).join('')}</div>` : `<p class="melding">${esc(G.uit)}</p>`}
     <ul>${G.gevolgen.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+}
+// Naar het gala: de uitslag van de 30 genomineerden. Heb je gewonnen, dan begint nu pas het gala (met de animatie en je speech)
+export function onthulGoudenBal(){
+  const E = S.eind; if (!E || !E.gb || E.gb.onthuld) return;
+  E.gb.onthuld = true; if (E.galaWacht){ E.gala = E.galaWacht; delete E.galaWacht; }
 }
 // In de eerste week van het nieuwe seizoen: de reacties
 export function galaReacties(){ if (S.gbReacties && S.week){ S.week.tekst.push(...S.gbReacties); S.gbReacties = null; } }

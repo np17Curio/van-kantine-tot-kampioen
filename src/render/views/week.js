@@ -23,8 +23,9 @@ import { fixture } from '../../game/competitie/competitie.js';
 import { kiesEvent } from '../../game/gebeurtenissen.js';
 import { metVoorletter, vKrant } from '../../game/media/nieuws.js';
 import { DIEREN, DIER_ACTIES, MAX_DIEREN, dierActie, dieren, herplaats, neemDier } from '../../game/prive/dieren.js';
-import { ouderActie, ouderCadeau, ouderVliegPrijs, ouders } from '../../game/prive/familie.js';
+import { ouderActie, ouderCadeau, ouderVliegPrijs, ouders, oudersLand, oudersVer } from '../../game/prive/familie.js';
 import { ZAKEN, geldZaken, haalSpaar, koopAandelen, spaar, startZaak, verkoopAandelen, verkoopZaak } from '../../game/prive/geld.js';
+import { magVerhuisVragen, partnerPlek, partnerVer, vraagVerhuizen } from '../../game/prive/partner-huur.js';
 import { RING, aanzoek, geefNaam, kindLeeftijd, overKinderen, relatieEisen, samenwonen, scheidingKosten, trouwen } from '../../game/prive/gezin.js';
 import { STICHTING_PRIJS, goedDoel } from '../../game/prive/goede-doelen.js';
 import { KAMPEN, KAMP_WEKEN, SCHOOL_PRIJS, geefKamp, kampKost, kampReden, kampTalenten, school, startSchool, talentLeeftijd } from '../../game/prive/voetbalschool.js';
@@ -46,7 +47,7 @@ import { vUitgaan } from '../../game/prive/verleidingen.js';
 import { AUTOS, EXAMEN_PRIJS, RIJLES, THEORIE_PRIJS, WONINGEN, autoInfo, autoWaarde, koopAuto, praktijkExamen, rijles, startTheorie, theorieAntwoord, verhuis, verkoopWaarde, woning } from '../../game/prive/wonen-auto.js';
 import { welkomTekst } from '../../game/speler/startverhaal.js';
 import { verhaalActiviteiten, verhaalTitel } from '../../game/speler/verhaal.js';
-import { fmt1, gemiddelde, huurOuder, O23_EIS } from '../../game/speler/o23.js';
+import { fmt1, gemiddelde, huurOuder, O23_EIS, o23Afstand, o23Zoeken } from '../../game/speler/o23.js';
 import { aanvoerderActie, isAanvoerder, kleedPersonen, teamUitjePrijs } from '../../game/team/aanvoerder.js';
 import { band, bandLabel, chemie, maatActie, teamKracht } from '../../game/team/kleedkamer.js';
 import { tactiekOpst, verwachteOpstelling } from '../../game/team/opstelling.js';
@@ -78,7 +79,7 @@ import { heeft } from '../../game/speler/persoonlijkheid.js';
 import { voorDuelAntwoord, voorDuelVraag, RIVAAL_ACTIES, actiefRivaal, bandLabel as rivaalBand, doeRivaalActie, kanRivaalActie, raceStand, rivaal, rivaalNaam, rivaalPrikkel, rivaalSpeler, rivaalStats, speeltTegenRivaal, volgendDuel, rivaalTegen, overigeRivalen, rivaalSoort, kanHoofdRivaal, maakHoofdRivaal, sleutel } from '../../game/speler/rivaal.js';
 import { PERS } from '../../game/speler/persoonlijkheid.js';
 import { fmtPunt, goudenBalStand } from '../../game/seizoen/gouden-bal.js';
-import { BUITENLAND_ACTIES, TAAL, doeBuitenlandActie, inBuitenland, kanBuitenlandActie, lesPrijs, taalLabel, taalNiveau, taalStraf, vluchtPrijs } from '../../game/prive/buitenland-leven.js';
+import { BUITENLAND_ACTIES, TAAL, doeBuitenlandActie, inBuitenland, kanBuitenlandActie, lesPrijs, taalLabel, taalNiveau, taalStraf, thuis as thuisStart, vluchtPrijs } from '../../game/prive/buitenland-leven.js';
 import { ik, partnerVrouw, team, vr } from '../../core/geslacht.js';
 import { eventKaart } from '../pixel/eventbeeld.js'; // (het pixelplaatje bij een event)
 import { vKinderen } from './kinderen.js';
@@ -258,7 +259,8 @@ function vDezeWeek(){
   html += (ivRiv ? iv('Interview', `Een verslaggever wil je spreken voor het duel met ${esc(rivaalNaam(rivaalTegen(fx.opp)))}.`, ivRiv, 'ivr') : '')
     + iv(`Bericht van ${esc(sp.vriend ? sp.vriend.voornaam : '')}`, 'Je speelt zondag tegen je beste vriend. Er staat een appje voor je klaar.', vVriendInterview(fx), 'ivv')
     + (fx ? iv('Weerzien', 'Je speelt tegen je oude club.', vReunie(), 'reunie') : '');
-  if (sp.o23){ const c = sp.o23.cijfers; html += `<div class="paneel"><span class="label">Bij de O23</span><p>${O23_EIS}</p><p class="muted">${c.length ? 'Je cijfers bij de O23: ' + c.map(fmt1).join(' · ') : 'Je hebt nog geen wedstrijd gespeeld bij de O23.'}</p></div>`; }
+  if (sp.o23){ const c = sp.o23.cijfers; html += `<div class="paneel"><span class="label">Bij de O23</span><p>${O23_EIS}</p>${(() => { const A = o23Afstand();
+      return `<p>Jouw klasse: <b>${A.o}</b> · nodig voor het eerste: <b>${A.nodig}</b>${A.tekort ? ` <span class="muted">(nog ${A.tekort} te gaan)</span>` : ' ✅'}<br><span class="muted klein-tekst">De zwakste basisspeler op jouw plek heeft klasse ${A.ref}. ${A.lft < 17 ? 'Onder de 17 moet je minstens zo goed zijn als hij.' : A.lft < 18 ? 'Op je 17e mag je 1 punt minder hebben.' : A.lft < 21 ? 'Tot je 21e mag je 3 punten minder hebben.' : 'Vanaf je 21e mag je 5 punten minder hebben.'}</span><br>Vorm: ${A.gem === null ? 'nog geen wedstrijden' : `gemiddeld een <b>${fmt1(A.gem)}</b> over je laatste ${Math.min(A.n, sp.o23.cijfers.length)}`} <span class="muted">(nodig: een 7,0 over ${A.n} wedstrijden)</span>${A.vormOk ? ' ✅' : ''}</p>${A.tekort ? (sp.o23.zoek ? '<p class="muted klein-tekst">📞 Je zaakwaarnemer zoekt een club waar je meteen bij het eerste elftal hoort. In de volgende transferperiode hoor je wat hij gevonden heeft.</p>' : `<div class="rij">${knop('📞 Zaakwaarnemer: zoek een club waar ik in het eerste speel', o23Zoeken, 'klein', 'data-blijf')}</div><p class="muted klein-tekst">Een stap terug in niveau, maar wel echte wedstrijden. ${(sp.leeftijd || 0) >= 18 ? 'Je club kan je ook verhuren.' : 'Verhuren kan pas vanaf je 18e.'}</p>`) : ''}`; })()}${S.ss.o23 && S.ss.o23.wed ? `<p>Dit seizoen bij de O23: <b>${S.ss.o23.wed} wed · ${S.ss.o23.g} ${S.ss.o23.g === 1 ? 'goal' : 'goals'} · ${S.ss.o23.a} ${S.ss.o23.a === 1 ? 'assist' : 'assists'}</b></p>` : ''}<p class="muted">${c.length ? 'Je laatste cijfers bij de O23: ' + c.slice(-8).map(fmt1).join(' · ') : 'Je hebt nog geen wedstrijd gespeeld bij de O23.'}</p></div>`; }
   if (sp.huur){ const c = sp.huur.cijfers; html += `<div class="paneel"><span class="label">Op huurbasis tot de zomer</span><p>Je speelt bij ${esc(club().n)} en gaat in de zomer terug naar ${esc(huurOuder().n)}. Hoe beter je hier speelt, hoe beter je plek daar. Gemiddeld een 7,0 of hoger en ze rekenen op je.</p><p class="muted">${c.length ? `Gemiddeld cijfer hier: ${fmt1(gemiddelde(c))} (${c.length} ${c.length === 1 ? 'wedstrijd' : 'wedstrijden'})` : 'Je hebt hier nog niet gespeeld.'}</p></div>`; }
   if (!sp.herkomst) html += `<div class="paneel"><span class="label">Nieuw: interlands</span><p>Uit welke landen kom je? Daarmee bepaal je voor welke landen je later interlands kunt spelen.</p>${vHerkomstKeuze()}<div>${knop('Opslaan', () => { sp.herkomst = herkomstUitTmp(); }, 'hoofd middel', 'data-blijf')}</div></div>`;
   html += vSimVerslag();
@@ -347,7 +349,7 @@ function vCarriereOverzicht(html){
   if (html.niveau){ const M = probeer(mijnLeague), od = M && OORDEEL[M.oordeel];
     kaart('niveau', '📈', 'Niveau', `Klasse ${o}`, od ? `${esc(od.n)} in de ${esc(M.naam)}` : 'Bekijk welke competities bij je passen', od ? od.cls : ''); }
   if (html.gb){ const G = probeer(goudenBalStand);
-    if (G) kaart('gb', '🏆', 'Gouden Bal', `#${G.plek} <small>van ${G.lijst.length}</small>`, G.plek === 1 ? 'Je staat bovenaan!' : `Nog ±${G.gat ?? '?'} punten tot de top`, G.plek <= 3 ? 'r-veilig' : ''); }
+    if (G) kaart('gb', '🏆', 'Gouden Bal', G.plek ? `#${G.plek} <small>van ${G.lijst.length}</small>` : 'Buiten de 30', G.plek === 1 ? 'Je staat bovenaan!' : !G.plek ? `Nog ±${G.nogNom} punten tot de 30` : `Nog ±${G.gat ?? '?'} punten tot de top`, G.plek && G.plek <= 3 ? 'r-veilig' : ''); }
   if (html.rivaal){ const R = probeer(rivaal), rs = R && probeer(raceStand);
     kaart('rivaal', '⚔️', 'Rivaal', esc(probeer(rivaalNaam) || ''), R && R.gestopt ? 'Gestopt met voetballen' : rs ? `Jij ${rs.jij} · ${team.hij} ${rs.hij} ${esc(rs.woord)}` : R ? `Onderling ${R.onderling.w}W ${R.onderling.g}G ${R.onderling.v}V` : '', rs ? (rs.verschil > 0 ? 'r-veilig' : rs.verschil < 0 ? 'r-riskant' : '') : ''); }
   if (html.hof){ const h = !sp.clubloos && probeer(() => hofVolgende(sp.club));
@@ -391,11 +393,12 @@ export function vGbOpbouw(O, titel){
 // De Gouden Bal-race: hoe sta je ervoor tegen de wereldsterren, en wat moet je doen om te winnen?
 function vGoudenBal(){
   const sp = S.sp; if (sp.o23 || S.trainer) return '';
-  const G = goudenBalStand(), top = G.lijst.slice(0, 6), jij = G.lijst.find(x => x.jij), inTop = top.includes(jij);
+  const G = goudenBalStand(), jij = G.ik;
   const rij = (x, i) => `<li class="${x.jij ? 'mij' : ''}"><span>${i + 1}. ${esc(x.naam)} <span class="muted">· ${esc(x.club)}${x.k ? ` · kl. ${x.k}` : ''}</span></span><b>${x.score}</b></li>`;
-  return `<section id="goudenBalPanel" class="paneel sectie"><h3 class="sectiekop">Gouden Bal-race <span class="niv">verwachting · jij ${G.plek}e van ${G.lijst.length}</span></h3>
+  return `<section id="goudenBalPanel" class="paneel sectie"><h3 class="sectiekop">Gouden Bal-race <span class="niv">${G.plek ? `verwachting · jij ${G.plek}e van ${G.lijst.length}` : `verwachting · jij staat niet bij de ${G.lijst.length}`}</span></h3>
     <p class="muted klein-tekst">Punten als het seizoen zo doorgaat (jouw goals en assists doorgerekend: ${G.prognose.g} goals, ${G.prognose.a} assists). De sterren scoren aan het einde nog wat hoger of lager.</p>
-    <ol class="gb gbrace">${top.map(rij).join('')}${inTop ? '' : `<li class="mij"><span>${G.plek}. ${esc(jij.naam)} <span class="muted">· ${esc(jij.club)}${jij.k ? ` · kl. ${jij.k}` : ''}</span></span><b>${jij.score}</b></li>`}</ol>
+    <ol class="gb gbrace">${G.lijst.map(rij).join('')}</ol>${G.plek ? '' : `<ol class="gb gbrace"><li class="mij"><span>– ${esc(jij.naam)} <span class="muted">· ${esc(jij.club)}${jij.k ? ` · kl. ${jij.k}` : ''}</span></span><b>${jij.score}</b></li></ol>`}
+    ${G.plek ? '' : `<p>Je hebt nog ongeveer <b>${G.nogNom} ${G.nogNom === 1 ? 'punt' : 'punten'}</b> nodig om bij de 30 genomineerden te komen.</p>`}
     <p>${G.plek === 1 ? 'Je staat bovenaan! Houd dit vol.' : `Je hebt nog ongeveer <b>${G.gat} punten</b> nodig om ${esc(G.top.naam)} in te halen.`}</p>
     ${vGbOpbouw(G.onderdelen, 'Zo komen jouw punten tot stand')}
     ${G.delta !== null && G.delta !== undefined ? `<p class="${G.delta < 0 ? 'fouttxt' : G.delta > 0 ? 'goedtxt' : 'muted'}">Sinds vorige week: ${G.delta > 0 ? '↑' : G.delta < 0 ? '↓' : '='}${Math.abs(G.delta)} ${Math.abs(G.delta) === 1 ? 'punt' : 'punten'}${G.verschil.length ? '' : '.'}</p>${G.verschil.length ? `<ul class="tips">${G.verschil.map(v => `<li><b class="${v.d < 0 ? 'omlaag' : 'omhoog'}">${esc(v.l)} ${fmtPunt(v.d)}</b>${v.waarom ? `: ${esc(v.waarom)}` : ''}</li>`).join('')}</ul>` : ''}` : ''}
@@ -538,7 +541,9 @@ function vBuitenBasis(){
     const kost = a.prijs - autoWaarde();
     return `<div class="item"><div><b>${a.n}</b> <span class="muted">· ${a.d}</span>${sp.auto && sp.auto !== a.id ? `<span class="niv"> · na inruil ${geldTxt(Math.max(0, kost))}</span>` : ''}</div>${sp.auto === a.id ? '<span class="label">Jouw auto</span>' : knop(`Koop ${geldTxt(a.prijs)}`, () => koopAuto(a.id), 'klein', `data-blijf ${sp.geld < kost ? 'disabled' : ''}`)}</div>`; }).join('');
   // Wonen
-  const wonen = sp.leeftijd < 18 ? `<p class="muted">Tot je 18e woon je bij je ouders.</p>` : WONINGEN.filter(x => !x.verborgen || x.id === wo.id).map(x => {
+  // (je ouders wonen in een ander land: dan kun je niet bij ze intrekken; onder de 18 woon je dan bij een gastgezin van de club)
+  const wonen = sp.leeftijd < 18 ? `<p class="muted">${wo.id === 'gastgezin' ? `Tot je 18e woon je bij een gastgezin van je club. Je ouders wonen in ${esc(oudersLand())}.` : wo.id !== 'ouders' ? `Je woont: ${esc(wo.n.toLowerCase())}.` : oudersLand() !== thuisStart() ? `Tot je 18e woon je bij je ouders. Ze zijn met je meeverhuisd naar ${esc(oudersLand())}.` : 'Tot je 18e woon je bij je ouders.'}</p>`
+    : WONINGEN.filter(x => (!x.verborgen || x.id === wo.id) && !(x.id === 'ouders' && x.id !== wo.id && oudersVer())).map(x => {
     const kost = (x.prijs || 0) - verkoopWaarde(), dit = x.id === wo.id;
     const prijs = x.huur ? 'Huren' : x.prijs ? `Koop ${geldTxt(x.prijs)}` : 'Terug naar huis';
     return `<div class="item"><div><b>${x.n}</b> <span class="muted">· ${x.d}</span>${!dit && wo.prijs && x.prijs ? `<span class="niv"> · na verkoop van je huidige ${geldTxt(Math.max(0, kost))}</span>` : ''}</div>${dit ? '<span class="label">Hier woon je</span>' : knop(prijs, () => verhuis(x.id), 'klein', `data-blijf ${sp.geld < kost ? 'disabled' : ''}`)}</div>`; }).join('');
@@ -547,10 +552,11 @@ function vBuitenBasis(){
   if (sp.leeftijd < 18) liefde = `<p class="muted">Vanaf je 18e kun je zelf op zoek naar een ${partnerVrouw() ? 'vriendin' : 'vriend'}.</p>`;
   else if (sp.relatie){
     const r = sp.relatie, rb = r.band, gevoel = rb >= 75 ? 'Het gaat super tussen jullie.' : rb >= 50 ? 'Het gaat goed tussen jullie.' : rb >= 25 ? 'Het gaat wat minder. Doe eens iets leuks samen.' : 'Jullie hebben vaak ruzie.';
-    const e = relatieEisen(), stap = [r.samen ? 'jullie wonen samen' : '', r.zwanger ? `${r.naam} is zwanger (nog ${r.zwanger} ${r.zwanger === 1 ? 'week' : 'weken'})` : '', sp.zwanger ? `je bent zwanger (nog ${sp.zwanger} ${sp.zwanger === 1 ? 'week' : 'weken'})` : '', r.adoptie ? `jullie adoptiekindje komt over ${r.adoptie} ${r.adoptie === 1 ? 'week' : 'weken'}` : ''].filter(Boolean).join(' · ');
+    const e = relatieEisen(), stap = [partnerVer() ? `${r.naam} woont ${partnerPlek()}${r.komt ? ` en verhuist over ${r.komt} ${r.komt === 1 ? 'week' : 'weken'} naar jou toe` : ''}` : r.samen ? 'jullie wonen samen' : '', r.zwanger ? `${r.naam} is zwanger (nog ${r.zwanger} ${r.zwanger === 1 ? 'week' : 'weken'})` : '', sp.zwanger ? `je bent zwanger (nog ${sp.zwanger} ${sp.zwanger === 1 ? 'week' : 'weken'})` : '', r.adoptie ? `jullie adoptiekindje komt over ${r.adoptie} ${r.adoptie === 1 ? 'week' : 'weken'}` : ''].filter(Boolean).join(' · ');
     const acties = [];
     const samen = [['date', `Op date · ${geldTxt(DATE_PRIJS)}`, DATE_PRIJS], ['weekend', 'Weekendje weg · €300', 300], ['cadeau', `Cadeau kopen · ${geldTxt(cadeauPrijs())}`, cadeauPrijs()], ['koken', 'Samen koken', 0], ['wedstrijd', 'Uitnodigen voor je wedstrijd', 0]].concat(r.familie ? [] : [['familie', 'Haar ouders ontmoeten', 0]]);
     const samenHtml = `<span class="label winkelkop">Samen iets doen · 1 per week${w.date ? ' (al gedaan)' : ''}</span><div class="rij">${samen.map(([id, l, pr]) => knop(l, () => relatieActie(id), 'klein', `data-blijf ${w.date || sp.geld < pr ? 'disabled' : ''}`)).join('')}</div><span class="label winkelkop">Jullie toekomst</span>`;
+    if (magVerhuisVragen()) acties.push(knop(`Vragen of ${r.naam} naar jou toe verhuist`, vraagVerhuizen, 'klein', 'data-blijf'));
     if (e.samen === '') acties.push(knop(e.eigen ? `Samenwonen in je ${woning().n.replace(/ (kopen|huren)$/, '').toLowerCase()}` : 'Samen een huis huren · €120 per week', samenwonen, 'klein', 'data-blijf'));
     if (e.aanzoek === '') acties.push(knop(`Aanzoek doen · ring ${geldTxt(RING())}`, aanzoek, 'klein', `data-blijf ${sp.geld < RING() ? 'disabled' : ''}`));
     if (e.trouwen === '') acties.push(knop('De bruiloft plannen', trouwen, 'klein', 'data-blijf'));
@@ -599,7 +605,7 @@ function vBuitenBasis(){
     <div class="keuzes">${[['ziekenhuis', 'Kinderziekenhuis bezoeken', 'moraal +4 · reputatie +1 · focus +2'], ['clinic', 'Voetbalclinic geven', 'moraal +3 · reputatie +1 · fitheid −3'], ['doneren', `${geldTxt(Math.max(100, Math.round(sp.geld * .1)))} doneren`, '10% van je geld · moraal +3 · reputatie']].concat(sp.stichting ? [] : [['stichting', 'Eigen stichting oprichten', `${geldTxt(STICHTING_PRIJS)} · reputatie +6 · elke week moraal +1`]])
       .map(([id, l, ds]) => keuzeKnop(l, ds, () => goedDoel(id), `data-blijf ${w.goed || (id === 'doneren' && sp.geld < 100) || (id === 'stichting' && sp.geld < STICHTING_PRIJS) ? 'disabled' : ''}`)).join('')}</div>` + vVoetbalschool();
   // Familie
-  const ou = ouders(), ob = Math.round(ou.band), kinds = sp.kinderen || [], ver = inBuitenland();
+  const ou = ouders(), ob = Math.round(ou.band), kinds = sp.kinderen || [], ver = oudersVer(); // (ver weg: niet als ze met je meeverhuisden)
   const famHtml = `<p>Je band met je ouders: <b>${ob}</b> <span class="risico ${ob >= 70 ? 'r-veilig' : ob >= 40 ? 'r-gem' : 'r-riskant'}">${ob >= 70 ? 'Heel goed' : ob >= 40 ? 'Goed' : 'Afstandelijk'}</span>${ou.boos ? ' <span class="risico r-riskant">Boos om je cijfers</span>' : ''}${sp.items.ouders ? ' <span class="muted">· ze wonen in het huis dat jij voor ze kocht</span>' : ''}</p>
     <p class="muted klein-tekst">Een goede band geeft je elke week wat extra moraal. ${sp.leeftijd < 18 ? 'En soms krijg je wat extra zakgeld.' : ''}</p>
     <span class="label winkelkop">Met je ouders · 1 per week${w.ouder ? ' (al gedaan)' : ''}</span>

@@ -1,3 +1,4 @@
+import { o23CompStand } from '../speler/o23-competitie.js';
 import { matenSeizoen } from '../team/maten.js';
 import { hofSeizoenEinde } from './halloffame.js';
 import { hoogtepunt } from '../speler/hoogtepunten.js';
@@ -34,6 +35,7 @@ import { clubInfo } from '../transfers/buitenland.js';
 import { ZWAAR } from '../speler/blessures.js';
 import { herstelRecords, recordsSeizoenEinde } from './records.js';
 import { doelenAfrekenen } from './doelen.js';
+import { pensioen } from './pensioen.js';
 
 /* ===================== Seizoen ===================== */
 export function ontwikkel(){
@@ -106,6 +108,7 @@ export function seizoenEinde(){
   const gb = goudenBal(gem);
   if (gb.telt && gb.plek === 1){ prijzen.push(`Gouden Bal ${seizoenLabel()}`); mod('rep', 10); mod('moraal', 15); S.car.hist.push(`${seizoenLabel()}: Gouden Bal gewonnen, beste speler van de wereld!`); S.gbWinst = true; }
   else if (gb.telt && gb.plek <= 3) S.car.hist.push(`${seizoenLabel()}: ${gb.plek}e bij de verkiezing van de Gouden Bal`);
+  else if (gb.telt) S.car.hist.push(`${seizoenLabel()}: genomineerd voor de Gouden Bal (${gb.plek}e van de 30)`);
   S.car.prijzen.push(...prijzen);
   if (plek === 1){ mod('rep', 8); mod('moraal', 10); }
   if (!los){ sp.clubSz++; statusPunten(3 + (plek === 1 ? 8 : 0) + prijzen.length * 2); }
@@ -125,7 +128,7 @@ export function seizoenEinde(){
   for (const d of eerder) (S.car.seizoenen = S.car.seizoenen || []).push({s:seizoenLabel(), club:d.club, div:d.div, wed:d.wed, g:d.g, a:d.a, nul:0, gem:d.gem, plek:null, beker:null, deel:true});
   (S.car.seizoenen = S.car.seizoenen || []).push({s:seizoenLabel(), club:los ? 'Zonder club' : club().n, div:DIVS[t], wed:nu.wed + (S.ss.bw || 0), g:nu.g + (S.ss.bg || 0), a:nu.a + (S.ss.ba || 0), nul:S.ss.cs || 0, gem: eerder.length ? nu.gem : gem === null ? null : Math.round(gem * 10) / 10, plek, beker:los ? null : bekerResultaat(sp.club)});
   const gbWon = S.gbWinst; S.gbWinst = false;
-  S.eind = {clubloos:los, gb, plek, t, divisie:DIVS[t], clubNaam:los ? 'Zonder club' : club().n, prijzen, delen:eerder.length ? delen : null, wed:S.ss.wed, g:S.ss.g, a:S.ss.a, gem, statusTekst, topscorer:S.ss.topscorer, svs:{naam:svs.winnaar && svs.winnaar.naam, club:svs.winnaar && svs.winnaar.club, jij:!!(svs.winnaar && svs.winnaar.jij), plek:svs.plek, reden:svs.reden}, wissels, mijnWissel, po:los ? null : [...(S.ss.po || [])].reverse().find(p => p.hoog === sp.club || p.laag === sp.club) || null, poAlle:S.ss.po || [], toernooi:toernooiSelectie()};
+  S.eind = {clubloos:los, gb, plek, t, divisie:DIVS[t], clubNaam:los ? 'Zonder club' : club().n, prijzen, delen:eerder.length ? delen : null, wed:S.ss.wed, g:S.ss.g, a:S.ss.a, o23:S.ss.o23 ? {...S.ss.o23, plek:S.ss.o23c ? o23CompStand().indexOf(S.sp.club) + 1 : 0} : null, gem, statusTekst, topscorer:S.ss.topscorer, svs:{naam:svs.winnaar && svs.winnaar.naam, club:svs.winnaar && svs.winnaar.club, jij:!!(svs.winnaar && svs.winnaar.jij), plek:svs.plek, reden:svs.reden}, wissels, mijnWissel, po:los ? null : [...(S.ss.po || [])].reverse().find(p => p.hoog === sp.club || p.laag === sp.club) || null, poAlle:S.ss.po || [], toernooi:toernooiSelectie()};
   try { matenSeizoen(); } catch (e){ console.error('maten', e); } // je oude maten: transfers, stoppen, trouwen (team/maten.js)
   try { S.eind.hof = hofSeizoenEinde(); } catch (e){ console.error('hof', e); } // de hall of fame van je club: binnengekomen of gestegen? (halloffame.js)
   S.eind.doelen = doelenAfrekenen(); // de seizoensdoelen: beloningen en een regel in je geschiedenis (doelen.js)
@@ -185,7 +188,7 @@ export function naSeizoen(){
     voerPromotieUit(S.eind.wissels); S.tab = nieuweTabellen(); S.ss.st = {}; S.ss.res = {}; }
   if (sp.laatsteSeizoen){ const c0 = S.car.clubs[0], thuis = c0 && c0.club === sp.club && (c0.land || 'Nederland') === thuisLand();
     return stoppen(`Je laatste seizoen zit erop${thuis ? `, bij ${club().n}, waar het allemaal begon` : ''}. Je hangt je schoenen aan de wilgen.`); }
-  if (sp.leeftijd >= 35) return stoppen('Op je 35e hang je de schoenen aan de wilgen. Je lichaam zegt: genoeg.');
+  const pens = pensioen(); if (pens) return stoppen(pens); // geen vaste grens op je 35e meer: je lichaam, je niveau en je leeftijd (pensioen.js)
   S.fase = 'ontwikkeling';
 }
 export function startNieuwSeizoen(){

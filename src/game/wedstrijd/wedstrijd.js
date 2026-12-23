@@ -1,4 +1,4 @@
-import { matenVerslag } from '../team/maten.js';
+import { maatTegenstander, matenVerslag, zetMaatBand } from '../team/maten.js';
 import { ouderOpTribune } from '../nacarriere/erfgenaam.js';
 import { PLEK_BIJDRAGE, mijnPlek, plekGesprekAuto } from '../../data/plekken.js';
 import { huurAftrap, huurClausule, huurGoal, huurNaWedstrijd } from './huurduel.js';
@@ -6,6 +6,7 @@ import { WEER, wedstrijdWeer, weerEffect, weerEffectTekst } from './weer.js';
 import { partnerNaWedstrijd } from '../prive/partner.js';
 import { S, club, mod, ovr, tmp, waarde } from '../../core/state.js';
 import { maakOpdrachten, sterrenNa } from './opdrachten.js';
+import { invalBesluit, invalTekst, telMinuten } from './invallen.js';
 import { DUEL_KANS, blesseer, blessureKans, kiesContactBlessure, terugVanBlessure } from '../speler/blessures.js';
 import { clamp, pick, poisson, randInt, rnd, shuffle } from '../../core/utils.js';
 import { AANTAL_RONDES, AANV, CLUBS, POS, TEAMGENOTEN, TEGENSTANDERS, WINTER, INTER_WEKEN, weekFactor } from '../../data/gegevens.js';
@@ -141,6 +142,9 @@ export function planWedstrijd(M, T, O, vast){
     if (koel.length && rnd() < .5){ M.ev.push({type:'genegeerd', min:randInt(start + 1, 89), naam:pick(koel).n}); extra = -1; }
     if (maat.length && rnd() < .4){ M.ev.push({type:'moment', min:randInt(start + 1, 89), m:'rand', via:pick(maat).n}); extra += 0; }
   }
+  // Een oude maat speelt bij de tegenstander: een duel met hem, en na afloop een keuze (team/maten.js). (Niet als keeper.)
+  { let mt = null; try { mt = maatTegenstander(); } catch (e){}
+    if (mt){ M.maatTegen = {id:mt.id, keuze:null}; if (sp.pos !== 'KEEPER' && mt.pos !== 'K' && rnd() < .85){ M.ev.push({type:'moment', min:randInt(start + 1, 89), m:'maatTegen'}); extra -= 1; } } }
   // Je jeugdvriend speelt mee: één van je momenten gaat over hem (hij staat vrij, of jullie combineren)
   // (als keeper: hij schiet op jouw doel)
   // (de momenten met je vriend passen bij jullie posities: is hij keeper, dan staat hij in het doel)
@@ -424,8 +428,9 @@ export function verderSpelen(){
       animPush(M, {soort:'wissel', type:'wissel', bord:'Keeperswissel', uit:k1 && k1.nr != null ? k1.nr : null, in:ikNr, onder:`${e.min}' · Jij komt erin voor ${kn}`});
       if (e.nood === 'rood'){ M.tienMan = true; M.log.push({m:e.min + "'", t:'Jullie moeten met tien man verder.', k:'info'}); M.ev.splice(M.idx, 0, {type:'moment', min:e.min, m:'penaltyKeeper'});
         if (e.min < 85 && rnd() < .3){ const x = {type:'them', min:randInt(e.min + 2, 89)}; let j = M.idx + 1; while (j < M.ev.length && M.ev[j].min <= x.min) j++; M.ev.splice(j, 0, x); } } }
-    else if (e.type === 'inval'){ staminaStart(M, e.min); const w = wisselUit(M);
-      M.log.push({m:e.min + "'", t:`${M.inter ? 'De bondscoach' : 'De trainer'} roept je. Je mag erin${w.naam ? `, voor ${w.naam}` : ''}!`, k:'ok'});
+    else if (e.type === 'inval'){ const reden = invalBesluit(M, e); if (!reden) continue; // (alleen met een goede reden: invallen.js)
+      staminaStart(M, e.min); const w = wisselUit(M);
+      M.log.push({m:e.min + "'", t:invalTekst(reden, M, w.naam), k:'ok'});
       animPush(M, {soort:'wissel', type:'wissel', bord:w.nr && w.ik ? `#${w.nr} eruit · #${w.ik} erin` : 'Wissel!', uit:w.nr ?? null, in:w.ik ?? null, onder:`${e.min}' · Wissel: jij komt erin${w.naam ? ` voor ${w.naam}` : ''}`}); }
     else if (e.type === 'moment'){
       if (M.rood || M.gewisseld !== undefined) continue;
@@ -452,6 +457,7 @@ export function kies(i){
   { const pt = M.pending.type, soortNu = opt.anim ? opt.anim[0] : animSoort(pt, opt.l);
     if (ok && soortNu === 'dribbel' && !out.next && !out.goal && !out.assist && !out.teamGoal && !out.tegen && !(MOMENTS[pt] && MOMENTS[pt].keeper) && !['opbouw', 'tackle', 'verdedigen'].includes(pt)) out = {...out, next:'rand'}; }
   if (out.vriend) zetVriendBand(out.vriend);
+  if (out.maat && M.maatTegen) zetMaatBand(M.maatTegen.id, out.maat);
   if (opt.toon && !M.gesimuleerd) toonMeter(opt.toon); // je karakter: rustig of heethoofd (niet bij een gesimuleerde wedstrijd)
   if (out.vriendGoal) M.vriendGoals = (M.vriendGoals || 0) + 1;
   // Tegen een veel sterkere ploeg haalt hun keeper soms ook een goede kans van jou eruit
@@ -617,6 +623,7 @@ export function kaartenVerwerken(M){
 }
 export function eindeWedstrijd(){
   const sp = S.sp, M = S.M;
+  telMinuten(M);
   if (M.inter){
     if (M.inter.toernooi && M.inter.ko && M.us === M.them) twStrafschoppen(M);
     eindeInterland();
@@ -662,7 +669,7 @@ export function eindeWedstrijd(){
     M.cijfer = null;
     if (M.rol === 'tribune'){ mod('vert', 3); statusPunten(-weekFactor()); }
     if (M.rol === 'ouders'){ mod('vert', -3); mod('focus', -3); }
-    if (M.rol === 'bank'){ mod('vert', 2); if (S.sp.pos !== 'KEEPER') statusPunten(-.5 * weekFactor()); } // (een reservekeeper zit nu eenmaal op de bank)
+    if (M.rol === 'bank'){ mod('vert', 2); if (S.sp.pos !== 'KEEPER' && !M.nietNodig) statusPunten(-.5 * weekFactor()); } // (een reservekeeper zit nu eenmaal op de bank)
     if (M.rol === 'geschorst') mod('vert', -1);
     // Een schorsing loopt door, ook als je geblesseerd bent of thuis zit
     if (sp.geschorst > 0) sp.geschorst--;

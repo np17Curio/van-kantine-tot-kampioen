@@ -1,6 +1,6 @@
 import { S, club, mod, seizoenLabel, statWaarde } from '../../core/state.js';
 import { clamp, geldTxt, pick, rnd, shuffle } from '../../core/utils.js';
-import { NL_VRAAG, nietNL } from '../../data/landen.js';
+import { NL_VRAAG, nietNL, thuisLand } from '../../data/landen.js';
 import { roddel } from '../media/roddel.js';
 import { ik, pa } from '../../core/geslacht.js';
 
@@ -12,8 +12,13 @@ export const WONINGEN = [
   {id:'appartement', n:'Appartement kopen',         prijs:120000,  moraal:1, d:'+1 moraal per week'},
   {id:'penthouse',   n:'Penthouse in de stad',      prijs:350000,  moraal:1, d:'+1 moraal per week · +2 reputatie'},
   {id:'huis',        n:'Vrijstaand huis met tuin',  prijs:900000,  moraal:2, d:'+2 moraal per week · grote tuin'},
-  {id:'villa',       n:'Villa met eigen veldje',    prijs:2500000, moraal:2, d:'+2 moraal en +2 fitheid per week'}
+  {id:'villa',       n:'Villa met eigen veldje',    prijs:2500000, moraal:2, d:'+2 moraal en +2 fitheid per week'},
+  // (alleen als je ouders ver weg wonen: onder de 18 in het buitenland, of als je de huur daar niet meer kunt betalen: prive/familie.js, game/week.js)
+  {id:'gastgezin',   n:'Bij een gastgezin',         huur:0,        moraal:0, d:'Geregeld door je club. Je gastmoeder kookt.', verborgen:true},
+  {id:'clubkamer',   n:'Kamer via de club',         huur:0,        moraal:-1, d:'Gratis, maar klein en kaal. −1 moraal per week', verborgen:true}
 ];
+// Wonen je ouders in een ander land dan jij (prive/familie.js: oudersLand)? Dan kun je niet bij ze intrekken
+export const oudersVerWeg = () => ((S.sp.ouders && S.sp.ouders.land) || S.startLand || 'Nederland') !== thuisLand();
 export const AUTOS = [
   {id:'oud',   n:'Tweedehands auto',     prijs:3500,   d:'Rijdt nog. Meestal.'},
   {id:'nieuw', n:'Nieuwe auto',          prijs:30000,  d:'+3 moraal · start altijd'},
@@ -76,7 +81,7 @@ export function praktijkExamen(){
 }
 export function verhuis(id){
   const sp = S.sp, nw = WONINGEN.find(w => w.id === id), oud = woning();
-  if (!nw || nw.id === oud.id || sp.leeftijd < 18) return;
+  if (!nw || nw.id === oud.id || sp.leeftijd < 18 || (id === 'ouders' && oudersVerWeg())) return;
   const opbrengst = verkoopWaarde(), kost = (nw.prijs || 0) - opbrengst; if (sp.geld < kost) return;
   sp.geld -= kost; sp.woning = id;
   if (id === 'ouders' && sp.relatie && sp.relatie.samen){ sp.relatie.samen = false; sp.relatie.band = clamp(sp.relatie.band - 15, 0, 100); S.week.tekst.push(`${sp.relatie.naam} gaat niet mee naar je ouders. Jullie wonen niet meer samen.`); }

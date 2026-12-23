@@ -3,9 +3,10 @@ import { S, club, gemCijfer, ovr } from '../../core/state.js';
 import { pick, randInt, rnd } from '../../core/utils.js';
 import { AANTAL_RONDES, CLUBS, DIVS, rondesVan, divClubs, GAST_START, GASTEN } from '../../data/gegevens.js';
 import { ACHTERNAMEN, stand } from '../competitie/spelers.js';
-import { metVoornaam } from '../media/nieuws.js';
+import { KRANTEN, metVoornaam } from '../media/nieuws.js';
 import { minWedSeizoen } from './verkiezing.js';
 import { vrouwenWereld } from '../../core/geslacht.js';
+import { krantMelding } from '../media/roddel.js';
 
 /* ===================== Gouden Bal ===================== */
 // De beste speler van de wereld. Je strijdt tegen verzonnen wereldsterren die ook ouder worden
@@ -21,9 +22,9 @@ export const wereldSterren = () => S.sterren || (S.sterren = Array.from({length:
 export const sterKlasse = x => Math.max(70, Math.min(95, Math.round(62 + x.basis * .35)));
 // De wereldtop: de klasse van de beste ster. Daar wordt jouw klasse mee vergeleken
 export const wereldTop = () => Math.max(...wereldSterren().map(sterKlasse));
-// Klasse tegen de wereldtop: elk punt eronder kost 4 punten, erboven levert het 4 op (hooguit +8)
-const KL_TOP = 4, KL_TOP_MAX = 8;
-const klasseTop = (o, top) => top ? Math.min(KL_TOP_MAX, (o - top) * KL_TOP) : 0;
+// Klasse tegen de wereldtop: elk punt eronder kost 4 punten (hooguit −24), erboven levert het 4 op (hooguit +8)
+const KL_TOP = 4, KL_TOP_MAX = 8, KL_TOP_MIN = -24;
+const klasseTop = (o, top) => top ? Math.max(KL_TOP_MIN, Math.min(KL_TOP_MAX, (o - top) * KL_TOP)) : 0;
 // Hoeveel je seizoen telt: de hoogste competitie (Topdivisie) helemaal, daaronder steeds minder
 export const GB_NIVEAU = {1:1, 2:.5};
 // Jouw punten voor de Gouden Bal (dezelfde formule aan het einde van het seizoen en in de race tijdens het seizoen)
@@ -52,24 +53,71 @@ export function goudenBalOnderdelen({gem, g, a, kamp, beker, cl, o, t, tb = 0, t
 const GB_NAAM = {cijfer:'Gemiddeld cijfer', goals:'Goals', assists:'Assists', kamp:'Kampioensbonus', klasse:'Klasse', klasseTop:'Klasse tegen de wereldtop', beker:'Beker', cl:'Champions League', tb:'WK/EK-bonus', eerder:'Eerdere Gouden Ballen'};
 export const fmtPunt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + c1(Math.abs(v));
 const eerdereGB = () => S.car.prijzen.filter(p => /^Gouden Bal/.test(p)).length;
+// De kandidaten: een positie bepaalt hoeveel goals en assists bij een topseizoen horen
+// (b: de jury houdt van aanvallers, een verdediger of keeper moet extra goed zijn)
+const GB_POS = [{n:'Spits', g:1, a:.35, w:3, b:4}, {n:'Vleugelspeler', g:.6, a:.55, w:2, b:3}, {n:'Middenvelder', g:.3, a:.6, w:3, b:1}, {n:'Verdediger', g:.08, a:.2, w:2, b:-5}, {n:'Keeper', g:0, a:0, w:1, b:-7}];
+const kiesPos = () => { let r = rnd() * 11; for (let i = 0; i < GB_POS.length; i++){ r -= GB_POS[i].w; if (r <= 0) return i; } return 0; };
+const GB_JURY = 100, GB_PUNT = [15, 12, 10, 8, 7, 5, 4, 3, 2, 1], GB_NOM = 30; // 100 journalisten kiezen elk hun top 10 (zoals de echte Ballon d'Or vroeger)
+// Een verzonnen kandidaat met een seizoen dat past bij zijn score: goals/assists (of keer de nul), zijn club en zijn prijzen
+function kandidaat({v, n, club:id, basis, pos}, extra, clw, tw){
+  const kamp = stand(1)[0] === id || !!(CLUBS[id].gast && CLUBS[id].gast.rang === 1), cl = clw === id, P = GB_POS[pos] || GB_POS[0];
+  let score = basis + rnd() * 18 + P.b + (kamp ? 8 : 0) + (cl ? 8 : 0) + extra;
+  const prijs = []; if (kamp) prijs.push('Landstitel'); if (cl) prijs.push(cupNaam('cl'));
+  if (tw && rnd() < .12){ score += 6; prijs.push(`${tw} gewonnen`); }
+  const m = Math.max(0, score - 55), x = {naam:metVoornaam(v, n), an:n, club:CLUBS[id].n, k:sterKlasse({basis}), pos:P.n, score:Math.round(score), prijs};
+  if (pos === 4) x.nul = randInt(10, 16) + Math.round(m * .15); else { x.g = Math.round(P.g * (10 + m * .5 + rnd() * 8)); x.a = Math.round(P.a * (8 + m * .3 + rnd() * 6)); }
+  return x;
+}
 export function goudenBal(gem){
   const sp = S.sp, t = club().t, st = stand(t), kamp = !sp.clubloos && st[0] === sp.club;
   const g = S.ss.g + (S.ss.bg || 0), a = S.ss.a + (S.ss.ba || 0);
   const tb = sp.tGB || 0; sp.tGB = 0; // bonus van het WK/EK van afgelopen zomer
-  const top = wereldTop(), o = ovr(sp);
+  const top = wereldTop(), o = ovr(sp), speelde = S.ss.wed >= minWedSeizoen() && gem !== null;
   // (minstens de helft van het seizoen gespeeld: wie lang geblesseerd was, wint de Gouden Bal niet)
-  const mijn = S.ss.wed >= minWedSeizoen() && gem !== null ? goudenBalScore({gem, g, a, kamp, beker:S.ss.bekerWinst, cl:S.ss.clWinst, o, t, tb, top}) : 0;
-  wereldSterren().forEach(x => { if (!isTopClub(x.club)) x.club = pick(topClubs()); });
-  const lijst = wereldSterren().map(x => ({naam:metVoornaam(x.v, x.n), club:CLUBS[x.club].n, k:sterKlasse(x), score:Math.round(x.basis + rnd() * 18 + (stand(1)[0] === x.club || (CLUBS[x.club].gast && CLUBS[x.club].gast.rang === 1) ? 8 : 0))}));
-  // De jury wil ook wel eens een ander: elke eerder gewonnen Gouden Bal telt licht tegen je mee
-  const eerder = eerdereGB();
-  lijst.push({naam:sp.naam, club:club().n, k:o, score:mijn ? mijn - Math.min(12, eerder * 3) : 0, jij:true});
-  lijst.sort((x, y) => y.score - x.score || (x.jij ? -1 : 1));
+  const mijn = speelde ? goudenBalScore({gem, g, a, kamp, beker:S.ss.bekerWinst, cl:S.ss.clWinst, o, t, tb, top}) : 0;
+  wereldSterren().forEach(x => { if (!isTopClub(x.club)) x.club = pick(topClubs()); if (x.pos == null) x.pos = kiesPos(); });
+  // De prijzen van dit seizoen: de winnaar van de Champions League en (in een toernooizomer) een WK of EK
+  const B = S.ss.bekers, clw = B && B.cl ? B.cl.winnaar : null, tw = S.jaar % 4 === 2 ? 'WK' : S.jaar % 4 === 0 ? 'EK' : null;
+  // De kandidaten: de wereldsterren en elk seizoen een nieuwe lichting andere toppers (van de topclubs en de beste clubs van de hoogste competitie)
+  const pool = enkel(wereldSterren().map(x => kandidaat(x, 0, clw, tw))), namen = new Set(pool.map(x => x.naam));
+  for (const k of gbKandidaten()){ const x = kandidaat(k, 0, clw, tw); if (!namen.has(x.naam)){ namen.add(x.naam); pool.push(x); } }
+  // Jij: alleen als je genoeg speelde en je seizoen punten oplevert. De jury wil ook wel eens een ander: elke eerder gewonnen Gouden Bal telt licht tegen je mee
+  const eerder = eerdereGB(), jouwScore = mijn > 0 ? mijn - Math.min(12, eerder * 3) : 0;
+  const prijs = []; if (kamp) prijs.push('Landstitel'); if (S.ss.clWinst) prijs.push(cupNaam('cl')); if (S.ss.bekerWinst && !/Champions/.test(S.ss.bekerWinst)) prijs.push(String(S.ss.bekerWinst)); if (tb >= 6) prijs.push('Sterk toernooi');
+  const ik0 = {naam:sp.naam, an:String(sp.naam).split(' ').slice(-1)[0], club:sp.clubloos ? 'zonder club' : club().n, k:o, pos:'', score:jouwScore, g, a, prijs, jij:true};
+  if (jouwScore > 0) pool.push(ik0);
+  pool.sort((x, y) => y.score - x.score || (x.jij ? -1 : 1));
+  // De 30 genomineerden: de besten, maar hooguit 4 van dezelfde club (jij telt altijd)
+  const nom = nomineer(pool), grens = nom[nom.length - 1].score, genom = nom.includes(ik0);
+  // Het gala: elke journalist rangschikt de 30 (met zijn eigen smaak) en geeft zijn top 10 punten
+  nom.forEach(x => { x.pnt = 0; });
+  for (let j = 0; j < GB_JURY; j++) nom.map(x => [x, x.score + (rnd() + rnd() + rnd() - 1.5) * 10]).sort((p, q) => q[1] - p[1]).slice(0, GB_PUNT.length).forEach(([x], i) => { x.pnt += GB_PUNT[i]; });
+  nom.sort((x, y) => y.pnt - x.pnt || y.score - x.score);
+  const plek = genom ? nom.indexOf(ik0) + 1 : 0;
+  const reden = genom ? '' : !speelde ? 'Je speelde te weinig wedstrijden om mee te doen.' : !(GB_NIVEAU[t] > 0) ? 'Op jouw niveau kijkt de jury niet naar je: alleen spelers uit de hoogste competities maken kans.'
+    : jouwScore >= grens - 15 ? `Net niet: jij had ${Math.max(0, jouwScore)} Gouden Bal-punten, de nummer 30 had er ${grens}.` : `Je seizoen was niet goed genoeg voor een nominatie: ${Math.max(0, jouwScore)} Gouden Bal-punten, de nummer 30 had er ${grens}.`;
+  if (genom) krantMelding(`${sp.naam} bij de 30 genomineerden voor de Gouden Bal`, `Na een seizoen met ${g} goals en ${a} assists staat ${sp.naam} op de lijst van de 30 beste ${vrouwenWereld() ? 'speelsters' : 'spelers'} van de wereld. De uitslag volgt op het gala in Parijs.`, KRANTEN[0]);
   // Sterren worden ouder: beter tot 26, daarna langzaam minder, rond 34 stoppen ze
   S.sterren = wereldSterren().map(x => { x.lft++; if (!isTopClub(x.club)) x.club = pick(topClubs()); x.basis += x.lft < 26 ? randInt(0, 3) : x.lft < 30 ? randInt(-1, 1) : -randInt(2, 4); return x.lft >= 34 || x.basis < 55 ? nieuweSter(true) : x; });
   const onderdelen = mijn ? goudenBalOnderdelen({gem, g, a, kamp, beker:S.ss.bekerWinst, cl:S.ss.clWinst, o, t, tb, top, eerder}) : null;
-  return {lijst, plek:lijst.findIndex(x => x.jij) + 1, telt:mijn > 0, onderdelen};
+  return {lijst:nom, nom, plek, telt:genom, genom, reden, grens, jury:GB_JURY, onderdelen, onthuld:false};
 }
+
+// De andere toppers van dit seizoen (naast de wereldsterren): één keer per seizoen gekozen, zodat de race en het gala over dezelfde spelers gaan
+function gbKandidaten(){
+  const beste = divClubs(1).sort((x, y) => CLUBS[y].s - CLUBS[x].s).slice(0, 8), top = topClubs(), sterren = wereldSterren();
+  const namen = new Set(sterren.map(x => metVoornaam(x.v, x.n))), L = S.ss.gbKand = S.ss.gbKand || [];
+  for (let i = 0; i < 200 && L.length < 26; i++){
+    const x = {v:pick(vrouwenWereld() ? STER_VOOR_V : STER_VOOR), n:pick(ACHTERNAMEN), club:rnd() < .6 ? pick(top) : pick(beste), basis:randInt(42, 66), pos:kiesPos()}, nm = metVoornaam(x.v, x.n);
+    if (!namen.has(nm) && !L.some(y => metVoornaam(y.v, y.n) === nm)) L.push(x);
+  }
+  for (const x of L) if (!CLUBS[x.club] || !(top.includes(x.club) || CLUBS[x.club].t === 1)) x.club = pick(top); // (jij verhuisde naar een ander land: de clubs veranderen mee)
+  return L;
+}
+// Twee sterren met dezelfde naam: alleen de eerste telt mee (anders staat er twee keer dezelfde naam op de lijst)
+const enkel = (l, gezien = new Set()) => l.filter(x => !gezien.has(x.naam) && gezien.add(x.naam));
+// De 30 genomineerden uit een gesorteerde lijst: de besten, maar hooguit 4 van dezelfde club (jij telt altijd)
+const nomineer = lijst => { const per = {}; return lijst.filter(x => x.jij || (per[x.club] = (per[x.club] || 0) + 1) <= 4).slice(0, GB_NOM); };
 
 // De race tijdens het seizoen: jouw verwachte punten (goals en assists doorgerekend naar een heel seizoen) tegen die van de sterren
 export function goudenBalStand(){
@@ -84,10 +132,11 @@ export function goudenBalStand(){
   const onderdelen = goudenBalOnderdelen({...basis, eerder:eerdereGB(), prognose:wed >= 3});
   const mijn = los || gem === null || verwacht < MIN ? 0 : onderdelen.totaal; // (haal je het minimum niet meer, dan tel je niet mee)
   wereldSterren().forEach(x => { if (!isTopClub(x.club)) x.club = pick(topClubs()); });
-  const lijst = wereldSterren().map(x => ({naam:metVoornaam(x.v, x.n), club:CLUBS[x.club].n, k:sterKlasse(x), score:Math.round(x.basis + 9 + (stand(1)[0] === x.club || (CLUBS[x.club].gast && CLUBS[x.club].gast.rang === 1) ? 8 : 0))}));
-  lijst.push({naam:sp.naam, club:los ? 'zonder club' : club().n, k:o, score:mijn, jij:true});
-  lijst.sort((x, y) => y.score - x.score || (x.jij ? -1 : 1));
-  const plek = lijst.findIndex(x => x.jij) + 1, top = lijst[0].jij ? lijst[1] : lijst[0], gat = Math.max(0, top.score - mijn + 1);
+  const alle = enkel([...wereldSterren(), ...gbKandidaten()].map(x => ({naam:metVoornaam(x.v, x.n), club:CLUBS[x.club].n, k:sterKlasse(x), score:Math.round(x.basis + 9 + (stand(1)[0] === x.club || (CLUBS[x.club].gast && CLUBS[x.club].gast.rang === 1) ? 8 : 0))})));
+  alle.push({naam:sp.naam, club:los ? 'zonder club' : club().n, k:o, score:mijn, jij:true});
+  alle.sort((x, y) => y.score - x.score || (x.jij ? -1 : 1));
+  // (de 30 genomineerden zoals het er nu voor staat; sta jij er niet bij, dan is plek 0)
+  const lijst = nomineer(alle).filter(x => !x.jij || mijn > 0), plek = lijst.findIndex(x => x.jij) + 1, grens = lijst[lijst.length - 1].score, nogNom = plek ? 0 : Math.max(1, grens - mijn + 1), top = lijst[0].jij ? lijst[1] : lijst[0], gat = Math.max(0, top.score - mijn + 1);
   // Wat levert wat op (met jouw niveau erbij)
   const f = GB_NIVEAU[t] ?? 0, r1 = x => String(Math.round(x * 10) / 10).replace('.', ',');
   const tips = [];
@@ -111,7 +160,7 @@ export function goudenBalStand(){
       verschil.push({l:GB_NAAM[r.k] || r.k, d, waarom}); }
     for (const x of V.rij) if (!onderdelen.rij.some(r => r.k === x.k) && Math.abs(x.v) >= 1) verschil.push({l:GB_NAAM[x.k] || x.k, d:-x.v, waarom:''});
   }
-  return {lijst, plek, mijn, gat, top, tips, prognose:{g:gP, a:aP}, telt:wed >= MIN, onderdelen, verschil, delta:V && gem !== null ? mijn - V.mijn : null};
+  return {lijst, plek, nogNom, ik:{naam:sp.naam, club:los ? 'zonder club' : club().n, k:o, score:mijn, jij:true}, mijn, gat, top, tips, prognose:{g:gP, a:aP}, telt:wed >= MIN, onderdelen, verschil, delta:V && gem !== null ? mijn - V.mijn : null};
 }
 // Elke week een momentopname, zodat je ziet wat er veranderde
 export function gbMoment(){

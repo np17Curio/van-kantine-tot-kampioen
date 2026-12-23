@@ -42,7 +42,7 @@ export function flirtPlek(f){
   if ((f.stadLand || thuisLand()) !== thuisLand() || f.stadId === sp.club) return null;
   return {stad:f.stad || 'je oude stad'};
 }
-export const partnerVerWeg = () => { const r = S.sp && S.sp.relatie; return r && !r.uit ? verWeg(r.afstand) : null; };
+export const partnerVerWeg = () => { const r = S.sp && S.sp.relatie; return r && !r.uit ? verWeg(r.afstand) || (r.stad ? {stad:r.stad.n} : null) : null; };
 
 // Het reis-event. wie: 'flirt' of 'partner'. dan(): het event dat daarna komt (de nacht samen, de afspraak), of null.
 export function reisEvent(wie, naam, land, dan, gevoel = 50){

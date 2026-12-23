@@ -2,13 +2,15 @@ import { S, mod } from '../core/state.js';
 import { clamp, geldTxt, pick, randInt, rnd } from '../core/utils.js';
 import { isVrouw, pa, partnerVrouw, vr as vw } from '../core/geslacht.js';
 import { stuurBericht, telefoon, registreerActie } from './telefoon.js';
+import { UIT_EXTRA } from '../data/appjes-extra.js';
 import { bijJou as vriendBijJou, vriendActief, vriendClubNaam, vriendContact, vriendGestopt, zetBand as zetVriendBand } from './speler/journey.js';
 import { mijnAgent } from './transfers/zaakwaarnemer.js';
 import { kandidaatClubs } from './transfers/transfers.js';
 import { isActief, naamVan, samen } from './team/maten.js';
 import { band as kkBand, zetBand as kkZetBand } from './team/kleedkamer.js';
 import { selectie } from './competitie/spelers.js';
-import { ouders } from './prive/familie.js';
+import { ouders, woontBijOuders } from './prive/familie.js';
+import { passendeAppjes, pastBijWonen } from './prive/partner-huur.js';
 import { modArgwaan } from './prive/argwaan.js';
 import { flirt, flirts, hervatBlok, hervatFlirt, modGevoel } from './prive/flirt.js';
 import { exBelReactie, exGeblokt, exReactie, exStartBand, exVriend, exWrok, zetExVriend } from './prive/exen.js';
@@ -68,6 +70,9 @@ export const isContact = van => !!contact(van);
 
 /* ---------- de band met iemand ---------- */
 // Een maat: nog in jouw team (samen), bij een andere club (elders), of gestopt (met een nieuwe rol). Teamgenoten die je ooit appten (zonder maat-id) tellen als "in je team".
+// Teamgenoten in je contacten die nu bij jouw club spelen (telefoon-bronnen.js: zij appen je ook zelf)
+export const teamgenotenOpApp = () => contacten().filter(c => c.soort === 'maat' && metJou(c));
+const jong = () => ((S.sp && S.sp.leeftijd) || 18) < 18;
 const metJou = c => { const m = maatVan(c); return isSpeler() && (m ? samen(m) : true); };
 const maatElders = c => { const m = maatVan(c); return !!(m && isActief(m) && !(isSpeler() && samen(m))); };
 const maatGestopt = c => { const m = maatVan(c); return !!(m && !isActief(m)); };
@@ -164,7 +169,9 @@ export function stilteWeek(eerste){
         [{l:'Ja. Laten we het opnieuw proberen ❤️', actie:'exTerug', gevoel:Math.round(bandVan(c) + 10)}, {...stilAntw(c.van, 'Laten we eerst eens koffie drinken ☕', 2), sim:true}, stilAntw(c.van, 'Nee. Het is beter zo.', -3)]);
       return; }
   }
-  const ouders = l.filter(c => c.soort === 'ouders' && stilSinds(c.van) >= 4);
+  // woon je nog thuis, dan zien je ouders je elke dag: geen "we missen je"-appjes (de teller begint pas als je het huis uit bent)
+  const thuis = woontBijOuders(); if (thuis) for (const c of l) if (c.soort === 'ouders') gesproken(c.van);
+  const ouders = thuis ? [] : l.filter(c => c.soort === 'ouders' && stilSinds(c.van) >= 4);
   const moeders = l.filter(c => c.soort === 'ex' && c.kids && c.kids.length && c.app !== false && !c.blok && stilSinds(c.van) >= (klein(c).length ? 5 : 8));
   for (const c of l) if (c.soort === 'ouders' || c.soort === 'ex') stilSinds(c.van); // (begint te tellen)
   const kand = [...moeders, ...(ouders.length ? [ouders.find(c => c.van === 'Mam' && rnd() < .7) || pick(ouders)] : [])];
@@ -173,6 +180,8 @@ export function stilteWeek(eerste){
   if (c.soort === 'ouders'){ oudersAppen(c); for (const o of ouders) gesproken(o.van); } else { ouderKindAppen(c); gesproken(c.van); }
 }
 
+// Je partner: niks over 'thuis' als jullie niet samenwonen, en geen 'tot vanavond' als hij/zij ver weg woont (partner-huur.js)
+const woonFilter = (c, l) => (c.soort === 'partner' ? passendeAppjes(l) : l);
 const SOORT_BERICHT = {vriend:'vriend', partner:'partner', ouders:'familie', agent:'agent', maat:'team', kind:'familie', ex:'overig'};
 function icoonVan(c){
   const b = [...telefoon().berichten].reverse().find(x => x.van === c.van && !x.eigen && x.icoon);
@@ -237,9 +246,10 @@ const OPTIES = {
   },
   ouders:{
     hoi:{l:'👋 Even hoi zeggen', jij:['Hoi! Alles goed daar? 😊', 'Hé, even een teken van leven 👋', 'Hoi hoi! Wat zijn jullie aan het doen?'],
-      re:[['Hé. Lang niks gehoord.', 'Hoi. Alles goed hier.', 'Ook hoi.'], ['Wat leuk dat je appt! ❤️', 'Hoi lieverd! We zitten net aan de koffie ☕', 'Hé schat! Alles goed hier. Jij ook?']], band:[2, 3], moraal:1},
-    hoe:{l:'❤️ Vragen hoe het gaat', jij:['Hoe gaat het eigenlijk met jullie?', 'Hoe is het met de rug? En met opa?', 'Alles goed thuis? Ik heb jullie al even niet gesproken.'],
-      re:[['Gaat wel. Fijn dat je het vraagt.', 'Goed hoor. Kom je eens langs?', 'Wel oké. We missen je.'], ['Goed hoor! Lief dat je het vraagt ❤️', 'Prima! Opa vraagt elke dag naar je 😊', 'Alles goed. We zijn zo trots op je!']], band:[2, 4], moraal:1},
+      re:() => [[woontBijOuders() ? 'Hé. Je zit gewoon boven, hoor 😅' : 'Hé. Lang niks gehoord.', 'Hoi. Alles goed hier.', 'Ook hoi.'], ['Wat leuk dat je appt! ❤️', 'Hoi lieverd! We zitten net aan de koffie ☕', 'Hé schat! Alles goed hier. Jij ook?']], band:[2, 3], moraal:1},
+    // (woon je nog thuis, dan zien jullie elkaar elke dag: geen "kom je eens langs" of "we missen je")
+    hoe:{l:'❤️ Vragen hoe het gaat', jij:() => ['Hoe gaat het eigenlijk met jullie?', 'Hoe is het met de rug? En met opa?', woontBijOuders() ? 'Hoe was jullie dag? Ik zit nog even boven 😄' : 'Alles goed thuis? Ik heb jullie al even niet gesproken.'],
+      re:() => [woontBijOuders() ? ['Gaat wel. Fijn dat je het vraagt.', 'Dat kun je ook gewoon aan tafel vragen 😅', 'Wel oké. Kom straks even naar beneden.'] : ['Gaat wel. Fijn dat je het vraagt.', 'Goed hoor. Kom je eens langs?', 'Wel oké. We missen je.'], ['Goed hoor! Lief dat je het vraagt ❤️', 'Prima! Opa vraagt elke dag naar je 😊', 'Alles goed. We zijn zo trots op je!']], band:[2, 4], moraal:1},
     bedank:{l:'🙏 Bedanken voor alles', jij:['Bedankt voor alles wat jullie voor me gedaan hebben. Echt.', 'Zonder jullie stond ik hier niet. Dank je ❤️', 'Al die ritjes naar de training vroeger... dank jullie wel.'],
       re:[['Oh. Dat is lief.', 'Graag gedaan, lieverd.', 'Dank je. Dat doet goed.'], ['Nu moet ik huilen 🥹❤️', 'Dat deden we graag. Elke minuut 😊', 'Wat lief. We zijn zo trots op je ❤️']], band:[3, 4], moraal:2},
     geld:{l:'💶 Geld aanbieden', als:() => (S.sp.geld || 0) >= 100000 && st().geldJaar !== S.jaar,
@@ -265,12 +275,14 @@ const OPTIES = {
       na(c, w){ const n = S.sp.contract ?? 1; if (n <= 0) return 'Je contract loopt af. Nu moeten we beslissen: blijven of vertrekken.'; if (n === 1) return 'Nog één jaar. Dit is ons moment: goed spelen, dan stijgt je prijs.'; return w && rnd() < .5 ? `Je hebt nog ${n} jaar. Geen haast, maar ik denk al vooruit.` : null; }},
   },
   maat:{
-    drinken:{l:'🍻 Na de training wat drinken', als:c => metJou(c), jij:['Na de training een biertje? 🍻', 'Zin om straks wat te drinken? Ik trakteer.', 'Terrasje na de training? ☀️'],
-      re:[['Kan niet vandaag, sorry.', 'Misschien een andere keer.', 'Hm, ik ben moe.'], ['Altijd! 🍻', 'Ik ben erbij. Jij betaalt 😏', 'Goed plan, ik heb dorst 😂']], band:[1, 4], moraal:2},
+    // (onder de 18 geen biertje: dan wordt het een frisje, de snackbar of een milkshake)
+    drinken:{get l(){ return jong() ? '🥤 Na de training iets drinken' : '🍻 Na de training wat drinken'; }, als:c => metJou(c),
+      jij:() => jong() ? ['Na de training nog een frisje in de kantine? 🥤', 'Zin om straks naar de snackbar te gaan? Ik trakteer 🍟', 'Milkshake halen na de training? 🥤'] : ['Na de training een biertje? 🍻', 'Zin om straks wat te drinken? Ik trakteer.', 'Terrasje na de training? ☀️'],
+      re:() => [['Kan niet vandaag, sorry.', 'Misschien een andere keer.', 'Hm, ik ben moe.'], jong() ? ['Altijd! 🍟', 'Ik ben erbij. Jij betaalt 😏', 'Goed plan, ik sterf van de honger 😂'] : ['Altijd! 🍻', 'Ik ben erbij. Jij betaalt 😏', 'Goed plan, ik heb dorst 😂']], band:[1, 4], moraal:2},
     gamen:{l:'🎮 Gamen', jij:['Vanavond online? 🎮', 'Ik heb het nieuwe spel. Zin om mee te doen?', 'Even een potje vanavond?'],
       re:[['Vanavond niet, sorry.', 'Weet niet of ik tijd heb.', 'Misschien later.'], ['Ik log om 9 uur in 🎮', 'Jij gaat eraan 😎', 'Deal! Headset op 🎧']], band:[1, 3], moraal:1},
     // ---- een maat die naar een andere club ging ----
-    bijpraten:{l:'🍻 Een biertje drinken', als:c => !metJou(c), jij:['Zin in een biertje deze week? Even bijpraten 🍻', 'We hebben elkaar veel te lang niet gezien. Terrasje? ☀️', 'Ik trakteer. Zeg maar wanneer 🍻'],
+    bijpraten:{get l(){ return jong() ? '🥤 Afspreken om bij te praten' : '🍻 Een biertje drinken'; }, als:c => !metJou(c), jij:() => jong() ? ['Zin om deze week af te spreken? Even bijpraten 🍟', 'We hebben elkaar veel te lang niet gezien. Zullen we gamen of een stuk fietsen?', 'Ik trakteer op een milkshake. Zeg maar wanneer 🥤'] : ['Zin in een biertje deze week? Even bijpraten 🍻', 'We hebben elkaar veel te lang niet gezien. Terrasje? ☀️', 'Ik trakteer. Zeg maar wanneer 🍻'],
       re:[['Druk, druk. Later?', 'Misschien volgende week.', 'Hm, weet ik nog niet.'], ['Ja! Ik heb zoveel te vertellen 😄', 'Altijd. Jij betaalt wel 😏', 'Eindelijk! Ik mis jullie gezeik 😂']], band:[1, 4], moraal:2},
     nieuweClub:{get l(){ return '🏟️ Vragen hoe het bij de nieuwe club gaat'; }, als:c => maatElders(c), jij:c => [`Hoe bevalt het bij ${maatClub(c)}? Speel je een beetje?`, `Hoe is de kleedkamer bij ${maatClub(c)}? Beter dan bij ons? 😏`, 'Al een beetje gewend bij je nieuwe club?'],
       re:c => [['Gaat wel. Ik zit veel op de bank.', 'Wennen. Ik mis het oude team.', 'Wisselend.'], [`Top! ${maatClub(c)} is een mooie club. Ik speel bijna alles 💪`, "Goed! Maar zo'n gezellige kleedkamer als bij ons vind je nergens 😄", 'Lekker! Ik heb vorige week gescoord, zag je dat? 😎']], band:[1, 3]},
@@ -360,7 +372,9 @@ const VRAAG = {
   get vriend(){ return samenTeam() ? VRAAG_VRIEND_TEAM : elders() ? [...VRAAG_VRIEND_ELDERS(), ...this.vriendOud] : this.vriendOud; },
   vriendOud:[['Trouwens, wanneer kom je weer eens langs?', 'Snel! Ik app je deze week een datum 🤝', 'Weet ik nog niet.'], ['Zag je die goal van gisteren in de Champions League? 🔥', 'Belachelijk! Die ga ik op de training proberen 😂', 'Nee, gemist.'], ['Hoe is het eigenlijk in de kleedkamer bij jullie?', 'Goed! Ik vertel je alles als we elkaar zien 😄', 'Gaat wel.']],
   partner:[['Wat wil je vanavond eten? 🍝', 'Laat mij maar koken vanavond 😘', 'Maakt niet uit.'], ['Kom je vanavond op tijd thuis?', 'Ja! Ik kom meteen na de training ❤️', 'Weet ik nog niet.'], ['Zullen we dit weekend iets leuks doen?', 'Ja! Jij mag kiezen 🥰', 'Misschien, ik moet rusten.']],
-  ouders:[['Kom je zondag eten? Ik maak je lievelingseten 🍲', 'Ik kom! Ik neem een toetje mee 😋', 'Ik weet nog niet of het lukt.'], ['Eet je wel genoeg groente?', 'Ja, elke dag 🥦❤️', 'Ja ja...'], ['Opa wil je graag weer eens zien. Bel je hem?', 'Ik bel hem vanavond, beloofd!', 'Misschien later.']],
+  get ouders(){ return [woontBijOuders() ? ['Eten is om 6 uur. Ben je op tijd thuis? 🍲', 'Ik ben er! Wat eten we? 😋', 'Weet ik nog niet.'] : this.oudersEten, ...this.oudersRest]; },
+  oudersEten:['Kom je zondag eten? Ik maak je lievelingseten 🍲', 'Ik kom! Ik neem een toetje mee 😋', 'Ik weet nog niet of het lukt.'],
+  oudersRest:[['Eet je wel genoeg groente?', 'Ja, elke dag 🥦❤️', 'Ja ja...'], ['Opa wil je graag weer eens zien. Bel je hem?', 'Ik bel hem vanavond, beloofd!', 'Misschien later.']],
   get agent(){ return isSpeler() ? this.agentSpeler : [['Hoe bevalt het leven na je spelerscarrière?', 'Heerlijk! Ik had het eerder moeten doen 😄', 'Wennen.'], ['Zin in een interview over je nieuwe rol?', 'Prima, regel het maar.', 'Liever niet.']]; },
   agentSpeler:[['Even tussendoor: hoe voel je je bij de club?', 'Goed! Ik zit hier op mijn plek.', 'Wisselend. Hou je ogen open.'], ['Zin in een interview volgende week? Goed voor je naam.', 'Prima, regel het maar.', 'Liever niet.'], ['Blijf je fit? Clubs kijken ook naar je fitheid.', 'Ik werk elke dag extra 💪', 'Ja ja, ik weet het.']],
   get maat(){ return [['Trouwens, kom je zaterdag op mijn verjaardag? 🎂', 'Natuurlijk! Ik neem iets lekkers mee 🎁', 'Ik zie nog even.'], ['Hoe is het met je blessuregevoel? Alles goed?', 'Prima, top fit 💪 Dank je!', 'Gaat wel.'], ['Samen extra schieten morgen?', 'Ja! Om 9 uur op het veld ⚽', 'Morgen niet.']].filter(v => (isSpeler() && !this.nietSamen) || !/blessure|training|trainer|wedstrijd/i.test(v[0])); },
@@ -368,6 +382,11 @@ const VRAAG = {
   get ex(){ return [['Gaat het wel goed met je? Echt?', 'Ja, het gaat goed. Dank je dat je het vraagt.', 'Prima.'], [perRol('Ik zag je laatst op tv. Je speelde goed.', 'Ik zag je laatst op tv, langs de lijn. Het staat je, trainer zijn.', 'Ik las over je club in de krant. Goed bezig.'), 'Dank je, dat is lief 😊', 'Oké.'], ['Zullen we een keer koffie drinken? Gewoon als vrienden.', 'Is goed. Gewoon als vrienden ☕', 'Liever niet.']]; }, // (een getter: de tekst hangt af van je rol nu)
 };
 
+// De extra appjes om te sturen (data/appjes-extra.js): een teamgenoot alleen als jullie samen spelen, je zaakwaarnemer alleen als speler
+for (const [s, l] of Object.entries(UIT_EXTRA)) for (const [k, o] of Object.entries(l)){
+  if (!OPTIES[s] || OPTIES[s][k]) continue;
+  OPTIES[s][k] = s === 'maat' ? {...o, als:c => metJou(c)} : s === 'agent' ? {...o, als:() => isSpeler()} : o;
+}
 function opties(c){ return OPTIES[c.soort] || {}; }
 export const appOver = van => { const c = contact(van); if (!c || !c.app) return 0; return Math.max(0, APP_MAX - (st().app[van] || 0)); };
 export function appOpties(van){
@@ -382,7 +401,7 @@ export function stuurAan(van, k){
   const s = st(); s.app[van] = (s.app[van] || 0) + 1; gesproken(van);
   // opnieuw beginnen met een ex: flirt.js (hervatFlirt) stuurt jouw appje en de reactie
   if (o.hervat){ hervatFlirt(van, {gevoel:bandVan(c)}); const t = [...telefoon().berichten].reverse().find(b => b.van === van && !b.eigen); return t ? t.tekst : null; }
-  eigen(c, pick(typeof o.jij === 'function' ? o.jij(c) : o.jij));
+  eigen(c, pick(woonFilter(c, typeof o.jij === 'function' ? o.jij(c) : o.jij)));
   const w = warm(c);
   // een ex die je pijn deed reageert op jullie verleden (exen.js), niet alsof er niks gebeurd is
   const boos = c.soort === 'ex' ? exReactie(van, k) : null;
@@ -395,12 +414,12 @@ export function stuurAan(van, k){
   }
   if (c.soort === 'partner' && k === 'ruzie') modArgwaan(-3);
   const anders = boos ? null : o.na ? o.na(c, w) : null;
-  const re = boos || anders || pick((typeof o.re === 'function' ? o.re(c) : o.re)[w]);
+  const re = boos || anders || pick(woonFilter(c, (typeof o.re === 'function' ? o.re(c) : o.re)[w]));
   zeg(c, re);
   // soms een vraag terug (bij een warme band vaker)
   if (c.soort === 'maat') VRAAG.nietSamen = !metJou(c); // (een oud-ploegmaat vraagt niet naar jullie training)
-  const vr = VRAAG[c.soort];
-  if (vr && !boos && rnd() < (w ? .35 : .15)){
+  const vr = c.soort === 'partner' ? VRAAG.partner.filter(pastBijWonen) : VRAAG[c.soort];
+  if (vr && vr.length && !boos && rnd() < (w ? .35 : .15)){
     const [t, wa, kort] = pick(vr);
     zeg(c, t, [{l:wa, moraal:1, actie:'contact', contact:{van, n:2}, sim:true}, {l:kort, actie:'contact', contact:{van, n:-1}}]);
   }
@@ -449,8 +468,9 @@ export function bel(van, k = 'bel'){
     return (r && r.tekst) || null;
   }
   const boos = c.soort === 'ex' ? exBelReactie(van) : null;
-  let tekst = boos || pick(BEL[c.soort][w]).replace(/\*/g, wie(c));
+  let tekst = boos || pick(woonFilter(c, BEL[c.soort][w])).replace(/\*/g, wie(c));
   if (c.soort === 'ouders' && c.van === 'Pap') tekst = tekst.replace('Je moeder', 'Je vader');
+  if (c.soort === 'ouders' && woontBijOuders() && !boos) tekst = w ? `Je belt ${wie(c)} vanaf je kamer, gewoon voor de grap. ${c.van === 'Pap' ? 'Hij' : 'Ze'} lacht en komt met thee naar boven ☕` : `Je belt ${wie(c)} vanaf je kamer. Van beneden klinkt het: "Kom gewoon even naar beneden!"`; // (je woont nog thuis)
   const extra = k === 'video' ? 1 : k === 'lang' ? 2 : 0;
   if (boos){ zetBandC(c, -1); mod('moraal', -1); } else { zetBandC(c, BELBAND[c.soort] + extra); mod('moraal', w ? 2 : 1); }
   if (k === 'lang') mod('focus', -1); // (laat opgebleven)

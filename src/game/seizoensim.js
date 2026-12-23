@@ -10,6 +10,7 @@ import { geefNaam } from './prive/gezin.js';
 import { flirts } from './prive/flirt.js';
 import { beantwoord } from './prive/school.js';
 import { beantwoord as telAntwoord, telefoon } from './telefoon.js';
+import { gymGewoonte } from './speler/groei-melding.js';
 import { doeActiviteit, plafond } from './week.js';
 import { isDerby } from './wedstrijd/fans-pers.js';
 import { rustWeek, simuleer, startWedstrijd } from './wedstrijd/wedstrijd.js';
@@ -50,6 +51,9 @@ export function appjesBeantwoorden(fase = 'week'){
     if (!gedaan) return;
   }
 }
+// De sportschool tijdens het simuleren: net zo vaak als jij de laatste weken zelf ging (groei-melding.js gymGewoonte, hooguit
+// 3 van de 5 weken: het kost je ook een training). Niet als je geblesseerd of moe bent (dan eerst revalideren of rust)
+let GYM = null;
 function weekKeuzes(){
   const sp = S.sp, w = S.week;
   appjesBeantwoorden(); if (S.fase !== 'week') return;
@@ -58,6 +62,7 @@ function weekKeuzes(){
   if (!w.gedaan){
     if (sp.blessure > 0) doeActiviteit('revalidatie');
     else if (sp.fit < 55) doeActiviteit('rust');
+    else if (GYM && GYM.kans && rnd() < GYM.kans){ GYM.n++; doeActiviteit('gym'); }
     // zoals een gewone speler: meestal trainen (je zwakste eigenschap die nog niet aan je plafond zit), soms rust, video of mentale training
     else { const r = rnd(), k = TRAINBAAR.filter(x => sp.a[x] < plafond()).sort((a, b) => sp.a[a] - sp.a[b])[0] || null;
       if (r < .6 && k) doeActiviteit('train', k); else if (r < .75) doeActiviteit('video'); else if (r < .85) doeActiviteit('mentaal'); else doeActiviteit('rust'); }
@@ -98,6 +103,7 @@ function priveVerschil(a, b){
 function simuleerDoor(){
   BEGIN_M = S.fase === 'match' ? S.M : null;
   VERSLAG = {ev:[]}; const p0 = prive(), tel0 = telefoon().teller || 0;
+  GYM = {kans:Math.min(.6, gymGewoonte()), n:0, s0:Math.round(S.sp.spier || 0)};
   const sp = S.sp, tel = {wed:0, W:0, G:0, V:0, g:0, a:0}, start = S.ronde, totFit = sp.blessure > 0; let reden = null, stil = 0, vorige = '';
   const geblesseerd = () => sp.blessure > 0;
   const telWed = M => { if (!M || M.geteldSim) return; M.geteldSim = true; tel.wed++; tel[M.us > M.them ? 'W' : M.us < M.them ? 'V' : 'G']++; tel.g += M.goals || 0; tel.a += M.assists || 0; };
@@ -129,7 +135,8 @@ function simuleerDoor(){
     reden = 'hier kies je zelf'; break;
   }
   const weken = Math.max(0, S.ronde - start), samen = tel.wed ? ` ${tel.wed} ${tel.wed === 1 ? 'wedstrijd' : 'wedstrijden'} gesimuleerd: ${tel.W}W ${tel.G}G ${tel.V}V, ${tel.g} ${tel.g === 1 ? 'goal' : 'goals'} en ${tel.a} ${tel.a === 1 ? 'assist' : 'assists'} van jou.` : '';
-  S.simMelding = `⏸ Gesimuleerd tot week ${Math.min(S.ronde + 1, 99)}: ${reden || 'klaar'}.${samen}`;
+  const gym = GYM.n ? ` ${GYM.n} keer naar de sportschool (spieren ${GYM.s0} → ${Math.round(sp.spier || 0)}).` : ''; tel.gym = GYM.n; GYM = null;
+  S.simMelding = `⏸ Gesimuleerd tot week ${Math.min(S.ronde + 1, 99)}: ${reden || 'klaar'}.${samen}${gym}`;
   // (in het weekscherm staat de melding bovenaan het verslag: render/views/simverslag.js)
   if (S.fase === 'match' && S.M && S.M.log) S.M.log.unshift({m:'', t:S.simMelding, k:'info'});
   if (S.fase === 'venster' && S.venster) S.venster.intro = S.simMelding + ' ' + S.venster.intro;

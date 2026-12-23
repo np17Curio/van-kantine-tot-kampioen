@@ -7,6 +7,10 @@ import { mijnAgent } from './transfers/zaakwaarnemer.js';
 import { stuurBericht, telefoon } from './telefoon.js';
 import { rol } from './prive/rol.js';
 import { verhaalBericht } from './prive/app-verhalen.js';
+import { AGENT_EXTRA, MAAT_EXTRA, OUDERS_BEIDE, OUDERS_THUIS, OUDERS_VER, PARTNER_APART, PARTNER_EXTRA, PARTNER_VER, VRIEND_EXTRA } from '../data/appjes-extra.js';
+import { woontBijOuders } from './prive/familie.js';
+import { partnerVer, passendeAppjes, woontSamen } from './prive/partner-huur.js';
+import { teamgenotenOpApp } from './telefoon-contact.js';
 import { PARTNER_BOOS, PARTNER_GOAL, PARTNER_NORMAAL, VRIEND_GOAL, VRIEND_KOEL, VRIEND_NORMAAL, VRIEND_SLECHT } from '../data/appjes.js';
 
 /* ===================== Telefoon: wat er elke week binnenkomt ===================== */
@@ -81,6 +85,7 @@ function vriendBericht(w){
     ['Weet je nog dat we op het veldje achter school speelden? Kijk ons nu.', 'Wie had dat gedacht hè 😄 Mooie tijd was dat.', 'Haha ja.'],
     ...vriendProf(),
     ...VRIEND_NORMAAL,
+    ...VRIEND_EXTRA,
   ], n);
   return {van:n, soort:'vriend', icoon:'🤝', tekst:x.tekst, antw:antwoorden(x, 'vriend')};
 }
@@ -91,24 +96,26 @@ function partnerBericht(w){
   // een verhaal dat loopt (de opleiding en het examen): eerst het vervolg (app-verhalen.js)
   const vh = verhaalBericht('partner', n, band >= 35); if (vh) return {van:n, soort:'partner', icoon:'❤️', tekst:vh.tekst, antw:antwoorden(vh, 'partner', [2, 3], [0, -1])};
   if (band < 35){
-    const x = kies([
+    const x = kies(passendeAppjes([
       ['Je bent er nooit. Ik voel me echt alleen.', 'Het spijt me. Dit weekend ben ik er helemaal voor jou ❤️', 'Ik doe mijn best, oké?'],
       ['We moeten praten. Zo gaat het niet langer.', 'Je hebt gelijk. Vanavond praten we, beloofd.', 'Niet nu, ik moet me op de wedstrijd focussen.'],
       ['Weer laat thuis? Fijn.', 'Sorry! Ik maak het goed. Etentje morgen?', 'Ik kan er ook niks aan doen.'],
       ...PARTNER_BOOS,
-    ], n);
+    ]), n);
     return {van:n, soort:'partner', icoon:'❤️', tekst:x.tekst, antw:antwoorden(x, 'partner', [1, 4], [-2, -3])};
   }
-  const x = w && w.goals > 0 ? kies([
+  const x = w && w.goals > 0 ? kies(passendeAppjes([
     ['Ik stond te springen op de bank! Zo trots op je ❤️', 'Die was voor jou ❤️', 'Dank je 👍'],
     ['Ik heb je goal wel tien keer teruggekeken 😍', 'Haha, vanavond kijken we hem samen nog een keer 😘', '😄'],
     ...PARTNER_GOAL,
-  ], n) : kies([
+  ]), n) : kies(passendeAppjes([
     ['Ik mis je. Kom je vanavond op tijd thuis? ❤️', 'Ik mis jou ook! Ik kom meteen na de training 😘', 'Ik zie wel hoe laat het wordt.'],
     ['Zin in een filmavond na je wedstrijd?', 'Ja, heerlijk! Jij kiest de film 🍿', 'Misschien, als ik niet te moe ben.'],
     ['Succes deze week! Je kunt het 💪', 'Dank je schat ❤️ Ik ga ervoor!', '👍'],
     ...PARTNER_NORMAAL,
-  ], n);
+    ...PARTNER_EXTRA,
+    ...(woontSamen() ? [] : partnerVer() ? [] : PARTNER_APART),
+  ]).concat(partnerVer() ? [...PARTNER_VER, ...PARTNER_VER] : []), n);
   return {van:n, soort:'partner', icoon:'❤️', tekst:x.tekst, antw:antwoorden(x, 'partner', [2, 3], [0, -1])};
 }
 
@@ -121,7 +128,8 @@ function oudersBericht(w){
       ['Heb je wel genoeg gegeten? En op tijd naar bed hè.', 'Ja mam, ik eet goed en lig vroeg in bed ❤️', 'Ja ja, mam...'],
       ['Opa vroeg weer hoe het met je gaat. Bel hem even?', 'Ik bel hem vanavond, beloofd!', 'Misschien later.'],
       ['Zondag komen we kijken! Succes lieverd.', 'Leuk! Ik zwaai naar jullie ❤️', 'Oké.'],
-    ]);
+      ...(woontBijOuders() ? OUDERS_THUIS : OUDERS_VER), ...OUDERS_BEIDE,
+    ], 'Mam');
   return {van:'Mam', soort:'familie', icoon:'👪', tekst:x.tekst, antw:antwoorden(x, 'ouders', [1, 3], [0, -2])};
 }
 
@@ -135,10 +143,17 @@ function clubBericht(){
   return {van:c.n, soort:'club', icoon:'🏟️', tekst:`${fx.thuis ? 'Thuis' : 'Uit'} tegen ${naamClub(fx.opp)}. Verzamelen ${fx.thuis ? 'om 12:30 in het stadion' : 'om 9:00 bij de bus'}.`};
 }
 
+// Een teamgenoot (een maat uit je contacten die bij jouw club speelt)
+function maatBericht(){
+  let l = []; try { l = teamgenotenOpApp(); } catch {} if (!l.length) return null;
+  const c = pick(l), x = kies(MAAT_EXTRA, c.van);
+  return {van:c.van, soort:'team', icoon:c.icoon || '⚽', tekst:x.tekst, antw:[{l:x.warm, moraal:2}, {l:x.kort, moraal:0}]};
+}
 function agentBericht(){
   const sp = S.sp; if (sp.leeftijd < 17) return null;
   const a = mijnAgent(); if (!a) return null;
   if (sp.contract <= 1) return {van:a.n, soort:'agent', icoon:'💼', tekst:pick(['Er bellen een paar clubs over je. Rustig blijven, ik houd je op de hoogte.', 'Je contract loopt af: dit is ons moment. Speel goed, dan stijgt je prijs.'])};
+  if (rnd() < .5){ const x = kies(AGENT_EXTRA, a.n); return {van:a.n, soort:'agent', icoon:'💼', tekst:x.tekst, antw:[{l:x.warm, moraal:1}, {l:x.kort, moraal:0}]}; }
   return rnd() < .5 ? {van:a.n, soort:'agent', icoon:'💼', tekst:pick(['Scouts zaten zondag op de tribune. Blijf zo spelen.', 'Even checken: alles goed? Laat me weten als je ergens mee zit.'])} : null;
 }
 
@@ -170,7 +185,7 @@ function rolBericht(){
   const r = rol(), R = ROL_APP[r === 'analist' ? 'eigenaar' : r]; if (!R) return null;
   const sp = S.sp, v = sp.vriend, l = sp.relatie && !sp.relatie.uit ? sp.relatie.naam : null;
   const wie = pick([['ouders', 'Mam', 'familie', '👪'], ...(v && v.voornaam ? [['vriend', v.voornaam, 'vriend', '🤝']] : []), ...(l ? [['partner', l, 'partner', '❤️']] : [])]);
-  const x = kies(R[wie[0]], wie[1]);
+  const x = kies(wie[0] === 'partner' ? passendeAppjes(R.partner) : R[wie[0]], wie[1]);
   return {van:wie[1], soort:wie[2], icoon:wie[3], tekst:x.tekst, antw:antwoorden(x, wie[0] === 'vriend' ? 'vriend' : wie[0], [1, 3], [0, -2])};
 }
 // Na je spelerscarrière (trainer, clubeigenaar): alleen je vriend, je partner en je ouders, geen club of zaakwaarnemer
@@ -196,6 +211,7 @@ export function telefoonWeek(){
     [.35, oudersBericht],
     [.5, clubBericht],
     [.18, agentBericht],
+    [.3, maatBericht],
   ];
   // (niet twee keer achter elkaar precies hetzelfde bericht van dezelfde afzender)
   const herhaling = b => { const vorige = [...t.berichten].reverse().find(x => x.van === b.van); return vorige && vorige.tekst === b.tekst; };

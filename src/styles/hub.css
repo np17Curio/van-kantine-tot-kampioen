@@ -198,3 +198,8 @@ kbd{font-family:var(--f-mono);font-size:.8em;border:1px solid var(--lijn);border
 .scoutkaart{flex:1;min-width:260px;border:1px solid var(--lijn);border-radius:8px;padding:8px 10px}
 .scoutkeuze{gap:4px;flex-wrap:wrap;margin-bottom:4px}
 .scoutkeuze .klein.actief{border-color:var(--lamp);color:var(--lamp)}
+/* Trainer: veel tabs → compact en over twee regels in plaats van zijwaarts scrollen */
+.trtabs{flex-wrap:wrap;overflow:visible;row-gap:2px}
+.trtabs .hubtab{font-size:.78rem;padding:5px 8px 4px;letter-spacing:.01em}
+.trtabs .hubtab .badge{margin-left:4px}
+@media (max-width:600px){ .trtabs .hubtab{font-size:.72rem;padding:5px 6px 4px} }

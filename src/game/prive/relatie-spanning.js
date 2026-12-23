@@ -12,6 +12,7 @@ import { modArgwaan } from './argwaan.js';
 import { exGeblokt, exWrok } from './exen.js';
 import { afstandWeek } from './afstand.js';
 import { isSpeler } from './rol.js';
+import { partnerVer, woontSamen } from './partner-huur.js';
 
 /* ===================== Verleiding en spanning in je relatie, gewoon tijdens de week ===================== */
 // Vreemdgaan kon eerst alleen als je ging feesten (verleidingen.js), en dan vooral als het thuis slecht ging.
@@ -70,12 +71,12 @@ function exApptEvent(ex){
 /* ---------- spanning in je relatie ---------- */
 const SPANNING = [
   // je bent altijd weg
-  {id:'weg', gewicht:() => isProf() ? 3 : 2, ev:(r, n) => ({tekst:`${n} zit op de bank als je om elf uur thuiskomt van weer een uitwedstrijd. "Ik zie je nooit meer. Het voelt alsof ik hier alleen woon."`, opts:[
-    {sim:true, l:'Beloven dat je meer thuis zult zijn', f(){ band(2); mod('focus', -2); return `"Ik ga het beter doen." ${n} knikt, maar ${pa.ze} heeft dat al eerder gehoord.`; }},
+  {id:'weg', gewicht:() => isProf() ? 3 : 2, ev:(r, n) => ({tekst:!woontSamen() ? `${n} belt laat op de avond, na weer een uitwedstrijd. "Ik zie je bijna nooit. Heb jij eigenlijk wel tijd voor mij?"` : `${n} zit op de bank als je om elf uur thuiskomt van weer een uitwedstrijd. "Ik zie je nooit meer. Het voelt alsof ik hier alleen woon."`, opts:[
+    {sim:true, l:woontSamen() ? 'Beloven dat je meer thuis zult zijn' : 'Beloven dat je meer tijd maakt', f(){ band(2); mod('focus', -2); return `"Ik ga het beter doen." ${n} knikt, maar ${pa.ze} heeft dat al eerder gehoord.`; }},
     {l:'Een weekend weg samen (€500)', als:() => S.sp.geld >= 500, f(){ geld(500); band(9); mod('fit', -3); mod('moraal', 3); return `Een weekend aan zee, zonder telefoon. ${n} lacht weer. "Dit had ik nodig."`; }},
-    {l:'Zeggen dat dit nu eenmaal je werk is', f(){ band(-10); mod('moraal', -2); return `"Dit is mijn werk. Wist je toen je me leerde kennen." ${n} loopt zonder iets te zeggen naar boven.`; }}]})},
+    {l:'Zeggen dat dit nu eenmaal je werk is', f(){ band(-10); mod('moraal', -2); return `"Dit is mijn werk. Wist je toen je me leerde kennen." ${woontSamen() ? `${n} loopt zonder iets te zeggen naar boven.` : `${n} hangt zonder iets te zeggen op.`}`; }}]})},
   // geld
-  {id:'geld', gewicht:() => 2, ev:(r, n) => ({tekst:`${n} heeft je bankafschriften gezien. "Wat is dit allemaal? Waar gaat al dat geld naartoe?"`, opts:[
+  {id:'geld', gewicht:() => woontSamen() ? 2 : 0, ev:(r, n) => ({tekst:`${n} heeft je bankafschriften gezien. "Wat is dit allemaal? Waar gaat al dat geld naartoe?"`, opts:[
     {sim:true, l:'Eerlijk uitleggen waar het aan opging', f(){ band(-2); return `Je legt alles uit. ${n} zucht. "Oké. Maar we beslissen dit soort dingen voortaan samen."`; }},
     {l:'Samen een budget maken', f(){ band(3); mod('moraal', -1); return `Jullie gaan met een spreadsheet aan de keukentafel zitten. Niet leuk, maar het voelt als een team.`; }},
     {l:'Zeggen dat het jouw geld is', f(){ band(-12); mod('moraal', -2); return `"Het is mijn geld." De ruzie duurt tot diep in de nacht. ${n} slaapt op de bank.`; }}]})},
@@ -85,12 +86,12 @@ const SPANNING = [
     {l:'Erom lachen', f(){ band(-6); modArgwaan(6); return `Je lacht het weg. ${n} lacht niet mee. "Ik vind het niet grappig."`; }},
     {l:'De foto laten verwijderen', f(){ band(2); mod('rep', -1); return `Je vraagt de fan om de foto weg te halen. Online krijg je wat kritiek, maar ${n} is gerustgesteld.`; }}]})},
   // een baan ergens anders
-  {id:'baan', gewicht:() => (r => (r.weken || 0) > 20 ? 1 : 0)(S.sp.relatie), ev:(r, n) => ({tekst:`${n} heeft een droombaan aangeboden gekregen, maar in een andere stad. "Als ik het doe, zien we elkaar alleen nog in het weekend."`, opts:[
-    {sim:true, l:`${n} steunen: doe het!`, f(){ band(6); mod('moraal', -3); return `"Doe het. Dit is jouw kans." ${n} vliegt je om de nek. Het huis voelt wel ineens heel stil.`; }},
+  {id:'baan', gewicht:() => partnerVer() ? 0 : (r => (r.weken || 0) > 20 ? 1 : 0)(S.sp.relatie), ev:(r, n) => ({tekst:`${n} heeft een droombaan aangeboden gekregen, maar in een andere stad. "Als ik het doe, zien we elkaar alleen nog in het weekend."`, opts:[
+    {sim:true, l:`${n} steunen: doe het!`, f(){ band(6); mod('moraal', -3); return `"Doe het. Dit is jouw kans." ${n} vliegt je om de nek. Zonder ${pa.hem} is het wel ineens heel stil.`; }},
     {l:`Vragen of ${pa.ze} wil blijven`, f(){ if (rnd() < .5){ band(-6); return `${n} blijft. Maar soms zie je ${pa.hem} naar de vacature op ${pa.zijn} laptop kijken.`; } band(-12); return `"Altijd draait alles om jouw carrière." ${n} neemt de baan toch. Het voelt als een breuk.`; }},
     {l:'"Die baan of ik."', f(){ if (rnd() < .45) return eindRelatie(`"Die baan of ik." ${n} kijkt je lang aan. "Dan kies ik de baan." Een week later is ${pa.ze} verhuisd.`); band(-15); return `${n} kiest voor jou, maar ${pa.ze} vergeeft je dit niet snel.`; }}]})},
   // schoonfamilie
-  {id:'schoon', gewicht:() => 2, ev:(r, n) => ({tekst:`De ouders van ${n} komen eten. ${pa.Zijn} moeder heeft weer kritiek: je bent nooit thuis, je denkt alleen aan voetbal en "vroeger had ${n} het veel leuker".`, opts:[
+  {id:'schoon', gewicht:() => woontSamen() ? 2 : 0, ev:(r, n) => ({tekst:`De ouders van ${n} komen eten. ${pa.Zijn} moeder heeft weer kritiek: je bent nooit thuis, je denkt alleen aan voetbal en "vroeger had ${n} het veel leuker".`, opts:[
     {sim:true, l:'Glimlachen en het slikken', f(){ band(1); mod('moraal', -3); return `Je glimlacht de hele avond. Als ze weg zijn, ploffen jullie allebei op de bank. "Sorry," zegt ${n}.`; }},
     {l:'Er stevig tegenin gaan', f(){ band(-8); mod('moraal', 2); return `Je zegt waar het op staat. De schoonmoeder vertrekt voor het toetje. ${n} is woedend: "Het is wel mijn moeder!"`; }},
     {l:`Er later rustig met ${n} over praten`, f(){ band(3); mod('focus', -1); return `Jullie praten er 's avonds over. ${n} snapt je beter dan je dacht. "Ik praat wel met mijn moeder."`; }}]})},
@@ -100,16 +101,16 @@ const SPANNING = [
     {l:'Samen een lange wandeling maken', f(){ band(4); mod('focus', 2); mod('moraal', 2); return `Jullie lopen een uur door het park. Je vertelt alles. Het lucht op.`; }},
     {l:'"Laat me gewoon met rust."', f(){ band(-10); return `Je loopt weg en slaat de deur dicht. ${n} zit de hele avond alleen. Het blijft dagen stil.`; }}]})},
   // de sleur
-  {id:'sleur', gewicht:() => (S.sp.relatie.weken || 0) > 52 ? 3 : 0, ev:(r, n) => ({tekst:`Jullie zitten weer zwijgend op de bank, allebei op je telefoon. Dan zegt ${n}: "Wanneer hebben wij eigenlijk voor het laatst samen gelachen?"`, opts:[
+  {id:'sleur', gewicht:() => woontSamen() && (S.sp.relatie.weken || 0) > 52 ? 3 : 0, ev:(r, n) => ({tekst:`Jullie zitten weer zwijgend op de bank, allebei op je telefoon. Dan zegt ${n}: "Wanneer hebben wij eigenlijk voor het laatst samen gelachen?"`, opts:[
     {sim:true, l:'Meteen een date plannen (€150)', f(){ geld(150); band(6); mod('moraal', 2); return `Je reserveert een tafel bij het restaurant van jullie eerste date. ${n} straalt.`; }},
     {l:'Relatietherapie voorstellen (€400)', als:() => S.sp.geld >= 400, f(){ geld(400); band(8); mod('focus', -1); return `De eerste sessie is ongemakkelijk. De tweede gaat beter. Jullie praten weer echt met elkaar.`; }},
     {l:'"Zo gaat dat nu eenmaal na een tijdje."', f(){ band(-9); return `${n} knikt langzaam en zegt verder niks. Dat is misschien nog wel erger.`; }}]})},
   // de crisis: het hangt aan een zijden draadje
-  {id:'crisis', gewicht:() => (S.sp.relatie.band ?? 50) < 45 ? 4 : 0, ev:(r, n) => ({tekst:`${n} zit met een tas in de gang. "Ik weet niet meer of ik dit nog wil. Ik ga een paar dagen naar mijn ouders. Om na te denken."`, opts:[
-    {sim:true, l:'Vechten voor jullie relatie', f(){ if (rnd() < .3 + (r.band ?? 30) / 100){ band(12); mod('moraal', 2); return `Je praat de hele nacht. Je huilt, ${n} huilt. Om vier uur zet ${pa.ze} de tas terug in de kast.`; }
-      return eindRelatie(`Je smeekt ${n} om te blijven. Maar ${pa.ze} heeft het besluit al genomen. "Het spijt me." De deur valt dicht.`); }},
-    {l:'Een pauze voorstellen', f(){ band(-6); mod('moraal', -4); mod('focus', -3); return `Jullie nemen een paar weken afstand. Het huis is stil. Je weet niet of ${n} terugkomt.`; }},
-    {l:`${n} laten gaan`, f(){ return eindRelatie(`Je houdt ${n} niet tegen. "Misschien is het beter zo." ${pa.Ze} knikt, pakt de tas en is weg.`); }}]})},
+  {id:'crisis', gewicht:() => (S.sp.relatie.band ?? 50) < 45 ? 4 : 0, ev:(r, n) => ({tekst:!woontSamen() ? `${n} wil praten. "Ik weet niet meer of ik dit nog wil. Ik heb tijd nodig om na te denken."` : `${n} zit met een tas in de gang. "Ik weet niet meer of ik dit nog wil. Ik ga een paar dagen naar mijn ouders. Om na te denken."`, opts:[
+    {sim:true, l:'Vechten voor jullie relatie', f(){ if (rnd() < .3 + (r.band ?? 30) / 100){ band(12); mod('moraal', 2); return `Je praat de hele nacht. Je huilt, ${n} huilt. ${woontSamen() ? `Om vier uur zet ${pa.ze} de tas terug in de kast.` : `Om vier uur zegt ${pa.ze}: "Oké. We proberen het nog een keer."`}`; }
+      return eindRelatie(`Je smeekt ${n} om te blijven. Maar ${pa.ze} heeft het besluit al genomen. "Het spijt me." ${woontSamen() ? 'De deur valt dicht.' : 'Dan is het voorbij.'}`); }},
+    {l:'Een pauze voorstellen', f(){ band(-6); mod('moraal', -4); mod('focus', -3); return `Jullie nemen een paar weken afstand. Het is stil zonder ${pa.hem}. Je weet niet of ${n} terugkomt.`; }},
+    {l:`${n} laten gaan`, f(){ return eindRelatie(`Je houdt ${n} niet tegen. "Misschien is het beter zo." ${woontSamen() ? `${pa.Ze} knikt, pakt de tas en is weg.` : `${pa.Ze} knikt en loopt weg.`}`); }}]})},
 ];
 
 function spanningEvent(){

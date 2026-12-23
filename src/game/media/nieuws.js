@@ -8,6 +8,7 @@ import { fmt1, gemiddelde } from '../speler/o23.js';
 import { stand2 } from '../wedstrijd/wedstrijd.js';
 import { clubLogo } from '../../data/logos.js';
 import { vormBolletjes } from '../competitie/vorm.js';
+import { o23Comp, o23CompRondes, o23CompStand } from '../speler/o23-competitie.js';
 import { historieKnop } from '../seizoen/historie.js';
 import { ik } from '../../core/geslacht.js';
 import { registreer } from '../../render/pixel/krant.js';
@@ -127,7 +128,7 @@ export function ranglijst(t, k, bron = S.ss.st){
     const basis = mijn.find(x => x.club === S.sp.club) || mijn[mijn.length - 1];
     const samen = {...basis, g:mijn.reduce((n, x) => n + (x.g || 0), 0), a:mijn.reduce((n, x) => n + (x.a || 0), 0), clubs:[...new Set(mijn.map(x => x.club))]};
     if (samen[k] > 0 || hier) l.push(samen);
-  } else if (hier) l.push({club:S.sp.club, jij:true, v:'', n:S.sp.naam, g:0, a:0}); // (jij staat er altijd in als je in deze competitie speelt, ook met 0)
+  } else if (hier && !S.sp.o23) l.push({club:S.sp.club, jij:true, v:'', n:S.sp.naam, g:0, a:0}); // (jij staat er altijd in als je in deze competitie speelt, ook met 0)
   return l.sort((x, y) => y[k] - x[k] || y[o] - x[o] || (x.jij ? -1 : y.jij ? 1 : 0));
 }
 // Met voorletter schrijf je het tussenvoegsel klein: R. van Leeuwen (zonder voorletter: Van Leeuwen)
@@ -144,8 +145,10 @@ export function vRanglijst(t, k){
     if (lv.length && lv[0][k]) return `<p class="muted klein-tekst">Vorig seizoen ${esc(V.s)}${tv !== t ? ` · ${esc(DIVS[tv])}` : ''}</p>` + tabelRang(lv, k);
   }
   const l = ranglijst(t, k);
-  if (!l.length || !l[0][k]) return `<p class="muted klein-tekst">Nog niemand heeft ${k === 'g' ? 'gescoord' : 'een assist gegeven'} dit seizoen.</p>`;
-  return tabelRang(l, k);
+  // (in de O23 speel je een eigen competitie: die goals tellen niet voor deze lijst, maar je ziet ze er wel onder)
+  const Z = S.ss.o23, o23 = S.sp.o23 && !S.sp.clubloos && club().t === t ? `<p class="muted klein-tekst">Jij speelt in de O23: ${Z ? Z[k] : 0} ${k === 'g' ? ((Z ? Z.g : 0) === 1 ? 'goal' : 'goals') : ((Z ? Z.a : 0) === 1 ? 'assist' : 'assists')} dit seizoen. Die tellen niet mee voor deze lijst.</p>` : '';
+  if (!l.length || !l[0][k]) return `<p class="muted klein-tekst">Nog niemand heeft ${k === 'g' ? 'gescoord' : 'een assist gegeven'} dit seizoen.</p>` + o23;
+  return tabelRang(l, k) + o23;
 }
 function tabelRang(l, k){
   const top = l.slice(0, 10), ik = l.findIndex(x => x.jij);
@@ -181,7 +184,38 @@ export function zone(t, i, n){
 export const zoneNaam = k => { const po = ligaVan(thuisLand()).po; return k === 'po' && po.soort === 'playoff' ? `Play-offs om promotie (nr. ${po.van}-${po.tot})` : k === 'cl' || k === 'eur' ? cupNaam(k) : ZONES[k]; };
 // Gepromoveerd (▲), gedegradeerd (▼) of nieuw in de competitie, alleen in het eerste deel van het nieuwe seizoen
 const wisselTeken = id => { const w = S.nieuwInDiv; if (!w || w.jaar !== S.jaar || S.ronde > AANTAL_RONDES * .3) return ''; return w.nieuw.includes(id) ? ' <span class="wt nieuw" title="Nieuw in deze competitie">nieuw</span>' : w.op.includes(id) ? ' <span class="wt op" title="Gepromoveerd">▲</span>' : w.neer.includes(id) ? ' <span class="wt neer" title="Gedegradeerd">▼</span>' : ''; };
+// Speel je in de O23? Dan zie je standaard de O23-competitie (een knop schakelt naar het eerste elftal en terug)
+const inO23 = () => !!(S.sp.o23 && !S.sp.clubloos);
+const wisselComp = naarEerste => knop(naarEerste ? 'Stand 1e elftal' : 'Stand O23', () => { tmp.compEerste = naarEerste; tmp.compRonde = null; }, 'klein', 'data-blijf');
+function vO23Kaart(){
+  const sp = S.sp, t = club().t, tab = tmp.comp === 'uit' ? 'uit' : tmp.comp === 'g' || tmp.comp === 'a' ? tmp.comp : 'stand', C = o23Comp();
+  const tabs = [['stand', 'Stand'], ['g', 'Topscorers'], ['a', 'Assists'], ['uit', 'Uitslagen']];
+  let inhoud;
+  if (tab === 'stand'){
+    const st = o23CompStand(), vorm = r => `<span class="vormrij">${(r.vorm || []).slice().reverse().map(u => `<i class="vb vb-${u}">${u}</i>`).join('')}</span>`;
+    inhoud = `<div class="tabelwrap"><table class="tabel">
+      <thead><tr><th>#</th><th>Club</th><th>G</th><th>DS</th><th>Pt</th><th class="vk">Vorm</th></tr></thead>
+      <tbody>${st.map((id, i) => { const e = C.tab[id]; return `<tr class="${id === sp.club ? 'mij' : ''}"><td>${i + 1}</td><td><span class="clubnaam">${clubLogo(id, 16)}${esc(CLUBS[id].n)} O23</span></td><td>${e.g}</td><td>${e.dv - e.dt > 0 ? '+' : ''}${e.dv - e.dt}</td><td>${e.pt}</td><td class="vk">${vorm(e)}</td></tr>`; }).join('')}</tbody>
+    </table></div>`;
+  } else if (tab === 'uit'){
+    const l = o23CompRondes(), n = l.length;
+    if (!n) inhoud = '<p class="muted klein-tekst">Er is nog geen speelronde gespeeld.</p>';
+    else {
+      const r = clamp(tmp.compRonde ?? n - 1, 0, n - 1);
+      inhoud = `<div class="rondenav">${knop('‹', () => { tmp.compRonde = r - 1; }, 'klein', `data-blijf ${r <= 0 ? 'disabled' : ''} aria-label="Vorige speelronde"`)}<span>Speelronde ${r + 1}</span>${knop('›', () => { tmp.compRonde = r + 1; }, 'klein', `data-blijf ${r >= n - 1 ? 'disabled' : ''} aria-label="Volgende speelronde"`)}</div>
+        <div class="uitslagen">${l[r].map(([h, u, gh, gu]) => `<div class="uit ${h === sp.club || u === sp.club ? 'mij' : ''}"><span class="th ${gh > gu ? 'w' : ''}">${esc(kortClub(h))}</span><b>${gh} - ${gu}</b><span class="tu ${gu > gh ? 'w' : ''}">${esc(kortClub(u))}</span></div>`).join('')}</div>`;
+    }
+  } else {
+    const Z = S.ss.o23 || {wed:0, g:0, a:0}, n = Z[tab];
+    inhoud = `<p class="klein-tekst">Jij bij de O23: <b>${n} ${tab === 'g' ? (n === 1 ? 'goal' : 'goals') : (n === 1 ? 'assist' : 'assists')}</b> in ${Z.wed} ${Z.wed === 1 ? 'wedstrijd' : 'wedstrijden'}.</p><p class="muted klein-tekst">Van de andere O23-spelers worden geen goals en assists bijgehouden.</p>`;
+  }
+  return `<div class="kaart"><h3>O23-competitie · ${DIVS[t]}</h3>
+    <div class="rij">${wisselComp(true)}</div>
+    <div class="comptabs" role="tablist">${tabs.map(([k, l]) => knop(l, () => { tmp.comp = k; if (k === 'uit') tmp.compRonde = null; }, 'comptab' + (k === tab ? ' aan' : ''), `data-blijf role="tab" aria-selected="${k === tab}"`)).join('')}</div>
+    ${inhoud}</div>`;
+}
 export function vCompetitieKaart(){
+  if (inO23() && !tmp.compEerste) return vO23Kaart();
   const sp = S.sp, c = club(), t = c.t, tab = tmp.comp || 'stand';
   const tabs = [['stand', 'Stand'], ['g', 'Topscorers'], ['a', 'Assists'], ['uit', 'Uitslagen']];
   let inhoud;
@@ -199,7 +233,7 @@ export function vCompetitieKaart(){
       inhoud = `<div class="rondenav">${knop('‹', () => { tmp.compRonde = r - 1; }, 'klein', `data-blijf ${r <= 0 ? 'disabled' : ''} aria-label="Vorige speelronde"`)}<span>Speelronde ${r + 1}</span>${knop('›', () => { tmp.compRonde = r + 1; }, 'klein', `data-blijf ${r >= n - 1 ? 'disabled' : ''} aria-label="Volgende speelronde"`)}</div>${vUitslagen(t, r)}`;
     }
   } else inhoud = vRanglijst(t, tab);
-  return `<div class="kaart"><h3>${DIVS[t]}</h3>
+  return `<div class="kaart"><h3>${DIVS[t]}</h3>${inO23() ? `<div class="rij">${wisselComp(false)}</div>` : ''}
     <div class="comptabs" role="tablist">${tabs.map(([k, l]) => knop(l, () => { tmp.comp = k; if (k === 'uit') tmp.compRonde = null; }, 'comptab' + (k === tab ? ' aan' : ''), `data-blijf role="tab" aria-selected="${k === tab}"`)).join('')}</div>
     ${inhoud}</div>`;
 }

@@ -9,6 +9,7 @@ import { krantMelding } from '../media/roddel.js';
 import { band } from './kleedkamer.js';
 import { team, vrouwenWereld } from '../../core/geslacht.js';
 import { stuurBericht } from '../telefoon.js';
+import { herschik } from '../transfers/markt.js';
 
 /* ===================== Je maten: teamgenoten met een eigen verhaal ===================== */
 // Bij je eerste club kies je (vanzelf) 2 of 3 vaste teamgenoten: de jongens (of meiden) met wie het het beste klikt. Die volg je je
@@ -79,7 +80,7 @@ function verhuis(m, naar){
   const oud = clubVan(m);
   if (oud != null){ const sel = selectie(oud), i = sel.findIndex(x => x.n === m.n && (x.v || '') === (m.v || '')); if (i >= 0) sel.splice(i, 1); }
   m.land = naar.land; m.club = naar.club; m.clubNaam = naar.clubNaam;
-  if (naar.land === thuisLand() && CLUBS[naar.club]){ const sel = selectie(naar.club); if (!sel.some(x => x.n === m.n)) sel.push({v:m.v, n:m.n, pos:m.pos, basis:m.k >= CLUBS[naar.club].s - 2, k:m.k, lft:m.lft, maat:m.id}); }
+  if (naar.land === thuisLand() && CLUBS[naar.club]){ const sel = selectie(naar.club); if (!sel.some(x => x.n === m.n)) { sel.push({v:m.v, n:m.n, pos:m.pos, basis:m.k >= CLUBS[naar.club].s - 2, k:m.k, lft:m.lft, maat:m.id, g:0, a:0}); herschik(sel); } }
 }
 // Hij of zij (een teamgenoot in jouw wereld)
 const H = () => team.Hij;
@@ -142,6 +143,33 @@ export function matenVerslag(){
   return pick([`Voor de aftrap geven jij en ${naamVan(m)} elkaar een knuffel. Daarna is het even geen vriendschap.`,
     `Je oude maat ${naamVan(m)} staat vandaag tegenover je. ${H()} knipoogt naar je in de spelerstunnel.`,
     `Weerzien met ${naamVan(m)}: de ${POS_NAAM[m.pos]} van ${CLUBS[M.tegen.opp] ? CLUBS[M.tegen.opp].n : 'de tegenstander'}, ooit je teamgenoot.`]);
+}
+
+// ---------- in de wedstrijd: een oude maat (als speler) bij de tegenstander ----------
+// De maat die vandaag tegenover je staat (of null)
+export function maatTegenstander(){
+  const M = S && S.maten, W = S && S.M; if (!M || !M.tegen || !W || W.inter || W.o23 || W.proef || W.selectie) return null;
+  if (M.tegen.jaar !== S.jaar || M.tegen.ronde !== S.ronde || (W.opp != null && W.opp !== M.tegen.opp)) return null;
+  return M.lijst.find(m => M.tegen.namen.includes(m.id) && isActief(m) && clubVan(m) === M.tegen.opp) || null;
+}
+const maatOp = id => (S.maten && S.maten.lijst.find(m => m.id === id)) || null;
+export const maatNaam = id => { const m = maatOp(id); return m ? m.voor : 'je oude maat'; };
+export function zetMaatBand(id, n){ const m = maatOp(id); if (m) m.band = clamp((m.band ?? 50) + n, 0, 100); }
+// Na afloop: shirts ruilen, samen napraten of plagen
+export function maatNaOpties(M){
+  const gewonnen = M.us > M.them, verloren = M.us < M.them;
+  return [{toon:'kalm', l:'Shirts ruilen', e:'band +5'}, {toon:'bal', l:'Samen napraten bij de spelersbus', e:'band +3 · moraal +2'},
+    gewonnen ? {toon:'fel', l:`${team.Hem} plagen met de uitslag`, e:'band −3 · moraal +3'} : verloren ? {toon:'fel', l:'Zonder iets te zeggen naar binnen', e:'band −5'} : {toon:'fel', l:'"Volgende keer pak ik je"', e:'band −1 · moraal +2'}];
+}
+export function maatNa(i){
+  const W = S.M; if (!W || !W.maatTegen || W.maatTegen.keuze != null) return;
+  const m = maatOp(W.maatTegen.id), o = maatNaOpties(W)[i]; if (!m || !o) return;
+  W.maatTegen.keuze = i; const n = m.voor;
+  if (o.toon === 'kalm'){ zetMaatBand(m.id, 5); notitie(m, 'Shirts geruild na een wedstrijd tegen elkaar.'); W.maatTegen.uit = `Jullie ruilen shirts in de middencirkel. "Deze hangt straks naast mijn bed," lacht ${n}.`; }
+  else if (o.toon === 'bal'){ zetMaatBand(m.id, 3); mod('moraal', 2); W.maatTegen.uit = `Jullie praten nog een kwartier bij de spelersbus over vroeger, tot ${team.zijn} trainer toetert.`; }
+  else if (W.us > W.them){ zetMaatBand(m.id, -3); mod('moraal', 3); W.maatTegen.uit = `Je wijst lachend naar het scorebord. ${n} schudt ${team.zijn} hoofd: "Dit krijg je terug, maat."`; }
+  else if (W.us < W.them){ zetMaatBand(m.id, -5); W.maatTegen.uit = `Je loopt zonder iets te zeggen naar binnen. Even later appt ${n}: "Alles goed?"`; }
+  else { zetMaatBand(m.id, -1); mod('moraal', 2); W.maatTegen.uit = `"Volgende keer pak ik je," zeg je. "Dat zei je bij de training ook altijd," grijnst ${n}.`; }
 }
 
 // ---------- elk seizoen: het leven gaat door ----------

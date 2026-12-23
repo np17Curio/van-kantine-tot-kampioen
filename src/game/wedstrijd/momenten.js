@@ -10,6 +10,7 @@ import { stamina } from './stamina.js';
 import { pers, persKans, persMomentFactor, karakterKans } from '../speler/persoonlijkheid.js';
 import { vriendNaam, vriendSpeler, zetRivaalBand, zetVriendBand } from '../speler/journey.js';
 import { rivaalNaam } from '../speler/rivaal.js';
+import { maatNaam } from '../team/maten.js';
 import { lichaamKans, lichaamMomentFactor } from '../speler/lichaam.js';
 import { ik, team, vr } from '../../core/geslacht.js';
 import { handelsmerk, merkMisTekst, merkNaam, merkTekst } from '../speler/handelsmerk.js';
@@ -200,6 +201,17 @@ MOMENTS.vriendTegen = {
     {get l(){ return `${vn()} uitdagen en voorbij dribbelen`; }, st:'drib', b:58, toon:'bal', ok:()=>({t:`Je zet ${vn()} met een schijnbeweging op het verkeerde been. "Die is voor de foto!"`, d:.3, next:'eenOpEen'}), mis:()=>({t:`${vn()} pakt de bal af en lacht je uit. "Te langzaam, maatje!"`, d:-.2, vriend:1})},
     {get l(){ return `Panna door de benen van ${vn()}`; }, st:'drib', b:66, toon:'fel', ok:()=>({t:`PANNA! Door de benen van ${vn()}. Het hele stadion joelt. ${vr.Hij} kijkt je ongelovig aan.`, d:.5, next:'eenOpEen', vriend:-1}), mis:()=>({t:`${vn()} zet ${vr.zijn} benen dicht. "Nice try."`, d:-.3})},
     {get l(){ return `Keihard erin op ${vr.hem}`; }, st:'verd', b:52, toon:'fel', kaart:'geel', ok:()=>({t:`Een stevige maar eerlijke tackle op ${vn()}. Bal veroverd. ${vr.Hij} staat op en schudt je hand.`, d:.3, vriend:-4}), mis:()=>({t:`Te laat! Je haalt ${vn()} onderuit. Gele kaart. ${vr.Hij} kijkt je boos aan.`, d:-.4, geel:true, vriend:-6})}]};
+// Een oude maat (een teamgenoot van vroeger) speelt bij de tegenstander: hij staat ineens tegenover je
+const mn = () => maatNaam(S.M && S.M.maatTegen && S.M.maatTegen.id);
+MOMENTS.maatTegen = {
+  get teksten(){ return [`Je krijgt de bal en wie staat er voor je? ${mn()}, je oude ploeggenoot. "Net als op de training, hè?"`,
+    `${mn()} komt op je af. Jullie hebben dit duel honderd keer gespeeld op de training. ${team.Hij} weet precies welke kant je op wilt.`,
+    `Daar is ${mn()}. ${team.Hij} grijnst en zet zich schrap: "Deze keer kom je er niet langs, maat."`]; },
+  opts:[
+    {l:'Knipoog en de bal slim doorspelen', st:'pas', b:40, toon:'kalm', ok:()=>({t:`Je knipoogt en speelt de bal net langs ${mn()} door. ${team.Hij} moet lachen.`, d:.1, maat:2}), mis:()=>({t:`${mn()} leest je pass. "Die ken ik al jaren!"`, d:-.1})},
+    {get l(){ return `Die ene schijnbeweging die ${mn()} nooit zag aankomen`; }, st:'drib', b:60, toon:'bal', ok:()=>({t:`Dezelfde schijnbeweging als vroeger, en ${mn()} trapt er weer in! "Niet te geloven," roept ${team.hij}.`, d:.3, next:'eenOpEen'}), mis:()=>({t:`${mn()} wacht rustig af en pakt de bal. "Die truc ken ik nou wel, maat."`, d:-.2})},
+    {get l(){ return `Panna door de benen van ${mn()}`; }, st:'drib', b:67, toon:'fel', ok:()=>({t:`PANNA! Door de benen van ${mn()}. Het publiek joelt. ${team.Hij} schudt ongelovig ${team.zijn} hoofd.`, d:.5, next:'eenOpEen', maat:-1}), mis:()=>({t:`${mn()} zet ${team.zijn} benen dicht. "Nice try."`, d:-.3})},
+    {get l(){ return `Stevig het duel in met ${mn()}`; }, st:'verd', b:52, toon:'fel', kaart:'geel', ok:()=>({t:`Een stevige maar eerlijke tackle. Bal veroverd. ${mn()} staat op en tikt je op je rug.`, d:.3, maat:-2}), mis:()=>({t:`Te laat! Je haalt ${mn()} onderuit. Gele kaart. ${team.Hij} kijkt je verbaasd aan.`, d:-.4, geel:true, maat:-4})}]};
 // Je vriend is jouw keeper (jij speelt in het veld): hij zoekt jou meteen na een redding
 MOMENTS.vriendKeeperUit = {
   get teksten(){ return [`${vn()} plukt een voorzet uit de lucht en gooit de bal meteen naar jou uit.`, `${vn()} redt, staat op en zoekt jou al: "Gaan!"`]; },
