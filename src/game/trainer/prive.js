@@ -7,6 +7,7 @@ import { familieWeek } from '../prive/familie.js';
 import { relatieWeek } from '../prive/gezin.js';
 import { woning, woningMoraal } from '../prive/wonen-auto.js';
 import { geldF } from '../../data/gegevens.js';
+import { huisVraagWeek, huisWeek } from '../prive/huizen.js';
 import { kindWeek } from './kind.js';
 import { priveWeekNaCarriere } from '../prive/prive-na-carriere.js';
 import { kindVoetbalWeek } from '../prive/kindvoetbal.js';
@@ -30,6 +31,7 @@ export function trainerPriveWeek(){
   S.week = {gedaan:true, tekst:[], school:null, trainer:true};
   if (!T0.salaris) T0.salaris = trainerSalaris();
   sp.geld += T0.salaris / AANTAL_RONDES;
+  huisWeek(false); // (je huis verhuist niet mee naar een ander land)
   const huur = woning().huur;
   if (huur){ if (sp.geld >= huur) sp.geld -= huur; else { sp.woning = 'ouders'; if (sp.relatie) sp.relatie.samen = false; S.week.tekst.push('Je kunt de huur niet meer betalen. Je trekt tijdelijk bij familie in.'); } }
   sp.moraal = clamp(sp.moraal + (60 - sp.moraal) * .08 + woningMoraal() + (sp.relatie ? 1 : 0) + ((sp.kinderen || []).length ? 1 : 0), 0, 100);
@@ -45,5 +47,6 @@ export function trainerPriveWeek(){
   kampTalentWeek(false); // (voetbalschool.js: een talent van je voetbalkamp komt naar je ploeg)
   eisenWeek(); // (eisen-spelers.js: spelers die meer willen, een transferverzoek, een uitzonderlijk bod)
   contractenWeek(); // (contracten.js: aflopende contracten, clubs die azen, afscheid van een icoon)
+  huisVraagWeek();
   if (S.wachtEv){ S.ev = S.wachtEv; S.wachtEv = null; S.fase = 'event'; }
 }

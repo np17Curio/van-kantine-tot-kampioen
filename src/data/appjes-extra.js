@@ -189,3 +189,110 @@ export const PARTNER_VER = [
   ['Ik heb je wedstrijd op mijn laptop gekeken. Zo voelde je toch even dichtbij 🥰', 'Dat maakt mijn dag! Ik hou van je ❤️', 'Leuk.'],
   ['Soms vind ik het zwaar, zo ver uit elkaar...', 'Ik ook. Maar wij redden dit samen ❤️', 'Het is nou eenmaal zo.'],
 ];
+
+// Meer appjes voor de momenten die het vaakst voorkomen (na een goal, na een slechte wedstrijd, van je zaakwaarnemer en teamgenoten)
+// Je beste vriend, na een goal
+export const VRIEND_GOAL2 = [
+  ["Ik zat in de kroeg toen jij scoorde. Ik heb iedereen verteld dat ik jou ken 😂", "Haha, heb je er een drankje aan overgehouden? 😄", "Leuk."],
+  ["Die goal deed me denken aan vroeger op het veldje. Zelfde schot, zelfde grijns 😁", "Alleen was de keeper toen je broertje 😂", "Klopt wel ja."],
+  ["Wie heeft jou leren schieten? O ja, ik 😎", "Zonder jou was ik keeper geworden 😂 Dank je!", "Droom lekker verder."],
+  ["Je juichte precies zoals we vroeger hadden afgesproken! 🥹", "Dat had ik je toch beloofd ❤️", "Toeval."],
+  ["Mijn telefoon ontplofte. Iedereen vraagt of ik een shirt van jou kan regelen 👕", "Ik leg er eentje voor je klaar, maat 👊", "Ik heb er geen meer."],
+  ["Weer op de scorelijst! Hou je nog wat over voor volgende week? 😏", "Ik ben pas net begonnen 🔥", "We zien wel."],
+  ["De commentator sprak je naam verkeerd uit. Scoor er nog tien, dan leert hij het wel 😂", "Haha, ik ga mijn best doen!", "Maakt me niet uit."],
+  ["Eerlijk? Ik dacht dat hij over ging. Wat een heerlijke goal 😅", "Ik stiekem ook 😂", "Nee hoor, was zo bedoeld."],
+  ["Ik heb een tientje op jou gewonnen van mijn collega 💸", "Dan trakteer jij de volgende keer 😄", "Graag gedaan."],
+  ["Mijn neefje wil nu ook spits worden. Jouw schuld 😄", "Zeg maar dat hij elke dag moet oefenen ⚽", "Arm jong."],
+  ["Rustig in je hoofd en gewoon binnenschuiven. Zo ken ik je 💪", "Daar heb ik de hele week op getraind 👊", "Ja, ging goed."],
+  ["Even serieus: ik ben trots op je, maat.", "Dat betekent veel voor me ❤️", "Dank je."],
+];
+// Je beste vriend, na een slechte wedstrijd
+export const VRIEND_SLECHT2 = [
+  ["Iedereen heeft zo'n dag. Zelfs de allerbesten missen soms alles.", "Je hebt gelijk. Volgende week weer 💪", "Dat helpt nu niet echt."],
+  ["Vergeet zaterdag. Zullen we iets gaan eten en het niet over voetbal hebben? 🍔", "Ja, precies wat ik nodig heb 🙏", "Ik blijf liever alleen."],
+  ["Je was gewoon niet jezelf. Is er iets?", "Een beetje moe. Lief dat je het vraagt.", "Nee, niks."],
+  ["Lees vandaag geen reacties online. Vertrouw me 😬", "Goed advies. Telefoon gaat weg 📵", "Te laat."],
+  ["Weet je nog die keer dat we met 9-0 verloren? Daarna wonnen we vijf keer op rij.", "Haha ja! Oké, dan begint nu mijn reeks 🔥", "Dat was bij de jeugd."],
+  ["Het zat niet mee, maar je bleef wel lopen. Dat zag ik.", "Dank je. Dat is fijn om te horen.", "Lopen kan iedereen."],
+  ["Zal ik langskomen met de spelcomputer? Dan verlies je daar ook even van me 😏", "Kom maar, ik maak je in 😂", "Geen zin."],
+  ["Eén slechte wedstrijd maakt je geen slechte speler. Onthoud dat.", "Die schrijf ik op de spiegel 💪", "Zeg dat maar tegen de trainer."],
+];
+// Je beste vriend, als jullie band slecht is
+export const VRIEND_KOEL2 = [
+  ["Ik moet via de krant horen hoe het met je gaat.", "Dat is niet oké van me. Sorry. Ik bel je vanavond.", "Ik heb het druk."],
+  ["Je was in de stad en je hebt niks laten weten.", "Stom van me. Volgende keer eten we samen.", "Ik was er maar even."],
+  ["Gefeliciteerd met alles, hoor. Van een afstandje.", "Ik wil je er graag weer dichtbij hebben, maat.", "Dank je."],
+  ["Ik was vorige week jarig.", "O nee. Het spijt me echt. Ik maak het goed 🎁", "Gefeliciteerd nog."],
+  ["Vroeger belde je na elke wedstrijd.", "Dat mis ik ook. Vanaf nu weer ❤️", "Vroeger had ik meer tijd."],
+  ["Laat maar. Je hebt toch geen tijd.", "Voor jou wel. Zeg maar wanneer.", "Klopt."],
+];
+// Je partner, na een goal
+export const PARTNER_GOAL2 = [
+  ["Ik heb de hele tribune verteld dat jij van mij bent 😌", "Dat mag iedereen weten ❤️", "Haha."],
+  ["Je keek na je goal de tribune in. Zocht je mij? 🥰", "Altijd ❤️", "Ik keek naar het scorebord."],
+  ["Mijn moeder belde meteen na je goal. Ze gilde nog harder dan ik 😂", "Haha, geef haar een kus van me!", "Oké."],
+  ["Ik ben mijn stem kwijt en dat is jouw schuld 😅", "Dan praat ik wel even voor jou ❤️", "Sorry."],
+  ["Ik snap nog steeds niks van buitenspel, maar die goal was prachtig 😍", "Ik leg het je nog één keer uit, beloofd 😂", "Leer het eens."],
+  ["Die lach van jou na een goal... daar werd ik verliefd op ❤️", "En ik op die van jou 🥰", "Lief."],
+  ["Mijn telefoon staat vol met foto's van jouw goal 📸", "Stuur me de mooiste! ❤️", "Zet maar op internet."],
+  ["Je hebt gescoord én je veters waren los. Dat zag alleen ik 😂", "Jij ziet ook alles 😂❤️", "Kan niet."],
+  ["Ik was zo zenuwachtig dat ik door mijn vingers keek. En toen scoorde je!", "Voortaan altijd zo kijken dus 😄", "Kijk gewoon."],
+  ["Mag ik even opscheppen? Mijn lief heeft gescoord! 😎", "Dat mag jij de hele week ❤️", "Doe maar niet."],
+];
+// Je partner, als het slecht gaat
+export const PARTNER_BOOS2 = [
+  ["Ik heb je drie berichten gestuurd en je las ze allemaal.", "Je hebt gelijk, dat was niet netjes. Ik bel je nu.", "Ik was bezig."],
+  ["Wanneer vroeg jij voor het laatst hoe het met mij gaat?", "Te lang geleden. Hoe gaat het? Echt?", "Gisteren nog."],
+  ["Je praat meer met je zaakwaarnemer dan met mij.", "Dat gaat veranderen. Jij gaat voor ❤️", "Dat is werk."],
+  ["Je was onze dag vergeten, hè?", "Het spijt me zo. Ik maak het goed, echt.", "Welke dag?"],
+  ["Ik weet soms niet meer waar jij mee zit. Je zegt niks.", "Ik vind het moeilijk. Maar ik wil het je wel vertellen.", "Er is niks."],
+  ["Je lacht wel op de foto's met fans. Bij mij niet meer.", "Dat doet pijn om te lezen. Ik ga mijn best doen ❤️", "Dat zie je verkeerd."],
+];
+// Je ouders, na een goal
+export const OUDERS_GOAL = [
+  ["Je vader heeft het hele dorp gebeld over je goal 😂❤️", "Haha, heeft hij de dominee ook gehad? 😄", "Oké mam."],
+  ["Oma heeft je goal opgenomen. Op een videoband 📼", "Haha, geweldig! Geef haar een kus ❤️", "Heeft ze die nog?"],
+  ["Ik heb een traantje gelaten toen je scoorde. Niet tegen papa zeggen.", "Ach mam ❤️ Mijn mond is dicht.", "Niet huilen."],
+  ["De buurvrouw kwam taart brengen vanwege je goal 🎂", "Bewaar een stuk voor me! 😋", "Leuk."],
+  ["Papa zegt dat je die goal van hem hebt. Hij was linksback 🙄", "Haha, laat hem maar geloven 😂", "Vast."],
+  ["Wat een mooie goal, lieverd. Heb je ook warm gedoucht daarna?", "Ja mam 😂 Lekker warm.", "Mam..."],
+  ["We hebben je foto uit de krant geknipt. Hij hangt op de koelkast ❤️", "Naast mijn tekening van vroeger? 😄", "Haal maar weg."],
+];
+// Je zaakwaarnemer
+export const AGENT_EXTRA2 = [
+  ["Ik had vandaag een directeur aan de lijn die jouw naam goed uitsprak. Dat is een goed teken.", "Haha, daar ben ik blij mee!", "Wat wilde hij?"],
+  ["Ben je tevreden over je speeltijd? Zo niet, dan praat ik met de club.", "Het gaat goed zo. Dank je!", "Ik laat het je weten."],
+  ["Tip van mij: geef na de wedstrijd altijd een hand aan de scheids. Dat zien ze.", "Doe ik, goede tip 🤝", "Ook als hij slecht fluit?"],
+  ["Er stond een klein stukje over je in een buitenlandse krant. Kleine letters, maar toch.", "Wat leuk! Stuur je het door?", "Oké."],
+  ["Vergeet je belastingpapieren niet. Ik vraag het nu voor de derde keer.", "Oeps, ik stuur ze meteen op 😅", "Morgen."],
+  ["Een horlogemerk wil je iets opsturen. Gratis. Zeg eens eerlijk: draag jij horloges?", "Vanaf nu wel 😎", "Nee."],
+  ["Ik zat zondag zelf op de tribune. Je liep goed, maar je mag vaker om de bal vragen.", "Dank je, daar ga ik op letten 👍", "Ik vraag genoeg."],
+  ["Alles rustig aan mijn kant. Dat is ook weleens fijn.", "Heerlijk. Geniet ervan!", "Mooi."],
+];
+// Een teamgenoot
+export const MAAT_EXTRA2 = [
+  ["Heb jij mijn scheenbeschermers? Ze zijn weer weg 😩", "Kijk eens in de tas van de keeper 😂", "Nee."],
+  ["De trainer keek vandaag heel boos naar het bord. Wat hebben we gedaan? 😬", "Geen idee, maar ik ga morgen vooraan rennen 😂", "Niks."],
+  ["Ik heb een nieuwe actie geoefend. Morgen speel ik je door de benen 😏", "Probeer het maar, ik sta klaar 😎", "Vast wel."],
+  ["Wie kiest er morgen de muziek in de kleedkamer? Niet weer de keeper alsjeblieft 🎧", "Ik neem mijn box mee 🔊", "Maakt me niet uit."],
+  ["Ik voel mijn benen niet meer na die training 🦵", "Ik lig ook plat 😂 Neem een koud bad!", "Stel je niet aan."],
+  ["Goed gepraat in het veld laatst. Daar hebben we wat aan.", "Dank je! Samen sterk 💪", "Oké."],
+  ["Zullen we na de training nog wat vrije trappen nemen? De verliezer ruimt de ballen op ⚽", "Deal! Trek je hesje maar vast aan 😏", "Ik ga douchen."],
+  ["Mijn dochtertje heeft jou getekend. Je hebt drie benen 😂", "Haha, dan schiet ik nog harder!", "Grappig."],
+  ["Er lag een briefje onder mijn ruitenwisser: 'Speel beter'. Jij ook? 😂", "Haha nee, bij mij stond 'Mooie auto' 😂", "Nee."],
+  ["De nieuwe materiaalman heeft alle shirts een maat te klein besteld 🙈", "Zo zie je tenminste mijn spieren 💪😂", "Lekker dan."],
+];
+// De club, voor een thuiswedstrijd (* = tegenstander)
+export const CLUB_THUIS = [
+  "Zaterdag komt * op bezoek. Om 12:30 iedereen in het stadion.",
+  "Thuiswedstrijd tegen *. De trainer wil om 12:00 een korte bespreking. Kom op tijd!",
+  "De kaarten voor de wedstrijd tegen * gaan hard. Het wordt druk op de tribune!",
+  "Teammanager: tegen * spelen we thuis. Neem je eigen badslippers mee, de oude zijn weg.",
+];
+// De club, voor een uitwedstrijd (* = tegenstander)
+export const CLUB_UIT = [
+  "De bus naar * vertrekt om 9:00. Wie te laat is, betaalt de koffie.",
+  "Uitwedstrijd bij *. Vergeet je pasje niet, anders kom je er niet in.",
+  "Teammanager: op weg naar * eten we onderweg pasta. Allergie? Laat het weten.",
+  "We spelen uit tegen *. Er gaan veel supporters mee, dus laat je zien!",
+];

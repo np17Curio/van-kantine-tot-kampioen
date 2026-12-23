@@ -25,6 +25,8 @@ import { metVoorletter, vKrant } from '../../game/media/nieuws.js';
 import { DIEREN, DIER_ACTIES, MAX_DIEREN, dierActie, dieren, herplaats, neemDier } from '../../game/prive/dieren.js';
 import { ouderActie, ouderCadeau, ouderVliegPrijs, ouders, oudersLand, oudersVer } from '../../game/prive/familie.js';
 import { ZAKEN, geldZaken, haalSpaar, koopAandelen, spaar, startZaak, verkoopAandelen, verkoopZaak } from '../../game/prive/geld.js';
+import { HERSTEL_PRIJS, STERIEL_PRIJS, herstelSteriel, magHerstel, magSteriel, steriel, vraagSteriel } from '../../game/prive/sterilisatie.js';
+import { huisHuur, huisNaam, huisWaarde, huizen, verhuurHuis, verkoopHuis } from '../../game/prive/huizen.js';
 import { magVerhuisVragen, partnerPlek, partnerVer, vraagVerhuizen } from '../../game/prive/partner-huur.js';
 import { RING, aanzoek, geefNaam, kindLeeftijd, overKinderen, relatieEisen, samenwonen, scheidingKosten, trouwen } from '../../game/prive/gezin.js';
 import { STICHTING_PRIJS, goedDoel } from '../../game/prive/goede-doelen.js';
@@ -546,7 +548,7 @@ function vBuitenBasis(){
     : WONINGEN.filter(x => (!x.verborgen || x.id === wo.id) && !(x.id === 'ouders' && x.id !== wo.id && oudersVer())).map(x => {
     const kost = (x.prijs || 0) - verkoopWaarde(), dit = x.id === wo.id;
     const prijs = x.huur ? 'Huren' : x.prijs ? `Koop ${geldTxt(x.prijs)}` : 'Terug naar huis';
-    return `<div class="item"><div><b>${x.n}</b> <span class="muted">· ${x.d}</span>${!dit && wo.prijs && x.prijs ? `<span class="niv"> · na verkoop van je huidige ${geldTxt(Math.max(0, kost))}</span>` : ''}</div>${dit ? '<span class="label">Hier woon je</span>' : knop(prijs, () => verhuis(x.id), 'klein', `data-blijf ${sp.geld < kost ? 'disabled' : ''}`)}</div>`; }).join('');
+    return `<div class="item"><div><b>${x.n}</b> <span class="muted">· ${x.d}</span>${!dit && wo.prijs && x.prijs ? `<span class="niv"> · na verkoop van je huidige ${geldTxt(Math.max(0, kost))}</span>` : ''}</div>${dit ? '<span class="label">Hier woon je</span>' : knop(prijs, () => verhuis(x.id), 'klein', `data-blijf ${sp.geld < kost ? 'disabled' : ''}`)}</div>`; }).join('') + (huizen().length ? `<span class="label winkelkop">Je huizen in andere landen</span>` + huizen().map((h, i) => `<div class="item"><div><b>${esc(huisNaam(h))}</b> <span class="muted">· ${esc(h.land)}</span><span class="niv"> · ${h.verhuurd ? `verhuurd: ${geldTxt(huisHuur(h))} per week` : 'staat leeg'}</span></div><div class="rij">${knop(h.verhuurd ? 'Stoppen met verhuren' : `Verhuren · ${geldTxt(huisHuur(h))} per week`, () => verhuurHuis(i), 'klein', 'data-blijf')}${knop(`Verkopen · ${geldTxt(huisWaarde(h))}`, () => verkoopHuis(i), 'klein', 'data-blijf')}</div></div>`).join('') : '');
   // Liefde
   let liefde;
   if (sp.leeftijd < 18) liefde = `<p class="muted">Vanaf je 18e kun je zelf op zoek naar een ${partnerVrouw() ? 'vriendin' : 'vriend'}.</p>`;
@@ -644,6 +646,9 @@ function vBuitenBasis(){
     <p class="muted klein-tekst">Hoe beter je bent, hoe groter het merk dat je wil hebben. De grote merken nemen alleen de beste spelers. Per merk kun je het één keer per halfjaar vragen.</p>
     <div class="keuzes">${MERKEN.map(m => { const reden = kanAanvragen(m), k = schoenKans(m);
       return keuzeKnop(`<span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${m.kleur};margin-right:6px;vertical-align:middle"></span>${esc(m.n)}${m.min ? ` · klasse ${m.min}` : ''}`, `${esc(m.tekst)} · ±${geldTxt(m.basis)} per jaar · ${esc(m.perkTxt)} · ${reden ? esc(reden) : kansTxt(k)}`, () => vraagAan(m.id), `data-blijf ${reden || k === null ? (reden ? 'disabled' : '') : ''}`); }).join('')}</div>`;
+  // Geen kinderen (meer): je laten steriliseren (sterilisatie.js)
+  if (steriel()) liefde += `<span class="label winkelkop">Kinderen krijgen</span><p class="muted klein-tekst">Je bent gesteriliseerd: er komen geen baby's meer bij.${magHerstel() ? '' : ' De hersteloperatie kun je volgend seizoen weer proberen.'}</p>${magHerstel() ? `<div class="rij">${knop(`Laten herstellen · ${geldTxt(HERSTEL_PRIJS)}`, herstelSteriel, 'klein', `data-blijf ${sp.geld < HERSTEL_PRIJS ? 'disabled' : ''}`)}</div>` : ''}`;
+  else if (magSteriel()) liefde += `<span class="label winkelkop">Kinderen krijgen</span><p class="muted klein-tekst">Wil je geen kinderen (meer)? Na een sterilisatie komen er geen baby's meer bij.</p><div class="rij">${knop(`Je laten steriliseren · ${geldTxt(STERIEL_PRIJS())}`, vraagSteriel, 'klein', sp.geld < STERIEL_PRIJS() ? 'disabled' : '')}</div>`;
   const tabs = [['liefde', 'Liefde', liefde], ['familie', 'Familie', famHtml], ...(v ? [['vriend', v.weg ? 'Ex-' + vr.vriend + '' : '' + vr.Jeugdvriend + '', vriendHtml]] : []), ['social', 'Social media', socialHtml], ['dier', 'Huisdieren', dierHtml], ['geld', 'Geld en zaken', geldHtml + vMerken()], ['stijl', 'Kapper en schoenen', stijlHtml], ['goed', 'Goede doelen', goedHtml], ['rij', 'Rijbewijs en auto', rij + auto], ['wonen', 'Wonen', wonen], ['uitgaan', 'Uitgaan', vUitgaan()]];
   const tab = tabs.find(x => x[0] === tmp.buitenTab) || tabs[0];
   return `<section id="buitenPanel" class="paneel sectie"><h3 class="sectiekop">Buiten het voetbal · ${esc(samenvatting)}</h3>

@@ -6,6 +6,7 @@ import { eindRelatie } from '../gebeurtenissen.js';
 import { roddel } from '../media/roddel.js';
 import { isProf } from './sponsors.js';
 import { alimentatiePerWeek, ons } from './onenightstand.js';
+import { steriel } from './sterilisatie.js';
 import { flirtPlek, partnerVerWeg, reisEvent } from './afstand.js';
 import { flirt, modGevoel, stopFlirt, zetFocus } from './flirt.js';
 import { zetGeheim } from './vreemdgaan.js';
@@ -23,7 +24,7 @@ function kansPartner(){
   if (sp.leeftijd < 20 || n >= 5) return KANS_MET;
   return r.babyRust > 0 ? .15 : n >= 3 ? .3 : r.samen ? .5 : .35;
 }
-const zwangerMogelijk = () => isVrouw() !== partnerVrouw();
+const zwangerMogelijk = () => isVrouw() !== partnerVrouw() && !steriel(); // (gesteriliseerd: sterilisatie.js)
 export const intiemGedaan = wie => !!(S.week && S.week.intiem && S.week.intiem[wie]);
 // Kan het nu? wie = 'partner' | 'flirt'
 export function kanIntiem(wie){

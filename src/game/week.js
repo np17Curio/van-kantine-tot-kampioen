@@ -15,6 +15,7 @@ import { relatieWeek } from './prive/gezin.js';
 import { onsWeek } from './prive/onenightstand.js';
 import { vreemdWeek } from './prive/vreemdgaan.js';
 import { spanningWeek } from './prive/relatie-spanning.js';
+import { huisVraagWeek, huisWeek } from './prive/huizen.js';
 import { partnerVerhuisWeek } from './prive/partner-huur.js';
 import { exVriendWeek } from './prive/ex-vrienden.js';
 import { flirtWeek } from './prive/flirt.js';
@@ -80,6 +81,7 @@ export function nieuweWeek(eerste){
   S.week = {gedaan:false, tekst:[], school: sp.leeftijd < 18 ? maakSchoolvraag(sp) : null};
   if (S.ss && S.ss.waarde0 == null) S.ss.waarde0 = waarde(sp); // (je marktwaarde aan het begin van het seizoen: zo zie je hoeveel je gestegen of gezakt bent)
   if (sp.leeftijd < 18) vakkenRecht(sp, S.week); // (verhuisd naar een ander land: je oude cijfers horen bij de vakken van je nieuwe school)
+  try { huisWeek(eerste); } catch (e){ console.error('huizen', e); } // (je huis verhuist niet mee naar een ander land)
   const huur = woning().huur;
   if (!eerste && huur){
     if (sp.geld >= huur) sp.geld -= huur;
@@ -125,6 +127,7 @@ export function nieuweWeek(eerste){
   doelenWeek(); // seizoensdoelen: het aanbod in week 1, en een melding als een doel gehaald is (seizoen/doelen.js)
   agentKarakterWeek(eerste); // je zaakwaarnemer doet iets dat bij zijn karakter past (transfers/zaakwaarnemer.js)
   try { telefoonWeek(); } catch (e){ console.error('telefoon', e); } // berichten op je telefoon (telefoon-bronnen.js)
+  try { huisVraagWeek(); } catch (e){ console.error('huizen', e); } // (wat doe je met je huis in je oude land?)
   if (S.wachtEv){ S.ev = S.wachtEv; S.wachtEv = null; S.fase = 'event'; }
 }
 // Herstel tussen twee wedstrijden: hoe vermoeider, hoe meer. Elke week trainen en spelen komt zo uit rond 70 fitheid

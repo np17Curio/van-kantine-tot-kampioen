@@ -7,7 +7,7 @@ import { mijnAgent } from './transfers/zaakwaarnemer.js';
 import { stuurBericht, telefoon } from './telefoon.js';
 import { rol } from './prive/rol.js';
 import { verhaalBericht } from './prive/app-verhalen.js';
-import { AGENT_EXTRA, MAAT_EXTRA, OUDERS_BEIDE, OUDERS_THUIS, OUDERS_VER, PARTNER_APART, PARTNER_EXTRA, PARTNER_VER, VRIEND_EXTRA } from '../data/appjes-extra.js';
+import { AGENT_EXTRA2, CLUB_THUIS, CLUB_UIT, MAAT_EXTRA2, OUDERS_GOAL, PARTNER_BOOS2, PARTNER_GOAL2, VRIEND_GOAL2, VRIEND_KOEL2, VRIEND_SLECHT2, AGENT_EXTRA, MAAT_EXTRA, OUDERS_BEIDE, OUDERS_THUIS, OUDERS_VER, PARTNER_APART, PARTNER_EXTRA, PARTNER_VER, VRIEND_EXTRA } from '../data/appjes-extra.js';
 import { woontBijOuders } from './prive/familie.js';
 import { partnerVer, passendeAppjes, woontSamen } from './prive/partner-huur.js';
 import { teamgenotenOpApp } from './telefoon-contact.js';
@@ -30,13 +30,18 @@ function sindsVorigeWeek(t){
 
 // Elk bericht heeft zijn eigen twee antwoorden: [tekst, het warme antwoord, het korte antwoord]. Zo past wat jij terugstuurt
 // altijd bij wat er binnenkwam (vroeger kwamen de antwoorden uit één vaste lijst en sloegen ze soms nergens op)
-// (geen bericht dat dezelfde afzender je de laatste tijd al stuurde: dan blijft het afwisselend. Het venster is kleiner
-// dan de lijst, zodat er altijd nog iets nieuws over is)
-const RECENT = 25;
-const kies = (lijst, van) => {
-  const oud = van ? new Set(telefoon().berichten.filter(b => b.van === van).slice(-Math.min(RECENT, Math.floor(lijst.length * .75))).map(b => b.tekst)) : new Set();
-  const vers = lijst.filter(x => !oud.has(x[0]));
-  const [tekst, warm, kort] = pick(vers.length ? vers : lijst); return {tekst, warm, kort};
+// t.gehad onthoudt voor altijd wanneer je een appje kreeg (ook als het gesprek weg is: berichten zelf bewaart het spel maar 80).
+// Eerst komt alles wat je nog nooit kreeg. Heb je alles gehad, dan een van de appjes die het langst geleden zijn.
+function gehad(){
+  const t = telefoon();
+  if (!t.gehad){ t.gehad = {}; for (const b of t.berichten) if (!b.eigen) t.gehad[b.tekst] = b.id || 1; }
+  return t.gehad;
+}
+const kies = lijst => {
+  const G = gehad(), t = telefoon(), vers = lijst.filter(x => !G[x[0]]);
+  const oudste = () => [...lijst].sort((a, b) => G[a[0]] - G[b[0]]).slice(0, Math.max(1, Math.ceil(lijst.length / 4)));
+  const [tekst, warm, kort] = pick(vers.length ? vers : oudste());
+  t.gehadNr = Math.max(t.gehadNr || 0, t.teller || 0) + 1; G[tekst] = t.gehadNr; return {tekst, warm, kort};
 };
 const antwoorden = (x, wie, warm = [2, 3], kort = [0, -2]) => [{l:x.warm, moraal:warm[0], band:{wie, n:warm[1]}}, {l:x.kort, moraal:kort[0], band:{wie, n:kort[1]}}];
 
@@ -65,20 +70,20 @@ function vriendBericht(w){
   // een verhaal dat loopt (de bruiloft): eerst het vervolg (app-verhalen.js)
   const vh = verhaalBericht('vriend', n, warm); if (vh) return {van:n, soort:'vriend', icoon:'🤝', tekst:vh.tekst, antw:antwoorden(vh, 'vriend')};
   let x;
-  if (w && w.goals > 0) x = kies([
+  if (w && w.goals > 0 && rnd() < .6) x = kies([
     ['Zag je goal! Wat een ding 🔥', 'Haha dank je! Ik kon het zelf ook niet geloven 😄', 'Ja, lekker 👍'],
     [`${w.goals > 1 ? `${w.goals} goals!` : 'Je scoorde!'} Ik heb het filmpje al tien keer teruggekeken 😂`, 'Haha, stuur me dat filmpje! 😂', 'Thanks.'],
-    ...VRIEND_GOAL,
+    ...VRIEND_GOAL, ...VRIEND_GOAL2,
   ], n);
   else if (w && w.cijfer != null && w.cijfer < 5.5) x = kies([
     ['Zware middag gehad hè. Kop op, volgende week beter 💪', 'Thanks maat, dat had ik even nodig 🙏', 'Ja ja, ik weet het.'],
     ['Laat je niet gek maken door die cijfers. Jij kunt dit.', 'Fijn dat je dat zegt. Volgende week laat ik het zien 💪', 'Ik wil er even niet over praten.'],
-    ...VRIEND_SLECHT,
+    ...VRIEND_SLECHT, ...VRIEND_SLECHT2,
   ], n);
   else if (!warm) x = kies([
     ['Hé. Lang niks van je gehoord.', 'Sorry, het was zo druk. Zullen we snel bellen?', 'Ja, druk.'],
     ['Ben je me vergeten nu je zo belangrijk bent? 😅', 'Nooit! Sorry dat ik zo weinig van me laat horen.', 'Doe niet zo raar.'],
-    ...VRIEND_KOEL,
+    ...VRIEND_KOEL, ...VRIEND_KOEL2,
   ], n);
   else x = kies([
     ['Zin om na het seizoen weer eens ouderwets te gamen?', 'Zeker! Jij gaat weer verliezen 😎', 'Misschien, ik zie wel.'],
@@ -100,14 +105,14 @@ function partnerBericht(w){
       ['Je bent er nooit. Ik voel me echt alleen.', 'Het spijt me. Dit weekend ben ik er helemaal voor jou ❤️', 'Ik doe mijn best, oké?'],
       ['We moeten praten. Zo gaat het niet langer.', 'Je hebt gelijk. Vanavond praten we, beloofd.', 'Niet nu, ik moet me op de wedstrijd focussen.'],
       ['Weer laat thuis? Fijn.', 'Sorry! Ik maak het goed. Etentje morgen?', 'Ik kan er ook niks aan doen.'],
-      ...PARTNER_BOOS,
+      ...PARTNER_BOOS, ...PARTNER_BOOS2,
     ]), n);
     return {van:n, soort:'partner', icoon:'❤️', tekst:x.tekst, antw:antwoorden(x, 'partner', [1, 4], [-2, -3])};
   }
-  const x = w && w.goals > 0 ? kies(passendeAppjes([
+  const x = w && w.goals > 0 && rnd() < .6 ? kies(passendeAppjes([
     ['Ik stond te springen op de bank! Zo trots op je ❤️', 'Die was voor jou ❤️', 'Dank je 👍'],
     ['Ik heb je goal wel tien keer teruggekeken 😍', 'Haha, vanavond kijken we hem samen nog een keer 😘', '😄'],
-    ...PARTNER_GOAL,
+    ...PARTNER_GOAL, ...PARTNER_GOAL2,
   ]), n) : kies(passendeAppjes([
     ['Ik mis je. Kom je vanavond op tijd thuis? ❤️', 'Ik mis jou ook! Ik kom meteen na de training 😘', 'Ik zie wel hoe laat het wordt.'],
     ['Zin in een filmavond na je wedstrijd?', 'Ja, heerlijk! Jij kiest de film 🍿', 'Misschien, als ik niet te moe ben.'],
@@ -123,7 +128,7 @@ function oudersBericht(w){
   const sp = S.sp; if (sp.leeftijd >= 21) return null;
   const o = sp.ouders || {};
   const x = o.boos ? kies([['Je cijfers op school... We hebben het er vanavond over.', 'Sorry mam. Ik ga echt beter mijn best doen.', 'Ja, ja...']])
-    : w && w.goals > 0 ? kies([['Papa sprong door de kamer bij je goal! We zijn zo trots ❤️', 'Haha, zeg maar tegen papa dat hij rustig moet doen 😂❤️', 'Dank je.']])
+    : w && w.goals > 0 && rnd() < .6 ? kies([...OUDERS_GOAL, ['Papa sprong door de kamer bij je goal! We zijn zo trots ❤️', 'Haha, zeg maar tegen papa dat hij rustig moet doen 😂❤️', 'Dank je.']])
     : kies([
       ['Heb je wel genoeg gegeten? En op tijd naar bed hè.', 'Ja mam, ik eet goed en lig vroeg in bed ❤️', 'Ja ja, mam...'],
       ['Opa vroeg weer hoe het met je gaat. Bel hem even?', 'Ik bel hem vanavond, beloofd!', 'Misschien later.'],
@@ -140,21 +145,21 @@ function clubBericht(){
     return {van:c.n, soort:'club', icoon:'🏟️', tekst:sp.contract <= 0 ? 'Technisch directeur: je contract loopt af. Kom even langs, dan praten we over je toekomst.' : 'Technisch directeur: je contract loopt nog maar een jaar. We willen binnenkort met je praten.'};
   const fx = fixture(S.ronde); if (!fx) return null;
   if (sp.blessure > 0) return {van:c.n, soort:'club', icoon:'🏟️', tekst:'Medische staf: morgen om 9 uur bij de fysio. Niet vergeten!'};
+  if (rnd() < .8) return {van:c.n, soort:'club', icoon:'🏟️', tekst:kies((fx.thuis ? CLUB_THUIS : CLUB_UIT).map(x => [x])).tekst.replace('*', naamClub(fx.opp))};
   return {van:c.n, soort:'club', icoon:'🏟️', tekst:`${fx.thuis ? 'Thuis' : 'Uit'} tegen ${naamClub(fx.opp)}. Verzamelen ${fx.thuis ? 'om 12:30 in het stadion' : 'om 9:00 bij de bus'}.`};
 }
 
 // Een teamgenoot (een maat uit je contacten die bij jouw club speelt)
 function maatBericht(){
   let l = []; try { l = teamgenotenOpApp(); } catch {} if (!l.length) return null;
-  const c = pick(l), x = kies(MAAT_EXTRA, c.van);
+  const c = pick(l), x = kies([...MAAT_EXTRA, ...MAAT_EXTRA2]);
   return {van:c.van, soort:'team', icoon:c.icoon || '⚽', tekst:x.tekst, antw:[{l:x.warm, moraal:2}, {l:x.kort, moraal:0}]};
 }
 function agentBericht(){
   const sp = S.sp; if (sp.leeftijd < 17) return null;
   const a = mijnAgent(); if (!a) return null;
   if (sp.contract <= 1) return {van:a.n, soort:'agent', icoon:'💼', tekst:pick(['Er bellen een paar clubs over je. Rustig blijven, ik houd je op de hoogte.', 'Je contract loopt af: dit is ons moment. Speel goed, dan stijgt je prijs.'])};
-  if (rnd() < .5){ const x = kies(AGENT_EXTRA, a.n); return {van:a.n, soort:'agent', icoon:'💼', tekst:x.tekst, antw:[{l:x.warm, moraal:1}, {l:x.kort, moraal:0}]}; }
-  return rnd() < .5 ? {van:a.n, soort:'agent', icoon:'💼', tekst:pick(['Scouts zaten zondag op de tribune. Blijf zo spelen.', 'Even checken: alles goed? Laat me weten als je ergens mee zit.'])} : null;
+  { const x = kies([...AGENT_EXTRA, ...AGENT_EXTRA2, ['Scouts zaten zondag op de tribune. Blijf zo spelen.', 'Mooi! Ik ga door 💪', 'Oké.'], ['Even checken: alles goed? Laat me weten als je ergens mee zit.', 'Alles goed hier, dank je!', 'Laat me maar even.']]); return {van:a.n, soort:'agent', icoon:'💼', tekst:x.tekst, antw:[{l:x.warm, moraal:1}, {l:x.kort, moraal:0}]}; }
 }
 
 // (krantenkoppen komen niet als bericht binnen: die staan in de Krant-app op je telefoon)
@@ -209,7 +214,7 @@ export function telefoonWeek(){
     [w && (w.goals > 0 || (w.cijfer != null && w.cijfer < 5.5)) ? .9 : .4, vriendBericht],
     [S.sp.relatie && (S.sp.relatie.band ?? 50) < 35 ? .7 : .35, partnerBericht],
     [.35, oudersBericht],
-    [.5, clubBericht],
+    [.3, clubBericht],
     [.18, agentBericht],
     [.3, maatBericht],
   ];

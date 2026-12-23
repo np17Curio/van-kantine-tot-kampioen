@@ -3,6 +3,7 @@ import { clamp, geldTxt, pick, randInt, rnd } from '../../core/utils.js';
 import { AANTAL_RONDES } from '../../data/gegevens.js';
 import { roddel } from '../media/roddel.js';
 import { isProf } from './sponsors.js';
+import { steriel } from './sterilisatie.js';
 import { onrust } from '../speler/kalmte.js';
 import { isVrouw, pa, partnerVrouw } from '../../core/geslacht.js';
 
@@ -12,7 +13,7 @@ import { isVrouw, pa, partnerVrouw } from '../../core/geslacht.js';
 export const ons = () => S.sp.ons || (S.sp.ons = {keer:0, gevolg:null, alimentatie:null});
 const kans = () => clamp(.5 + (S.sp.moraal - 60) / 300 + Math.min(S.sp.rep, 60) / 250, .2, .85);
 // Kan het gevolg 'zwanger' (een man en een vrouw, en jij of zij raakt zwanger)?
-const zwangerMogelijk = () => isVrouw() !== partnerVrouw();
+const zwangerMogelijk = () => isVrouw() !== partnerVrouw() && !steriel(); // (gesteriliseerd: sterilisatie.js)
 const zwijggeld = () => Math.max(2000, Math.min(500000, Math.round(S.sp.salaris * .08 / 500) * 500));
 const advocaat = () => Math.max(1500, Math.min(60000, Math.round(S.sp.salaris * .02 / 500) * 500));
 export const alimentatiePerWeek = () => Math.max(40, Math.min(8000, Math.round(S.sp.salaris * .06 / 52 / 10) * 10));

@@ -20,6 +20,7 @@ import { ik, pa, partnerVrouw, team } from '../core/geslacht.js';
 import { kinderenNaBreuk } from './prive/kinderen.js';
 import { onthoudBreuk } from './prive/exen.js';
 import { naBreukFlirts } from './prive/flirt.js';
+import { oudersVerWeg } from './prive/wonen-auto.js';
 
 /* ===================== Gebeurtenissen ===================== */
 export function eindRelatie(tekst){
@@ -27,7 +28,7 @@ export function eindRelatie(tekst){
   (sp.exen = sp.exen || []).includes(naam) || sp.exen.push(naam);
   onthoudBreuk(r); try { naBreukFlirts(r); } catch (e){ console.error('naBreukFlirts', e); } // (wat er gebeurde: vreemdgaan, verlaten voor een ander. Je ex vergeet het niet: prive/exen.js)
   if (r.getrouwd){ const k = scheidingKosten(); sp.geld -= k; extra.push(`Jullie scheiden. ${naam} krijgt de helft van je spaargeld (${geldTxt(k)}).`); S.car.hist.push(`${seizoenLabel()}: gescheiden van ${naam}`); }
-  if (r.samen && sp.woning === 'huurhuis'){ sp.woning = 'ouders'; extra.push('Jullie zeggen het huurhuis op. Je trekt tijdelijk weer bij je ouders in.'); }
+  if (r.samen && sp.woning === 'huurhuis'){ const ver = oudersVerWeg(); sp.woning = ver ? 'studio' : 'ouders'; extra.push(ver ? 'Jullie zeggen het huurhuis op. Je huurt nu een studio voor jezelf.' : 'Jullie zeggen het huurhuis op. Je trekt tijdelijk weer bij je ouders in.'); }
   else if (r.samen) extra.push(`${naam} verhuist.`);
   { const z = kinderenNaBreuk(naam); if (z) extra.push(z); } // (de kinderen blijven bij je ex wonen: prive/kinderen.js)
   if (r.zwanger > 0){ sp.exZw = {weken:r.zwanger, naam}; extra.push(`${naam} is nog wel zwanger van jullie kindje. Jullie gaan er samen goed voor zorgen.`); }

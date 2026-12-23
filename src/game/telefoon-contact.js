@@ -182,6 +182,11 @@ export function stilteWeek(eerste){
 
 // Je partner: niks over 'thuis' als jullie niet samenwonen, en geen 'tot vanavond' als hij/zij ver weg woont (partner-huur.js)
 const woonFilter = (c, l) => (c.soort === 'partner' ? passendeAppjes(l) : l);
+// Een reactie die je het langst niet kreeg (en liefst nog nooit): zo krijg je op hetzelfde appje niet steeds hetzelfde terug
+function minstGehoord(l){
+  const t = telefoon(), G = t.reGehad || (t.reGehad = {}), min = Math.min(...l.map(x => G[x] || 0));
+  const x = pick(l.filter(y => (G[y] || 0) === min)); G[x] = (t.reNr = (t.reNr || 0) + 1); return x;
+}
 const SOORT_BERICHT = {vriend:'vriend', partner:'partner', ouders:'familie', agent:'agent', maat:'team', kind:'familie', ex:'overig'};
 function icoonVan(c){
   const b = [...telefoon().berichten].reverse().find(x => x.van === c.van && !x.eigen && x.icoon);
@@ -414,7 +419,7 @@ export function stuurAan(van, k){
   }
   if (c.soort === 'partner' && k === 'ruzie') modArgwaan(-3);
   const anders = boos ? null : o.na ? o.na(c, w) : null;
-  const re = boos || anders || pick(woonFilter(c, (typeof o.re === 'function' ? o.re(c) : o.re)[w]));
+  const re = boos || anders || minstGehoord(woonFilter(c, (typeof o.re === 'function' ? o.re(c) : o.re)[w]));
   zeg(c, re);
   // soms een vraag terug (bij een warme band vaker)
   if (c.soort === 'maat') VRAAG.nietSamen = !metJou(c); // (een oud-ploegmaat vraagt niet naar jullie training)
