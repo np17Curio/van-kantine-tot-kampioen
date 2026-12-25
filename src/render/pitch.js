@@ -198,7 +198,7 @@ export const POSES = ['duw', 'struikel', 'val', 'sliding', 'steek', 'schouder', 
 // moves: {id:{x, y, z, pose, rol}}  ·  bal: {to, boog, krul, trap, van} of {volg}  ·  fx: tekst-effect aan het eind van de stap
 // Hoe diep de bal bij een goal het net in gaat: net vóór het achternet (dat hangt 1,8 m achter de lijn, veld3d.js)
 const NET_DIEP = 1.65;
-export function animScript(a){ const r = animScriptBasis(a); if (a.coach) coachReactie(r, a); return a.jijKeeper ? alsKeeper(r) : r; }
+export function animScript(a){ const r = animScriptBasis(a); if (a.next && a.ok && !a.goal) naarVervolg(r, a); if (a.coach) coachReactie(r, a); return a.jijKeeper ? alsKeeper(r) : r; }
 // Jij als trainer (in pak) in je vak langs de lijn, bij de dug-out (veld3d.js: daar stond anders de trainer van je club)
 export const COACH = {x:45.6, y:69.8};
 const COACH_POSE = {teamGoal:'juich', tegenGoal:'sorry', teamKans:'protest', tegenKans:'roep'};
@@ -207,8 +207,60 @@ function coachReactie(r, a){
   const pose = COACH_POSE[a.soort] || 'roep';
   r.st.push({d:1500, moves:{J:{pose}}, knip:true, zoom:.5, camX:COACH.x, fxWeg:true, onder:a.lijn ? `${a.min ?? ''}' · ${vertaal(a.lijn)}` : null});
 }
+// ---------- de volgende actie begint waar de vorige eindigde ----------
+const klem = (v, a, b) => Math.max(a, Math.min(b, v));
+// Waar staat iedereen als de animatie klaar is
+function eindPlekken(r){
+  const p = {}; for (const k in r.sc.ents) p[k] = {x:r.sc.ents[k].x, y:r.sc.ents[k].y, rol:r.sc.ents[k].rol};
+  for (const s of r.st) for (const k in s.moves || {}){ const m = s.moves[k]; if (m && p[k]){ if (m.x !== undefined) p[k].x = m.x; if (m.y !== undefined) p[k].y = m.y; } }
+  return p;
+}
+const veldTegen = p => ['X', 'Y', 'Z'].filter(k => p[k] && p[k].rol === 'zij');
+// Ben je er na deze actie alleen door, dan loop je in beeld ook echt iedereen voorbij tot je voor de keeper staat.
+// Krijg je een penalty na een dribbel, dan zie je de overtreding in de zestien
+function naarVervolg(r, a){
+  const p = eindPlekken(r), J = p.J, st = r.st; if (!J) return;
+  if (a.next === 'eenOpEen'){
+    const zij = veldTegen(p), voor = zij.some(k => p[k].x > J.x - 1.5);
+    if (J.x >= 86 && Math.abs(J.y - 34) <= 10 && !voor) return;
+    if (J.x < 58){ J.x = 60; st.push({d:2, moves:{J:{x:60, pose:null}}, bal:{volg:'J'}}); } // (van eigen helft: een stuk van de sprint overslaan)
+    const doel = {x:klem(J.x + 4, 88, 91), y:34 + klem(J.y - 34, -8, 8)}, d = klem(Math.hypot(doel.x - J.x, doel.y - J.y) * 100, 500, 2800);
+    const moves = {J:{...doel, pose:null}, K:{x:doel.x + 11}};
+    zij.forEach((k, i) => { const kant = p[k].y < doel.y ? -1 : 1, rest = 1.6 + Math.abs(p[k].y - doel.y) * .5;
+      moves[k] = {x:Math.min(doel.x - 3.5 - i * 2.5, p[k].x + d * .0085), y:doel.y + kant * rest, pose:null}; });
+    for (const k of ['A', 'B']) if (p[k] && p[k].rol === 'wij') moves[k] = {x:Math.max(p[k].x, Math.min(doel.x - 2, p[k].x + d * .008))};
+    st.push({d, moves, bal:{volg:'J'}, fx:voor ? 'doorheen' : undefined, lin:true});
+  } else if (a.next === 'penalty' && a.soort === 'dribbel' && p.X){
+    const q = {x:Math.max(J.x + 1.5, 91), y:klem(J.y, 18, 50)}, ver = Math.hypot(q.x - J.x, q.y - J.y);
+    if (ver > 3){ st.push({d:ver * 105, moves:{J:{...q, pose:null}, X:{x:q.x - 2.5, y:q.y + 1, pose:null}}, bal:{volg:'J'}, lin:true}); Object.assign(J, q); }
+    st.push({d:420, moves:{J:{x:J.x + 1.4, pose:'struikel'}, X:{x:J.x + .6, y:J.y + .5, pose:'sliding'}}, bal:{to:{x:J.x + 3.5, y:J.y - 1, z:0}, boog:0, trap:'geen'}});
+    st.push({d:800, moves:{J:{pose:'val'}}, bal:null, fx:'overtreding'});
+  }
+}
+// De opstelling voor de volgende keuze (M.pending.veld, en daarna a.veld): null = het vaste plaatje van dat moment
+export function vervolgVeld(a, next){
+  if (!a || !a.ok || a.jijKeeper || a.keeperUit || !['eenOpEen', 'rand'].includes(next)) return null;
+  const p = eindPlekken(animScript({...a, next})), uit = {}; if (!p.J) return null;
+  const zet = (k, x, y) => { uit[k] = {x:Math.round(x * 10) / 10, y:Math.round(y * 10) / 10}; };
+  if (next === 'eenOpEen'){
+    const J = {x:klem(p.J.x, 84, 92), y:klem(p.J.y, 24, 44)}; zet('J', J.x, J.y); zet('K', Math.min(103.5, J.x + 11), 34);
+    veldTegen(p).forEach((k, i) => { const y = Math.abs(p[k].y - J.y) < 1.5 ? J.y + (p[k].y < J.y ? -1.5 : 1.5) : p[k].y; zet(k, Math.min(p[k].x, J.x - 3 - i), y); }); // (iedereen is uitgespeeld: ze staan achter je)
+    if (p.A && p.A.rol === 'wij'){ const kant = p.A.y < J.y ? -1 : 1; zet('A', klem(p.A.x, J.x - 8, J.x - 1), Math.abs(p.A.y - J.y) < 7 ? J.y + kant * 8 : p.A.y); }
+    return uit;
+  }
+  if (a.soort !== 'dribbel') return null;
+  // (je bent langs je eerste man: de volgende verdediger stapt uit)
+  const J = {x:klem(p.J.x, 80, 87), y:klem(p.J.y, 20, 48)}; zet('J', J.x, J.y); zet('X', J.x + 4.2, J.y + (34 - J.y) * .15);
+  return uit;
+}
+function metVeld(sc, veld){
+  if (!veld || !sc.ents.J) return sc;
+  for (const k in veld){ if (!sc.ents[k]) sc.ents[k] = {id:k, z:0, rol:k === 'A' || k === 'B' ? 'wij' : 'zij'}; Object.assign(sc.ents[k], veld[k]); }
+  sc.bal = {x:sc.ents.J.x + .8, y:sc.ents.J.y, z:0};
+  return sc;
+}
 function animScriptBasis(a){
-  const sc = keeperVeld(pitchSceneBasis(a.type), a.type), E = sc.ents, st = [], r = () => Math.random();
+  const sc = metVeld(keeperVeld(pitchSceneBasis(a.type), a.type), a.veld), E = sc.ents, st = [], r = () => Math.random();
   // Keeper in de opbouw: jij staat op de doellijn met de bal (je eigen keeper is er dan niet)
   if (a.keeperUit && E.J){ Object.assign(E.J, {x:4, y:34, rol:'k'}); delete E.k; sc.bal = {x:5, y:34, z:0}; }
   // Vanaf de bank: jij staat langs de lijn bij de dug-out; vanaf de tribune: buiten beeld
@@ -593,9 +645,11 @@ function animScriptBasis(a){
   // ===== Passes met een eigen soort =====
   if ((c === 'pass' || c === 'kort' || c === 'lang') && ['breed', 'hak', 'chip', 'eentwee', 'keeper', 'wissel', 'zestien', 'keeperkop', 'wachten', 'terug'].includes(v)){
     let o = v === 'hak' || v === 'wissel' ? 'B' : v === 'keeper' || v === 'keeperkop' ? 'k' : 'A';
-    if (!cur[o]) o = 'A';
+    const opVriend = a.type === 'vriendVrij'; // (elke pass in dit moment is voor je vriend: hij is A)
+    if (!cur[o] || opVriend) o = 'A';
     const p0 = cur[o]; let plek;
     if (v === 'breed') plek = {x:J.x + 1.5, y:J.y + (p0.y >= J.y ? 8 : -8)};
+    else if (v === 'hak' && opVriend) plek = {x:J.x + .5, y:J.y + 7}; // (hij komt naast je lopen)
     else if (v === 'hak' || v === 'terug') plek = {x:J.x - 6, y:J.y + 2.5};
     else if (v === 'chip') plek = {x:Math.min(97, p0.x + 9), y:p0.y + (34 - p0.y) * .3};
     else if (v === 'eentwee') plek = {x:p0.x + 1, y:p0.y};
@@ -817,8 +871,8 @@ export function pitchCanvas(el){
 }
 // Jouw keuzemoment: in 2D één plaatje, in 3D staan de spelers rustig te ademen tot je kiest
 export function pitchStatisch(el, type, pose){
-  const cv = pitchCanvas(el), sc = pitchScene(type); if (pose && sc.ents.J) sc.ents.J.pose = pose;
-  const T = {coach:type === 'langslijn', ents:sc.ents, bal:sc.bal, cam:sc.cam, zoom:sc.zoom, camY:sc.camY, kijkY:sc.kijkY, nr:rugnummerVeilig(), ploegen:ploegen(), rivaal:rivaalInBeeld(sc.ents), weer:wedstrijdWeer(), publiek:publiekInfo()}; T.vriend = vriendInBeeld(sc.ents, T.rivaal && T.rivaal.id);
+  const wacht = S && S.M && S.M.pending, cv = pitchCanvas(el), sc = metVeld(pitchScene(type), wacht && wacht.type === type ? wacht.veld : null); if (pose && sc.ents.J) sc.ents.J.pose = pose;
+  const T = {coach:type === 'langslijn', ents:sc.ents, bal:sc.bal, cam:sc.cam, zoom:sc.zoom, camY:sc.camY, kijkY:sc.kijkY, nr:rugnummerVeilig(), ploegen:ploegen(), rivaal:rivaalInBeeld(sc.ents, type), weer:wedstrijdWeer(), publiek:publiekInfo()}; T.vriend = vriendInBeeld(sc.ents, T.rivaal && T.rivaal.id, type);
   if (!cv._3d) return tekenVeld(cv, T);
   const id = (PITCH = {stop:false, klaar:() => {}}), gen = GEN; let vorige = 0;
   const frame = nu => {
@@ -831,18 +885,27 @@ export function pitchStatisch(el, type, pose){
 // Welke clubs staan er op het veld, en wie ben jij (voor een vast uiterlijk in 3D; jouw uiterlijk wordt één keer gekozen en bewaard)
 // Speelt je rivaal mee (wedstrijd tegen zijn club), dan is hij in elke scène de tegenstander die het dichtst bij jou staat (X, anders Y of Z).
 // veld3d.js zet een ster met zijn naam boven zijn hoofd, en hij heeft steeds hetzelfde uiterlijk
-export function rivaalInBeeld(ents){
+export function rivaalInBeeld(ents, type){
   const M = S && S.M; if (!M || M.inter || !ents) return null;
+  const vast = vriendVast(type); // (die plek is voor je vriend)
   // je rivaal speelt in jouw ploeg (en het schuurt): zijn naam met een ster boven een ploeggenoot naast je
-  if (!M.rivaal && M.ploegRivaal){ const id = ['A', 'B', 'C'].find(k => ents[k] && ents[k].rol === 'wij'); return id ? {id, naam:M.ploegRivaal.naam, mee:true} : null; }
+  if (!M.rivaal && M.ploegRivaal){ const id = ['A', 'B', 'C'].find(k => k !== vast && ents[k] && ents[k].rol === 'wij'); return id ? {id, naam:M.ploegRivaal.naam, mee:true} : null; }
   if (!M.rivaal) return null;
-  const id = ['X', 'Y', 'Z'].find(k => ents[k] && ents[k].rol === 'zij'); if (!id) return null;
+  const id = ['X', 'Y', 'Z'].find(k => k !== vast && ents[k] && ents[k].rol === 'zij'); if (!id) return null;
   let naam = ''; try { naam = rivaalNaam(); } catch (e){} return naam ? {id, naam} : null;
+}
+// Gaat het moment over je vriend zelf ("Naar Sem passen", "Sem staat tegenover je"), dan is hij altijd de speler die in de animatie de bal
+// krijgt (A) of tegenover je staat (X), op welke positie hij ook speelt
+function vriendVast(type){
+  if (type === 'vriendVrij') return 'A';
+  if (type === 'vriendTegen') return 'X';
+  const d = type === 'dilemma_record' && S && S.M && S.M.dil; return d && d.vriend ? 'A' : null;
 }
 // Je jeugdvriend in beeld: speelt hij mee (de teamgenoot die het dichtst bij jou staat, of jullie keeper) of tegen je
 // (de tegenstander naast je rivaal, of hun keeper). veld3d.js zet zijn naam met een hartje boven zijn hoofd
-export function vriendInBeeld(ents, bezet){
+export function vriendInBeeld(ents, bezet, type){
   const M = S && S.M, v = S && S.sp && S.sp.vriend; if (!M || !v || !ents) return null;
+  const vast = vriendVast(type); if (vast && ents[vast]) return {id:vast, naam:vriendNaam(), mee:vast === 'A'};
   let mee = false, tegen = false; try { mee = vriendInTeam(M); tegen = !mee && !M.inter && M.opp != null && speeltTegenVriend(M.opp); } catch (e){ return null; }
   if (!mee && !tegen) return null;
   const pos = vriendPos();
@@ -892,9 +955,9 @@ export const rugnummerVeilig = () => { try { return S.M && (S.M.inter || S.M.o23
 export function pitchSpeel(el, a, klaar, opt = {}){
   // (window.__pitchTraag: alleen voor tests, om een trage headless browser elk moment te laten vastleggen)
   const cv = pitchCanvas(el), {sc, st} = animScript(a), snel = (instel().anim === 'snel' ? .5 : 1) * (opt.herhaling ? HERHALING_TRAAG : 1) * ((typeof window !== 'undefined' && window.__pitchTraag) || 1);
-  const T = {geenJuichJ:!!a.dansNa, bord:a.soort === 'wissel' ? {uit:a.uit ?? null, in:a.in ?? null} : null, ents:sc.ents, bal:{...sc.bal}, cam:sc.cam, zoom:opt.herhaling && sc.ents.J ? .55 : sc.zoom, camY:sc.camY, kijkY:sc.kijkY, nr:rugnummerVeilig(), ploegen:ploegen(), rivaal:rivaalInBeeld(sc.ents),
+  const T = {geenJuichJ:!!a.dansNa, bord:a.soort === 'wissel' ? {uit:a.uit ?? null, in:a.in ?? null} : null, ents:sc.ents, bal:{...sc.bal}, cam:sc.cam, zoom:opt.herhaling && sc.ents.J ? .55 : sc.zoom, camY:sc.camY, kijkY:sc.kijkY, nr:rugnummerVeilig(), ploegen:ploegen(), rivaal:rivaalInBeeld(sc.ents, a.type),
     onder:opt.herhaling ? `⟲ HERHALING · ${a.min ?? ''}' · ${S.sp.naam}` : a.onder || (a.soort === 'shootout' ? 'Strafschoppen' : null)};
-  T.vriend = vriendInBeeld(sc.ents, T.rivaal && T.rivaal.id); T.herhaling = !!opt.herhaling; T.coach = !!a.coach; if (a.coach && T.onder) T.onder = vertaal(T.onder); T.snel = snel; T.weer = wedstrijdWeer(); T.publiek = publiekInfo(); // (het weer: game/wedstrijd/weer.js) // (snel: de keepersduik in veld3d duurt even lang als de stap)
+  T.vriend = vriendInBeeld(sc.ents, T.rivaal && T.rivaal.id, a.type); T.herhaling = !!opt.herhaling; T.coach = !!a.coach; if (a.coach && T.onder) T.onder = vertaal(T.onder); T.snel = snel; T.weer = wedstrijdWeer(); T.publiek = publiekInfo(); // (het weer: game/wedstrijd/weer.js) // (snel: de keepersduik in veld3d duurt even lang als de stap)
   let i = -1, t0 = 0, van = null, fx = null, fxT = 0, eind = 0, aanzet = 0, camT = 0;
   const id = (PITCH = {stop:false, klaar}), gen = GEN;
   const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;

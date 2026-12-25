@@ -161,7 +161,8 @@ export function openVenster(soort){
   }
   if (sp.transferlijst && modus === 'normaal') intro += ' Je staat op de transferlijst: je club laat je gaan als je een club kiest.';
   // Je eerste seizoen bij deze club (vertrek.js): nog geen biedingen. De droomclub en het bod via je vriend wachten tot de zomer
-  const eerste = modus === 'normaal' && !terug && nieuwBijClub() && !(sp.o23 && sp.o23.zoek); // (je zaakwaarnemer zoekt een club voor je: dan mag het wel) // (je eerste jaar bij de club: niet verkopen, niet verhuren)
+  const eerste = modus === 'normaal' && !terug && !(soort === 'zomer' && sp.contract <= 0) && nieuwBijClub() && // (is je contract afgelopen, dan ben je vrij om te gaan)
+    !(sp.o23 && sp.o23.zoek); // (je zaakwaarnemer zoekt een club voor je: dan mag het wel) // (je eerste jaar bij de club: niet verkopen, niet verhuren)
   // Net terug van een huurperiode: je eigen club beslist (o23.js terugVanHuur). Wil die je terug of verhuurt die je opnieuw,
   // dan komen er geen andere clubs langs; alleen de huurclub kan je via een koopoptie overnemen. Bij verkoop: de transferlijst
   const naHuur = terug && modus === 'normaal' ? terug.oordeel : null;
@@ -340,7 +341,7 @@ export function blijf(){
   sluitVenster();
 }
 // Geen club (of geen van de clubs die je willen): verder zonder club
-export function zonderClub(){ const V = S.venster; wordClubloos(V.modus === 'weg' || V.clubWilWeg || S.sp.transferlijst ? 'weg' : 'vrij'); sluitVenster(); }
+export function zonderClub(){ const V = S.venster; wordClubloos(V.modus === 'normaal' && V.verlenging ? 'zelf' : V.modus === 'weg' || V.clubWilWeg || S.sp.transferlijst ? 'weg' : 'vrij'); sluitVenster(); }
 // Al zonder club en (nog) niet tekenen
 export function blijfWachten(){ S.verhuisTekst = S.venster.bods.length ? 'Je zegt nee tegen de clubs die zich meldden. Je wacht op iets beters.' : 'Er is nog steeds geen club. Je blijft alleen trainen.'; sluitVenster(); }
 export function sluitVenster(){

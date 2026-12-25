@@ -204,7 +204,7 @@ export function nieuwSpel(naam, pos, herkomst, land, opties = {}){
   S.ss.bekers = nieuweBekers();
   S.selectie = {cijfers:[], g:0, a:0, tegen:[], verhaal:V.id, ...(V.id === 'bewijs' ? {proef:{poging:0, geprobeerd:[]}} : {})}; // (op je 23e: geen selectiedagen maar een proeftraining, proef.js)
   S.slot = opties.slot || 1; // de opslagplek van deze carrière
-  maakJourney(sp, opties.vriend || {}); // je verhaal: jeugdvriend (met de naam en positie die je koos), en opa (journey.js)
+  maakJourney(sp, opties.vriend || {}); // je verhaal: jeugdvriend (met de naam en positie die je koos) (journey.js)
   // Meteen beginnen: de selectiedagen, of op je 23e de proeftraining die je zaakwaarnemer regelt (je vriend speelt dan al bij een club)
   if (V.id === 'bewijs'){ vriendAlBijClub(); nieuweKans(); } else S.fase = 'selectie';
 }

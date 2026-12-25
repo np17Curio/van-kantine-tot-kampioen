@@ -41,7 +41,7 @@ import { gebruik, staminaNaWedstrijd, staminaStart, wisselCheck } from './stamin
 import { eindeNacompetitie, nacompetitie } from '../competitie/nacompetitie.js';
 import { ontvangst, reunieAftrap, reunieMet, reunieMomenten, reunieMomentTekst, reunieNaWedstrijd } from './reunie.js';
 import { leeftijdGroei, nieuweWeek, verhoog } from '../week.js';
-import { animAnderen, animPush, animSoort, animVariant } from '../../render/pitch.js';
+import { animAnderen, animPush, animSoort, animVariant, vervolgVeld } from '../../render/pitch.js';
 import { dansLijst, dansTekst, dansVan, dansVrij, nieuwVrij } from './dansen.js';
 import { talentNaWedstrijd } from '../speler/talent.js';
 import { vrijeTrapGoal } from '../speler/handelsmerk.js';
@@ -455,7 +455,7 @@ export function kies(i){
   let out = (ok ? opt.ok : opt.mis)();
   // Vangnet: ben je met een dribbel langs je man gegaan (de animatie laat dat zien), dan loopt de aanval door met een schietkans
   { const pt = M.pending.type, soortNu = opt.anim ? opt.anim[0] : animSoort(pt, opt.l);
-    if (ok && soortNu === 'dribbel' && !out.next && !out.goal && !out.assist && !out.teamGoal && !out.tegen && !(MOMENTS[pt] && MOMENTS[pt].keeper) && !['opbouw', 'tackle', 'verdedigen'].includes(pt)) out = {...out, next:'rand'}; }
+    if (ok && soortNu === 'dribbel' && !out.next && !out.klaar && !out.goal && !out.assist && !out.teamGoal && !out.tegen && !(MOMENTS[pt] && MOMENTS[pt].keeper) && !['opbouw', 'tackle', 'verdedigen'].includes(pt)) out = {...out, next:'rand'}; }
   if (out.vriend) zetVriendBand(out.vriend);
   if (out.maat && M.maatTegen) zetMaatBand(M.maatTegen.id, out.maat);
   if (opt.toon && !M.gesimuleerd) toonMeter(opt.toon); // je karakter: rustig of heethoofd (niet bij een gesimuleerde wedstrijd)
@@ -473,7 +473,7 @@ export function kies(i){
     if (out.redding){ S.ss.red = (S.ss.red || 0) + 1; S.car.red = (S.car.red || 0) + 1; M.reddingen = (M.reddingen || 0) + 1; }
     if (schot) animPush(M, {type:out.tegen ? 'tegenGoal' : 'tegenKans', soort:out.tegen ? 'tegenGoal' : 'tegenKans', variant:pt === 'hogeBal' ? 'kop' : pt === 'penaltyKeeper' ? 'pen' : 'combi', einde:out.tegen ? null : 'redding', jijKeeper:true, ok, geel:!!out.geel});
     else animPush(M, {type:'opbouw', label:opt.l, soort:/Lange|Ver weg|uitgooien|tribune/.test(opt.l) ? 'lang' : 'kort', variant:'normaal', ok, keeperUit:true, tegen:!!out.tegen, assist:!!out.assist, geel:!!out.geel});
-  } else { const soort = opt.anim ? opt.anim[0] : animSoort(M.pending.type, opt.l); if (soort) animPush(M, {type:M.pending.type, label:opt.l, soort, variant:opt.anim ? opt.anim[1] : animVariant(M.pending.type, opt.l), ok, goal:ruwGoal, dansNa:ruwGoal && !out.rood, varCheck:!!varWacht, assist:!!out.assist, team:!!out.teamGoal, tegen:!!out.tegen, geel:!!out.geel, rood:!!out.rood}); }
+  } else { const soort = opt.anim ? opt.anim[0] : animSoort(M.pending.type, opt.l); if (soort) animPush(M, {type:M.pending.type, label:opt.l, soort, variant:opt.anim ? opt.anim[1] : animVariant(M.pending.type, opt.l), ok, goal:ruwGoal, next:out.next || undefined, veld:M.pending.veld || undefined, dansNa:ruwGoal && !out.rood, varCheck:!!varWacht, assist:!!out.assist, team:!!out.teamGoal, tegen:!!out.tegen, geel:!!out.geel, rood:!!out.rood}); }
   gebruik(M, opt);
   const keeperM = MOMENTS[M.pending.type] && MOMENTS[M.pending.type].keeper; // (een keeper heeft veel momenten: niet elke redding geeft focus, anders zit hij altijd in de flow)
   const fVoor = S.sp.focus ?? 65; if (ok){ if (!keeperM || rnd() < .35) focusBoost(1); } else mod('focus', -1 * pers('focusMis'));
@@ -515,7 +515,8 @@ export function kies(i){
   if (out.goal && !M.rood){ openDans(M, m, out.next && (M.us - M.them < 4 || ['eenOpEen', 'penalty'].includes(out.next)) ? out.next : null); return; }
   if (out.next && !M.rood && (M.us - M.them < 4 || ['eenOpEen', 'penalty'].includes(out.next))){ // (bij een ruime voorsprong geen extra scoremoment meer, behalve als je al door bent)
     // Vervolgactie in dezelfde aanval: zelfde minuut, zodat het verslag op volgorde blijft
-    M.pending = bouwMoment(out.next);
+    const van = M.anim !== animVoor ? M.anim : null;
+    M.pending = bouwMoment(out.next, van); { const veld = vervolgVeld(van, out.next); if (veld) M.pending.veld = veld; } // (iedereen staat waar de vorige actie eindigde)
     return;
   }
   verderSpelen();

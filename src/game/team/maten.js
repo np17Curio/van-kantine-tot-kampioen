@@ -85,6 +85,21 @@ function verhuis(m, naar){
 // Hij of zij (een teamgenoot in jouw wereld)
 const H = () => team.Hij;
 
+// ---------- geblesseerd: hij speelt niet, tot m.blessure (weken) op 0 staat ----------
+export const maatGeblesseerd = m => {
+  // (oude opslag: hij meldde vorige zomer zijn kruisband, maar speelde gewoon door)
+  if (m.blessure === undefined) m.blessure = m.zwaar != null && m.zwaar === S.jaar - 1 && S.ronde < 18 ? 18 - S.ronde : 0;
+  return isActief(m) && m.blessure > 0;
+};
+export const maatBlessure = id => { const m = ((S.maten && S.maten.lijst) || []).find(x => x.id === id); return !!m && maatGeblesseerd(m); };
+// Ook in de selectie van zijn club: startElf laat geblesseerden weg
+function zetBles(m){ const c = clubVan(m); if (c == null) return; const x = selectie(c).find(y => y.n === m.n && (y.v || '') === (m.v || '') && !y.vriend && !y.rivaal); if (x && ((x.bles || 0) > 0 || m.blessure > 0)) x.bles = m.blessure; }
+function herstelWeek(m){
+  if (!maatGeblesseerd(m)) return;
+  m.blessure--; zetBles(m);
+  if (m.blessure <= 0){ notitie(m, 'Terug na een zware knieblessure.'); appje(m, 'Eindelijk weer fit! Mijn knie houdt het 💪 Ik mag weer spelen.', ['Top nieuws! Welkom terug 🙌', 'Rustig opbouwen, hè.']); }
+}
+
 // ---------- een bericht van een maat (met een antwoord: dat geeft band) ----------
 function appje(m, tekst, antw = ['Gefeliciteerd! 🙌', 'Haha, top.']){
   const b = stuurBericht({van:naamVan(m), tekst, soort:'team', icoon:'⚽', antw:antw.map((l, i) => ({l, moraal:i === 0 ? 1 : 0}))});
@@ -101,7 +116,7 @@ function leesAntwoorden(m){
 export function matenWeek(eerste){
   if (eerste || !S || !S.sp || S.trainer) return;
   const M = maten(); if (!M) return;
-  for (const m of M.lijst){ leesAntwoorden(m); if (samen(m)) m.band = Math.round(band(m.n)); }
+  for (const m of M.lijst){ herstelWeek(m); leesAntwoorden(m); if (samen(m)) m.band = Math.round(band(m.n)); }
   tegenstanderMelding(M);
   // af en toe een los appje, of iets kleins uit hun leven (niet elke week: om de 3 tot 7 weken één maat)
   if ((S.weekNr || 0) < (M.volgende || 0)) return;
@@ -110,10 +125,12 @@ export function matenWeek(eerste){
   const r = rnd();
   if (isActief(m) && !m.getrouwd && m.lft >= 24 && r < .12){ m.getrouwd = true; notitie(m, `Trouwt.`); appje(m, `Ik ga trouwen!! 💍 En jij komt natuurlijk. Geen smoesjes.`, ['Natuurlijk ben ik erbij!', 'Eh… ik kijk even of ik kan.']); return; }
   if (m.getrouwd && m.kinderen < 3 && r < .22){ m.kinderen++; notitie(m, m.kinderen === 1 ? 'Wordt voor het eerst ouder.' : `Krijgt een ${m.kinderen}e kindje.`); appje(m, m.kinderen === 1 ? `Ik ben ${vrouwenWereld() ? 'moeder' : 'vader'} geworden! 👶 Slaap is voor later.` : `Nummer ${m.kinderen} is er! Het wordt druk thuis 😅`); return; }
-  // gewoon even contact
+  // (geblesseerd: dan gaat het over zijn herstel)
+  if (maatGeblesseerd(m)){ const [t, a, b] = pick([[`Weer een dag alleen in de krachthonk… mijn knie wordt sterker, maar het duurt zo lang 😩`, 'Hou vol! Je komt sterker terug 💪', 'Sterkte.'], [`Nog ongeveer ${m.blessure} weken, zegt de fysio. Ik mis het veld zo erg.`, 'Aftellen maar! Ik kom snel langs 🙌', 'Dat valt mee toch?'], ['Vandaag voor het eerst weer een stukje gefietst. Kleine stapjes 🚴', 'Lekker bezig! Rustig aan opbouwen 💪', 'Mooi.']]); appje(m, t, [a, b]); return; }
+  // gewoon even contact (speelt hij nu bij jou, dan appt hij al mee met je teamgenoten: telefoon-bronnen.js maatBericht)
+  if (isActief(m) && samen(m)) return;
   // (elk appje met zijn eigen antwoorden: [tekst, warm antwoord, kort antwoord])
-  const nu = isActief(m) ? (samen(m) ? [[`Morgen weer vroeg op de training… jij ook zo kapot?`, 'Ik kan geen stap meer zetten 😂 Tot morgen!', 'Valt mee.'], [`Wie heeft mijn shampoo gepakt in de kleedkamer? 😤`, 'Haha, ik was het niet! Kijk eens bij de jonge honden 😂', 'Geen idee.'], [`Zin om na de training te gamen?`, 'Zeker! Ik ga je inmaken 🎮', 'Vandaag niet.']]
-    : [[`Hoe is het daar bij ${S.sp.clubloos ? 'jou' : CLUBS[S.sp.club] ? CLUBS[S.sp.club].n : 'jou'}? Ik mis onze tijd samen.`, 'Ik mis jou ook, maat! Het gaat goed hier.', 'Gaat prima.'], [`Zag je laatste wedstrijd. Niet slecht, maat 😉`, 'Haha dank je! Van jou geleerd 😉', 'Thanks.'], [`Hier bij ${m.clubNaam} is het prima. Wanneer spreken we weer af?`, 'Na het seizoen! Ik trakteer 🍻', 'Ooit.']])
+  const nu = isActief(m) ? ([[`Hoe is het daar bij ${S.sp.clubloos ? 'jou' : CLUBS[S.sp.club] ? CLUBS[S.sp.club].n : 'jou'}? Ik mis onze tijd samen.`, 'Ik mis jou ook, maat! Het gaat goed hier.', 'Gaat prima.'], [`Zag je laatste wedstrijd. Niet slecht, maat 😉`, 'Haha dank je! Van jou geleerd 😉', 'Thanks.'], [`Hier bij ${m.clubNaam} is het prima. Wanneer spreken we weer af?`, 'Na het seizoen! Ik trakteer 🍻', 'Ooit.']])
     : [[`Ik zat net te kijken naar beelden van vroeger. Wat waren we jong 😂`, 'Haha, en wat een kapsels hadden we 😂', 'Haha ja.'], [`Mis het voetbal soms wel, hoor. Geniet ervan zolang het kan.`, 'Doe ik, maat. Kom eens kijken!', 'Zal ik doen.'], m.rol === 'trainer' ? [`Trainer zijn is zwaarder dan ik dacht. Respect voor al die trainers die we gek maakten.`, 'Haha, karma 😂 Je doet het vast goed!', 'Succes ermee.'] : [`Kom je een keer langs? Ik ben benieuwd hoe het met je gaat.`, 'Graag! Ik kom na het seizoen langs.', 'Als ik tijd heb.']];
   const [tekst, warm, kort] = pick(nu); appje(m, tekst, [warm, kort]);
 }
@@ -125,11 +142,13 @@ function tegenstanderMelding(M){
   if (!fx || fx.opp == null) { M.tegen = null; return; }
   const sl = `${S.jaar}-${S.ronde}`;
   const tegen = M.lijst.filter(m => (isActief(m) && clubVan(m) === fx.opp) || (m.rol === 'trainer' && rolClubId(m) === fx.opp));
-  M.tegen = tegen.length ? {jaar:S.jaar, ronde:S.ronde, opp:fx.opp, namen:tegen.map(m => m.id)} : null;
+  const speelt = tegen.filter(m => !maatGeblesseerd(m)); // (geblesseerd: dan staat hij niet tegenover je)
+  M.tegen = speelt.length ? {jaar:S.jaar, ronde:S.ronde, opp:fx.opp, namen:speelt.map(m => m.id)} : null;
   for (const m of tegen){
     if (m.gezien[sl]) continue; m.gezien = {[sl]:1}; // (alleen de laatste onthouden)
     const club = CLUBS[fx.opp].n;
-    if (isActief(m)) appje(m, `Zondag staan we tegenover elkaar! ${club} tegen jou… ik ga je geen meter ruimte geven 😈`, ['Ik ga je pijn doen, maat 😂', 'Succes, maar niet te veel.']);
+    if (maatGeblesseerd(m)) appje(m, `Zondag speel je tegen ${club}, maar ik kan niet meedoen met die knie 😩 Ik zit op de tribune.`, ['Balen! Ik kom na afloop even naar je toe 🙌', 'Sterkte met je herstel.']);
+    else if (isActief(m)) appje(m, `Zondag staan we tegenover elkaar! ${club} tegen jou… ik ga je geen meter ruimte geven 😈`, ['Ik ga je pijn doen, maat 😂', 'Succes, maar niet te veel.']);
     else appje(m, `Zondag sta ik met ${club} langs de lijn tegen jullie. Ik ken al je trucjes, dus pas maar op 😉`, ['Ik heb nieuwe trucjes, coach.', 'Laat je spelers maar zweten.']);
   }
 }
@@ -137,7 +156,7 @@ function tegenstanderMelding(M){
 export function matenVerslag(){
   const M = S && S.maten, W = S && S.M; if (!M || !M.tegen || !W) return null;
   if (M.tegen.jaar !== S.jaar || M.tegen.ronde !== S.ronde || (W.opp != null && W.opp !== M.tegen.opp)) return null;
-  const lijst = M.lijst.filter(m => M.tegen.namen.includes(m.id)); if (!lijst.length) return null;
+  const lijst = M.lijst.filter(m => M.tegen.namen.includes(m.id) && !maatGeblesseerd(m)); if (!lijst.length) return null;
   const m = lijst[0];
   if (!isActief(m)) return `Langs de andere lijn staat je oude maat ${naamVan(m)}, nu trainer. Jullie geven elkaar een stevige hand.`;
   return pick([`Voor de aftrap geven jij en ${naamVan(m)} elkaar een knuffel. Daarna is het even geen vriendschap.`,
@@ -150,7 +169,7 @@ export function matenVerslag(){
 export function maatTegenstander(){
   const M = S && S.maten, W = S && S.M; if (!M || !M.tegen || !W || W.inter || W.o23 || W.proef || W.selectie) return null;
   if (M.tegen.jaar !== S.jaar || M.tegen.ronde !== S.ronde || (W.opp != null && W.opp !== M.tegen.opp)) return null;
-  return M.lijst.find(m => M.tegen.namen.includes(m.id) && isActief(m) && clubVan(m) === M.tegen.opp) || null;
+  return M.lijst.find(m => M.tegen.namen.includes(m.id) && isActief(m) && !maatGeblesseerd(m) && clubVan(m) === M.tegen.opp) || null;
 }
 const maatOp = id => (S.maten && S.maten.lijst.find(m => m.id === id)) || null;
 export const maatNaam = id => { const m = maatOp(id); return m ? m.voor : 'je oude maat'; };
@@ -182,16 +201,18 @@ export function matenSeizoen(){
   }
 }
 function actiefSeizoen(m){
+  if (m.blessure > 0 || m.blessure === undefined){ m.blessure = 0; zetBles(m); } // (een oude blessure is na dit seizoen voorbij)
   // groeien of wegzakken
   const d = m.lft <= 23 ? randInt(1, 4) : m.lft <= 28 ? randInt(-1, 2) : m.lft <= 31 ? randInt(-2, 0) : randInt(-4, -1);
   m.k = clamp(m.k + d, 30, 95);
   if (d >= 3) notitie(m, `Breekt door: klasse ${m.k}.`);
   // zwaar geblesseerd
-  if (rnd() < .07){ m.k = clamp(m.k - randInt(3, 6), 30, 95); m.zwaar = S.jaar; notitie(m, 'Zware knieblessure: maanden aan de kant.');
+  if (rnd() < .07){ m.k = clamp(m.k - randInt(3, 6), 30, 95); m.zwaar = S.jaar; m.blessure = randInt(16, 22); zetBles(m); notitie(m, 'Zware knieblessure: maanden aan de kant.');
     appje(m, `Kruisband… 😞 Ik lig er zeker een half jaar uit.`, ['Sterkte, ik kom langs!', 'Je komt sterker terug.']); }
   // stoppen
   const stopKans = m.lft >= 37 ? 1 : m.lft >= 33 ? .25 + (m.lft - 33) * .15 : m.zwaar === S.jaar && m.lft >= 30 ? .3 : 0;
   if (rnd() < stopKans){ stop(m); return; }
+  if (m.blessure > 0) return; // (net zwaar geblesseerd: geen club koopt hem nu)
   // een transfer
   const s = clubVan(m) != null ? CLUBS[clubVan(m)].s : m.k;
   const R = S.sp.rivaal, rivClub = R && !R.gestopt && R.club != null && CLUBS[R.club] && R.club !== S.sp.club ? R.club : null;
@@ -272,6 +293,7 @@ export function weigerMaat(){ const M = S.maten; if (!M || !M.aanbod) return; co
 
 // Een korte zin over waar een maat nu is (voor de kaartjes en de carrière-tegel)
 export function waarNu(m){
+  if (maatGeblesseerd(m)) return `Geblesseerd aan zijn knie bij ${m.clubNaam}: nog ${m.blessure} ${m.blessure === 1 ? 'week' : 'weken'}`.replace('zijn', team.zijn);
   if (isActief(m)) return samen(m) ? `Je teamgenoot bij ${m.clubNaam}` : `Speelt bij ${m.clubNaam}${m.land !== thuisLand() ? ` (${m.land})` : ''}`;
   if (m.rol === 'trainer') return `Trainer van ${m.rolClubNaam}`;
   if (m.rol === 'assistent') return `Jouw assistent-trainer`;

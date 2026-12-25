@@ -3,10 +3,10 @@ import { clamp, geldTxt, pick, randInt, rnd } from '../core/utils.js';
 import { isVrouw, pa, partnerVrouw, vr as vw } from '../core/geslacht.js';
 import { stuurBericht, telefoon, registreerActie } from './telefoon.js';
 import { UIT_EXTRA } from '../data/appjes-extra.js';
-import { bijJou as vriendBijJou, vriendActief, vriendClubNaam, vriendContact, vriendGestopt, zetBand as zetVriendBand } from './speler/journey.js';
+import { bijJou as vriendBijJou, vriendActief, vriendClubNaam, vriendContact, vriendGeblesseerd, vriendGestopt, zetBand as zetVriendBand } from './speler/journey.js';
 import { mijnAgent } from './transfers/zaakwaarnemer.js';
 import { kandidaatClubs } from './transfers/transfers.js';
-import { isActief, naamVan, samen } from './team/maten.js';
+import { isActief, maatBlessure, naamVan, samen } from './team/maten.js';
 import { band as kkBand, zetBand as kkZetBand } from './team/kleedkamer.js';
 import { selectie } from './competitie/spelers.js';
 import { ouders, woontBijOuders } from './prive/familie.js';
@@ -71,7 +71,13 @@ export const isContact = van => !!contact(van);
 /* ---------- de band met iemand ---------- */
 // Een maat: nog in jouw team (samen), bij een andere club (elders), of gestopt (met een nieuwe rol). Teamgenoten die je ooit appten (zonder maat-id) tellen als "in je team".
 // Teamgenoten in je contacten die nu bij jouw club spelen (telefoon-bronnen.js: zij appen je ook zelf)
-export const teamgenotenOpApp = () => contacten().filter(c => c.soort === 'maat' && metJou(c));
+export const teamgenotenOpApp = () => contacten().filter(c => c.soort === 'maat' && metJou(c) && !eruit(c)); // (wie geblesseerd is, appt niet over de training of zaterdag)
+// Ligt je vriend of (oud-)ploegmaat er met een blessure uit? Dan geen appjes over wedstrijden en trainingen, wel over het herstel
+const eruit = c => c.soort === 'vriend' ? vriendGeblesseerd() : c.soort === 'maat' && c.maat != null && maatBlessure(c.maat);
+const NIET_GEBLESSEERD = {vriend:['extra', 'rijden', 'opstelling', 'succes', 'club', 'kijken', 'karten'], maat:['drinken', 'nieuweClub', 'trainerElders', 'duel', 'trainer', 'afwerken', 'compliment', 'bus', 'tips', 'steun', 'wedden']};
+const HERSTEL = {l:'🩹 Vragen hoe het herstel gaat', als:c => eruit(c), jij:['Hoe gaat het met je blessure? Doe je rustig aan?', 'Sterkte met je herstel! Kan ik iets voor je doen? 🙏'],
+  re:[['Gaat wel.', 'Langzaam.'], ['Elke week een beetje beter 💪 Lief dat je het vraagt!', 'Het duurt lang, maar ik kom sterker terug 🙌']], band:[2, 4], moraal:1};
+const past = (c, k, o) => (!o.als || o.als(c)) && !(eruit(c) && (NIET_GEBLESSEERD[c.soort] || []).includes(k));
 const jong = () => ((S.sp && S.sp.leeftijd) || 18) < 18;
 const metJou = c => { const m = maatVan(c); return isSpeler() && (m ? samen(m) : true); };
 const maatElders = c => { const m = maatVan(c); return !!(m && isActief(m) && !(isSpeler() && samen(m))); };
@@ -392,17 +398,18 @@ for (const [s, l] of Object.entries(UIT_EXTRA)) for (const [k, o] of Object.entr
   if (!OPTIES[s] || OPTIES[s][k]) continue;
   OPTIES[s][k] = s === 'maat' ? {...o, als:c => metJou(c)} : s === 'agent' ? {...o, als:() => isSpeler()} : o;
 }
+OPTIES.vriend.herstel = OPTIES.maat.herstel = HERSTEL;
 function opties(c){ return OPTIES[c.soort] || {}; }
 export const appOver = van => { const c = contact(van); if (!c || !c.app) return 0; return Math.max(0, APP_MAX - (st().app[van] || 0)); };
 export function appOpties(van){
   const c = contact(van); if (!c || !c.app || appOver(van) <= 0) return [];
-  return Object.entries(opties(c)).filter(([, o]) => !o.als || o.als(c)).map(([k, o]) => ({k, l:o.l}));
+  return Object.entries(opties(c)).filter(([k, o]) => past(c, k, o)).map(([k, o]) => ({k, l:o.l}));
 }
 
 // Jouw appje, het effect en de reactie van de ander (soms met een vraag terug). Geeft de reactie terug (of null).
 export function stuurAan(van, k){
   const c = contact(van); if (!c || !c.app || appOver(van) <= 0) return null;
-  const o = opties(c)[k]; if (!o || (o.als && !o.als(c))) return null;
+  const o = opties(c)[k]; if (!o || !past(c, k, o)) return null;
   const s = st(); s.app[van] = (s.app[van] || 0) + 1; gesproken(van);
   // opnieuw beginnen met een ex: flirt.js (hervatFlirt) stuurt jouw appje en de reactie
   if (o.hervat){ hervatFlirt(van, {gevoel:bandVan(c)}); const t = [...telefoon().berichten].reverse().find(b => b.van === van && !b.eigen); return t ? t.tekst : null; }
@@ -424,7 +431,7 @@ export function stuurAan(van, k){
   // soms een vraag terug (bij een warme band vaker)
   if (c.soort === 'maat') VRAAG.nietSamen = !metJou(c); // (een oud-ploegmaat vraagt niet naar jullie training)
   const vr = c.soort === 'partner' ? VRAAG.partner.filter(pastBijWonen) : VRAAG[c.soort];
-  if (vr && vr.length && !boos && rnd() < (w ? .35 : .15)){
+  if (vr && vr.length && !boos && !eruit(c) && rnd() < (w ? .35 : .15)){
     const [t, wa, kort] = pick(vr);
     zeg(c, t, [{l:wa, moraal:1, actie:'contact', contact:{van, n:2}, sim:true}, {l:kort, actie:'contact', contact:{van, n:-1}}]);
   }

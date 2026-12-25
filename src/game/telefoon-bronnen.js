@@ -1,8 +1,8 @@
 import { S, club } from '../core/state.js';
-import { pick, rnd } from '../core/utils.js';
+import { pick, randInt, rnd } from '../core/utils.js';
 import { AANTAL_RONDES, CLUBS, WINTER } from '../data/gegevens.js';
 import { fixture } from './competitie/competitie.js';
-import { vriendActief, vriendClubNaam, vriendContact, vriendGestopt } from './speler/journey.js';
+import { vriendActief, vriendClubNaam, vriendContact, vriendGeblesseerd, vriendGestopt } from './speler/journey.js';
 import { mijnAgent } from './transfers/zaakwaarnemer.js';
 import { stuurBericht, telefoon } from './telefoon.js';
 import { rol } from './prive/rol.js';
@@ -16,7 +16,7 @@ import { PARTNER_BOOS, PARTNER_GOAL, PARTNER_NORMAAL, VRIEND_GOAL, VRIEND_KOEL, 
 /* ===================== Telefoon: wat er elke week binnenkomt ===================== */
 // telefoonWeek() (één keer per week, vanuit game/week.js) zet bestaande dingen om in berichten: een appje van je beste vriend,
 // je partner (lief of boos, afhankelijk van jullie band), je ouders als je jong bent, de club (de volgende wedstrijd, je contract),
-// je zaakwaarnemer en een krantenkop. Niet spammen: hooguit drie per week (een krantenkop telt mee).
+// je zaakwaarnemer. Niet spammen: hooguit één los appje per keer, en daarna is het een paar weken stil (rustig).
 
 const naamClub = id => (CLUBS[id] && CLUBS[id].n) || 'de tegenstander';
 
@@ -85,6 +85,13 @@ function vriendBericht(w){
     ['Ben je me vergeten nu je zo belangrijk bent? 😅', 'Nooit! Sorry dat ik zo weinig van me laat horen.', 'Doe niet zo raar.'],
     ...VRIEND_KOEL, ...VRIEND_KOEL2,
   ], n);
+  // (hij ligt er met een blessure uit: dan heeft hij het niet over zijn eigen wedstrijden)
+  else if (vriendGeblesseerd()) x = kies([
+    ['Weer een ochtend bij de fysio. Ik ken het plafond daar inmiddels uit mijn hoofd 😩', 'Haha, hou vol! Je komt sterker terug 💪', 'Sterkte.'],
+    ['Naar voetbal kijken vanaf de bank is het ergste wat er is. Scoor jij er een voor mij?', 'Komt goed! De volgende is voor jou ❤️', 'Ik doe mijn best.'],
+    ['Ik heb alle series al gezien. Heb jij nog een tip? 📺', 'Ik stuur je een lijstje! En ik kom snel langs 🍿', 'Nee, sorry.'],
+    ['De fysio zegt dat het goed gaat met mijn herstel. Nog even geduld...', 'Goed nieuws! Niet te snel willen, hè 🙏', 'Mooi.'],
+  ], n);
   else x = kies([
     ['Zin om na het seizoen weer eens ouderwets te gamen?', 'Zeker! Jij gaat weer verliezen 😎', 'Misschien, ik zie wel.'],
     ['Weet je nog dat we op het veldje achter school speelden? Kijk ons nu.', 'Wie had dat gedacht hè 😄 Mooie tijd was dat.', 'Haha ja.'],
@@ -152,7 +159,8 @@ function clubBericht(){
 // Een teamgenoot (een maat uit je contacten die bij jouw club speelt)
 function maatBericht(){
   let l = []; try { l = teamgenotenOpApp(); } catch {} if (!l.length) return null;
-  const c = pick(l), x = kies([...MAAT_EXTRA, ...MAAT_EXTRA2]);
+  const c = pick(l), x = kies([...MAAT_EXTRA, ...MAAT_EXTRA2,
+    [`Morgen weer vroeg op de training… jij ook zo kapot?`, 'Ik kan geen stap meer zetten 😂 Tot morgen!', 'Valt mee.'], [`Wie heeft mijn shampoo gepakt in de kleedkamer? 😤`, 'Haha, ik was het niet! Kijk eens bij de jonge honden 😂', 'Geen idee.'], [`Zin om na de training te gamen?`, 'Zeker! Ik ga je inmaken 🎮', 'Vandaag niet.']]);
   return {van:c.van, soort:'team', icoon:c.icoon || '⚽', tekst:x.tekst, antw:[{l:x.warm, moraal:2}, {l:x.kort, moraal:0}]};
 }
 function agentBericht(){
@@ -193,15 +201,22 @@ function rolBericht(){
   const x = kies(wie[0] === 'partner' ? passendeAppjes(R.partner) : R[wie[0]], wie[1]);
   return {van:wie[1], soort:wie[2], icoon:wie[3], tekst:x.tekst, antw:antwoorden(x, wie[0] === 'vriend' ? 'vriend' : wie[0], [1, 3], [0, -2])};
 }
+// Na een los appje blijft het 2 tot 4 weken stil. En kreeg je deze week al een appje van iemand anders, dan komt er niks bij
+function rustig(t){
+  if (t.rust > 0){ t.rust--; return true; }
+  return t.berichten.some(b => !b.eigen && b.soort !== 'media' && b.jaar === S.jaar && b.ronde === S.ronde);
+}
+const stuurLos = (t, b) => { stuurBericht(b); t.rust = randInt(2, 4); };
 // Na je spelerscarrière (trainer, clubeigenaar): alleen je vriend, je partner en je ouders, geen club of zaakwaarnemer
 export function priveTelefoonWeek(){
   if (!S || !S.sp) return;
   const t = telefoon(), sleutel = `p${S.jaar}-${S.ronde}-${S.weekNr || 0}`;
   if (t.week === sleutel) return; t.week = sleutel;
+  if (t.rust > 0){ t.rust--; return; }
   let n = 0;
   for (const [kans, f] of [[.35, rolBericht], [.25, vriendBericht], [S.sp.relatie && (S.sp.relatie.band ?? 50) < 35 ? .5 : .25, partnerBericht], [.25, oudersBericht]]){
     if (n >= 1 || rnd() > kans) continue;
-    try { const b = f(null); if (b){ stuurBericht(b); n++; } } catch {}
+    try { const b = f(null); if (b){ stuurLos(t, b); n++; } } catch {}
   }
 }
 export function telefoonWeek(){
@@ -209,8 +224,11 @@ export function telefoonWeek(){
   const t = telefoon(), sleutel = `${S.jaar}-${S.ronde}`;
   if (t.week === sleutel) return; t.week = sleutel;
   const w = sindsVorigeWeek(t);
-  // kandidaten met een kans; de eerste twee die "vallen" komen binnen, 
-  const kand = [
+  // Loopt je contract af, dan hoor je dat altijd van je club (dat is geen los appje)
+  if (S.sp.contract <= 1 && !S.sp.clubloos && (S.ronde === WINTER || S.ronde === AANTAL_RONDES - 6)){ const b = clubBericht(); if (b){ stuurLos(t, b); return; } }
+  if (rustig(t)) return;
+  // Wie stuurt er iets? Hoe hoger het gewicht, hoe groter de kans (scoorde je, dan vaak je beste vriend). Heeft die niks te melden, dan de volgende
+  const over = [
     [w && (w.goals > 0 || (w.cijfer != null && w.cijfer < 5.5)) ? .9 : .4, vriendBericht],
     [S.sp.relatie && (S.sp.relatie.band ?? 50) < 35 ? .7 : .35, partnerBericht],
     [.35, oudersBericht],
@@ -220,10 +238,10 @@ export function telefoonWeek(){
   ];
   // (niet twee keer achter elkaar precies hetzelfde bericht van dezelfde afzender)
   const herhaling = b => { const vorige = [...t.berichten].reverse().find(x => x.van === b.van); return vorige && vorige.tekst === b.tekst; };
-  let n = 0;
-  for (const [kans, f] of kand){
-    if (n >= 2) break;
-    if (rnd() > kans) continue;
-    const b = f(w); if (b && !herhaling(b)){ stuurBericht(b); n++; }
+  while (over.length){
+    let r = rnd() * over.reduce((n, k) => n + k[0], 0), i = 0;
+    while (i < over.length - 1 && (r -= over[i][0]) > 0) i++;
+    const b = over.splice(i, 1)[0][1](w);
+    if (b && !herhaling(b)){ stuurLos(t, b); return; }
   }
 }

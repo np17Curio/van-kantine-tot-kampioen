@@ -20,7 +20,7 @@ export const goal = (t, d) => ({t, d, goal:true});
 export function assistKans(p, intro){
   const P = ploeg(S.M), sx = P ? gewogen(P, 'g') : null, n = P ? sx.n : pick(TEAMGENOTEN);
   if (rnd() < p) return {t:`${intro} ${n}, die hem binnenschuift!`, d:1.0, assist:true, scorer:sx};
-  return {t:`${intro} ${n}, maar ${team.hij} mist.`, d:.2};
+  return {t:`${intro} ${n}, maar ${team.hij} mist.`, d:.2, klaar:true}; // (klaar: de aanval is voorbij, er komt geen vervolg)
 }
 export function tegenKans(p, tGoal, tRed, d1, d2){ return rnd() < p ? {t:tGoal, d:d1, tegen:true} : {t:tRed, d:d2}; }
 
@@ -58,7 +58,7 @@ export const MOMENTS = {
     {get l(){ return `Wachten tot ${team.hij} gaat liggen`; }, st:'kalm', schot:true, b:58, ok:()=>goal('IJskoud. Je wacht tot de keeper gaat liggen en tikt hem erover.', 1.4), mis:()=>({t:'Je wacht te lang. Een verdediger haalt je nog in.', d:-.4})}]},
   counter:{teksten:['Je verovert de bal op eigen helft. De tegenstander staat helemaal open: er ligt een counter klaar.','Hun corner wordt weggekopt en de bal komt bij jou. Drie tegen twee!'], opts:[
     {l:'Lange bal op de spits', st:'pas', b:62, ok:()=>assistKans(.6, 'Je lange bal valt precies voor de voeten van'), mis:()=>({t:'Je lange bal rolt over de achterlijn.', d:-.3})},
-    {l:'Zelf oprukken', st:'cond', b:55, ok:()=>({t:'Je sprint met de bal over het hele veld!', d:.3, next:'rand'}), mis:()=>({t:'Je wordt ingehaald en de bal is weg.', d:-.2})},
+    {l:'Zelf oprukken', st:'cond', b:66, ok:()=>({t:'Je sprint met de bal over het hele veld!', d:.3, next:'eenOpEen'}), mis:()=>({t:'Je wordt ingehaald en de bal is weg.', d:-.2})},
     {l:'Veilig breed', st:'pas', b:40, ok:()=>({t:'Rustig balbezit. De trainer klapt in zijn handen.', d:.1}), mis:()=>({t:'Zelfs je veilige pass gaat mis. Oei.', d:-.4})},
     {l:'Diepe bal in de loop', st:'pas', b:58, ok:()=>assistKans(.5, 'Een diepe bal in de loop van'), mis:()=>({t:'Je bal is te hard. Doelpuntje voor de keeper.', d:-.2})},
     {l:'Bal doorlaten met hakje', st:'drib', b:66, ok:()=>({t:'Je laat de bal slim door en bent je tegenstander voorbij!', d:.4, next:'eenOpEen'}), mis:()=>({t:'Je hakje mislukt. Weg counter.', d:-.4})},
@@ -217,7 +217,7 @@ MOMENTS.vriendKeeperUit = {
   get teksten(){ return [`${vn()} plukt een voorzet uit de lucht en gooit de bal meteen naar jou uit.`, `${vn()} redt, staat op en zoekt jou al: "Gaan!"`]; },
   opts:[
     {l:'Kaatsen en de counter in', st:'pas', b:54, toon:'bal', ok:()=>({t:`Eén keer kaatsen en jullie staan ineens met drie tegen twee. ${vn()} steekt ${vr.zijn} duim op vanuit ${vr.zijn} doel.`, d:.3, next:'counter', vriend:1}), mis:()=>({t:'Je kaatsbal komt niet aan. Bal kwijt.', d:-.2})},
-    {l:'Zelf oprukken', st:'cond', b:56, toon:'fel', ok:()=>({t:'Je neemt de bal mee en sprint over het halve veld.', d:.3, next:'rand'}), mis:()=>({t:'Je wordt ingehaald en de bal is weg.', d:-.2})},
+    {l:'Zelf oprukken', st:'cond', b:56, toon:'fel', ok:()=>({t:'Je neemt de bal mee en sprint over het halve veld.', d:.3, next:'counter'}), mis:()=>({t:'Je wordt ingehaald en de bal is weg.', d:-.2})},
     {get l(){ return `Terug naar ${vn()}, rustig opbouwen`; }, st:'pas', b:36, toon:'kalm', ok:()=>({t:`Rustig terug naar ${vn()}. Jullie hebben dit duizend keer gedaan. De trainer knikt.`, d:.1, vriend:2}), mis:()=>({t:`Je terugspeelbal is te zacht, ${vn()} moet er vol voor gaan. "Pas op, ${ik.knul}!"`, d:-.3, vriend:-1})},
     {l:'Om een lange bal vragen', st:'afw', b:62, toon:'fel', ok:()=>({t:`${vn()} trapt hem precies in je loop, zoals vroeger. Je bent alleen door!`, d:.4, next:'eenOpEen', vriend:1}), mis:()=>({t:'De lange bal is net te lang. Doeltrap.', d:-.1})}]};
 // Je vriend staat in het doel van de tegenstander (jij speelt in het veld)
@@ -340,13 +340,23 @@ export function kans(opt){
 }
 export function risico(p){ return p > .7 ? ['Veilig','r-veilig'] : p >= .45 ? ['Gemiddeld','r-gem'] : ['Riskant','r-riskant']; }
 export const KAART_MOMENTEN = ['tackle', 'opstootje', 'provocatie', 'verdedigen'];
-export function bouwMoment(type){
-  const d = MOMENTS[type];
+// Het vervolg op je vorige actie heeft zijn eigen tekst, zodat het aansluit op wat je net deed (van: de animatie van die actie)
+function vervolgTekst(type, van){
+  const drib = van.soort === 'dribbel';
+  if (type === 'eenOpEen' && drib) return ['Je hebt iedereen achter je gelaten. Alleen de keeper staat nog voor je!', 'De verdedigers zijn uitgespeeld en rennen achter je aan. Nu alleen de keeper nog.'];
+  if (type === 'rand') return drib ? ['Je bent langs je eerste tegenstander. Voor de zestien stapt de volgende verdediger uit.', 'Je hebt de bal en gaat richting het doel. Eén verdediger komt op je af.']
+    : ['Je krijgt de bal terug voor de zestien. Eén verdediger staat nog tussen jou en het doel.'];
+  if (type === 'counter' && ['opbouw', 'vriendKeeperUit'].includes(van.type)) return ['Je bent de eerste verdedigers voorbij en hebt veel ruimte. Alleen hun laatste twee man staan nog voor het doel.', 'Jullie komen er snel uit. Voor je ligt een half leeg veld, met nog twee verdedigers.'];
+  if (type === 'counter') return ['Jij hebt de bal veroverd en de tegenstander staat helemaal open. Er ligt een counter klaar!'];
+  return null;
+}
+export function bouwMoment(type, van){
+  const d = MOMENTS[type], vervolg = van && vervolgTekst(type, van);
   const waarschuwing = S.M && S.M.geel && KAART_MOMENTEN.includes(type) ? ' Let op: je hebt al een gele kaart. Nog een kaart is rood!' : '';
   // de vaste optie (het schot bij een scoremoment) zit er altijd bij; de rest is een willekeurige keuze, tot 4 in totaal
   const mag = i => !d.opts[i].alleen || d.opts[i].alleen(); // (sommige keuzes zijn er alleen soms, zoals je handelsmerk-trap)
   const vast = d.opts.map((o, i) => i).filter(i => d.opts[i].vast && mag(i)), rest = shuffle(d.opts.map((o, i) => i).filter(i => !d.opts[i].vast && mag(i)));
-  return {type, tekst:pick(d.teksten) + waarschuwing, idx:shuffle([...vast, ...rest].slice(0, Math.min(4, d.opts.length)))};
+  return {type, tekst:pick(vervolg || d.teksten) + waarschuwing, idx:shuffle([...vast, ...rest].slice(0, Math.min(4, d.opts.length)))};
 }
 export const pOpts = p => p.idx.map(i => MOMENTS[p.type].opts[i]);
 export function kiesMomentType(){

@@ -16,6 +16,7 @@ import { ik } from '../../core/geslacht.js';
 // gewoon door, en elke week kan er een club bellen. sp.club blijft naar je vorige club wijzen (zodat club() werkt);
 // overal waar het telt kijkt het spel naar sp.clubloos.
 export const isClubloos = () => !!(S && S.sp && S.sp.clubloos);
+// hoe: 'weg' (weggestuurd), 'vrij' (contract niet verlengd) of 'zelf' (je club wilde verlengen, maar jij niet)
 export function wordClubloos(hoe){
   const sp = S.sp, oud = sp.club;
   bewaarVertrek(oud, hoe === 'weg' ? 'weg' : 'vrij', false);
@@ -24,6 +25,11 @@ export function wordClubloos(hoe){
   sp.o23 = null; sp.huur = null;
   sp.clubWed = 0; sp.clubSz = 0; sp.legendeHier = false; sp.status = 0; sp.statusNiveau = 0;
   S.car.hist.push(`${seizoenLabel()}: zonder club (${hoe === 'weg' ? 'weggestuurd' : 'contract niet verlengd'} bij ${CLUBS[oud].n})`);
+  if (hoe === 'zelf'){
+    if (CLUBS[oud].t <= 3) krantMelding(`${sp.naam} verlengt niet bij ${CLUBS[oud].n}`, `De club wilde door, maar ${sp.naam} kiest voor een nieuw avontuur en is nu transfervrij.`);
+    S.verhuisTekst = `Je hebt je contract bij ${CLUBS[oud].n} niet verlengd. Je bent transfervrij: je traint alleen en wacht tot er een club belt. Houd je fit!`;
+    return;
+  }
   if (CLUBS[oud].t <= 3) krantMelding(`${sp.naam} zit zonder club`, `Na ${ik.zijn} vertrek bij ${CLUBS[oud].n} heeft zich nog geen enkele club gemeld.`);
   S.verhuisTekst = `Je zit zonder club. Je traint voortaan alleen en wacht tot er een club belt. Houd je fit: een club wil geen speler die uit vorm is.`;
 }

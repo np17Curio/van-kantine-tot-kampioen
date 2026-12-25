@@ -23,7 +23,7 @@ import { fixture } from '../../game/competitie/competitie.js';
 import { kiesEvent } from '../../game/gebeurtenissen.js';
 import { metVoorletter, vKrant } from '../../game/media/nieuws.js';
 import { DIEREN, DIER_ACTIES, MAX_DIEREN, dierActie, dieren, herplaats, neemDier } from '../../game/prive/dieren.js';
-import { brzusActie, brzusKnop, brzusLeeftijd, brzusWoord, brzussen, kanBrzusVragen, vraagBrzus, MAX_BRZUS } from '../../game/prive/broer-zus.js';
+import { brzusActie, brzusKnop, brzusLeeftijd, brzusWoord, brzussen } from '../../game/prive/broer-zus.js';
 import { ouderActie, ouderCadeau, ouderVliegPrijs, ouders, oudersLand, oudersVer } from '../../game/prive/familie.js';
 import { ZAKEN, geldZaken, haalSpaar, koopAandelen, spaar, startZaak, verkoopAandelen, verkoopZaak } from '../../game/prive/geld.js';
 import { HERSTEL_PRIJS, STERIEL_PRIJS, herstelSteriel, magHerstel, magSteriel, steriel, vraagSteriel } from '../../game/prive/sterilisatie.js';
@@ -92,14 +92,14 @@ import { vDateHistorie } from './dates.js';
 
 // Het weekscherm is een hub met tabbladen; elke nieuwe week begint op "Deze week"
 const WEEK_TABS = [['week', 'Deze week'], ['team', 'Team'], ['carriere', 'Carrière'], ['prive', 'Privé'], ['winkel', 'Winkel']];
-// Je broers en zussen (game/prive/broer-zus.js): leeftijd, jullie band, samen iets doen en je ouders om een broertje of zusje vragen
+// Je broers en zussen (game/prive/broer-zus.js): leeftijd, jullie band en samen iets doen (of er een komt, bepalen je ouders zelf)
 function vBrzus(w){
-  const l = brzussen(), z = S.sp.brZw, vol = l.length + (z ? 1 : 0) >= MAX_BRZUS;
+  const l = brzussen(), z = S.sp.brZw;
   const rij = k => { const j = brzusLeeftijd(k), b = Math.round(k.band); return `<p>Je ${brzusWoord(k)} <b>${esc(k.naam)}</b> <span class="muted">· ${j < 1 ? 'nog geen jaar oud' : `${j} jaar`}</span> · jullie band: <b>${b}</b> <span class="risico ${b >= 70 ? 'r-veilig' : b >= 40 ? 'r-gem' : 'r-riskant'}">${b >= 70 ? 'Heel goed' : b >= 40 ? 'Goed' : 'Afstandelijk'}</span></p>`; };
   return `<span class="label winkelkop">Broers en zussen${l.length ? ` · 1 per week${w.brzus ? ' (al gedaan)' : ''}` : ''}</span>
     ${l.length ? l.map(rij).join('') : z ? '' : '<p>Je hebt nog geen broer of zus.</p>'}
     ${z ? `<p>${z.adoptie ? 'Je ouders gaan een kind adopteren' : 'Je moeder is zwanger'} <span class="muted">(${z.weken > 0 ? `nog ${z.weken} ${z.weken === 1 ? 'week' : 'weken'}` : 'het kan elk moment zover zijn'})</span></p>` : ''}
-    <div class="keuzes">${l.map((k, i) => keuzeKnop(brzusKnop(k), 'jullie band en moraal omhoog', () => brzusActie(i), `data-blijf ${w.brzus ? 'disabled' : ''}`)).join('')}${vol || z ? '' : keuzeKnop('Je ouders vragen om een broertje of zusje', kanBrzusVragen() ? '1 keer per seizoen' : 'volgend seizoen kun je het weer vragen', vraagBrzus, `data-blijf ${kanBrzusVragen() ? '' : 'disabled'}`)}</div>`;
+    <div class="keuzes">${l.map((k, i) => keuzeKnop(brzusKnop(k), 'jullie band en moraal omhoog', () => brzusActie(i), `data-blijf ${w.brzus ? 'disabled' : ''}`)).join('')}</div>`;
 }
 export function vWeek(){
   const w = S.week, sleutel = `${S.jaar}-${S.ronde}`;

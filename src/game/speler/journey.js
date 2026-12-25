@@ -59,10 +59,8 @@ export const VOORNAMEN = ['Sem', 'Daan', 'Milan', 'Jayden', 'Noah', 'Luuk', 'Bra
 export const VOORNAMEN_V = ['Lieke', 'Noor', 'Jill', 'Sanne', 'Fenna', 'Esmee', 'Lotte', 'Yara', 'Romée', 'Damaris'];
 export const voornamenVoor = vrouw => vrouw ? VOORNAMEN_V : VOORNAMEN;
 const ACHTERNAMEN = ['Walker', 'Brouwers', 'De Ruiter', 'Mertens', 'Bakkali', 'Van Loon', 'Hoekman', 'Pinas', 'Verbeek', 'Smits'];
-const OPA = ['Jan', 'Kees', 'Henk', 'Wim', 'Gerrit'];
 export const MAKELAAR = 'Max Vos';
 export const vriendNaam = () => S.sp.vriend ? S.sp.vriend.voornaam : 'je ' + vr.vriend;
-export const opaNaam = () => `opa ${S.sp.opa ? S.sp.opa.naam : 'Jan'}`;
 
 // ---------- toon ----------
 export const TOON = {kalm:{n:'Kalm', i:'🧊'}, bal:{n:'Gebalanceerd', i:'⚖️'}, fel:{n:'Fel', i:'🔥'}};
@@ -95,7 +93,6 @@ export function maakJourney(sp, keuze = {}){
   const rest = delen.slice(1), an = rest.length ? rest.map((w, i) => i === rest.length - 1 ? w[0].toUpperCase() + w.slice(1) : w).join(' ') : pick(ACHTERNAMEN), vpos = POS[keuze.pos] ? keuze.pos : sp.pos;
   sp.vriend = {voornaam:vn, v:vn[0], n:an, ...(vrouw ? {vrouw:true} : {}), pos:vpos, lft:sp.leeftijd, k:clamp(ovr(sp) + randInt(-2, 3), 30, 95), band:60, club:null, o23:false, talentV2:true};
   sp.vriend.pot = clamp(sp.pot + randInt(-5, 3), sp.vriend.k + 4, 95);
-  sp.opa = {naam:pick(OPA)};
   sp.toon = 0;
   sp.journey = {jaar:S ? S.jaar : 2026, v:3}; // (v3: geen hoofdstukken meer, alleen de verleiding als weekbericht)
 }
@@ -858,10 +855,10 @@ export function vriendEvents(){
       ['Even langs voor één drankje', 'bal', 3, `${vn} tapt je een fris. "Op het pleintje!"`],
       ['Een appje: "Proost!"', 'fel', -3, '' + vr.Hij + ' reageert met een duimpje. Meer niet.']]));
   }
-  if (!v.gestopt && mag('blessure', 2) && rnd() < .5) L.push(ev('blessure', `${vn} is geblesseerd en ligt een paar weken thuis op de bank. ${vr.Hij} verveelt zich kapot.`, [
-    ['Langsgaan met een spelcomputer', 'kalm', 7, 'Jullie gamen de hele middag. ' + vr.Hij + ' vergeet ' + vr.zijn + ' knie even.'],
+  if (!v.gestopt && !(v.blessure > 0) && mag('blessure', 2) && rnd() < .5) L.push(ev('blessure', `${vn} is geblesseerd en ligt een paar weken thuis op de bank. ${vr.Hij} verveelt zich kapot.`, [
+    ['Langsgaan met een spelcomputer', 'kalm', 7, 'Jullie gamen de hele middag. ' + vr.Hij + ' vergeet ' + vr.zijn + ' blessure even.'],
     ['Een beterschapskaart sturen', 'bal', 2, '' + vr.Hij + ' zet hem op ' + vr.zijn + ' kast.'],
-    ['"Ik heb het druk, sterkte"', 'fel', -5, '' + vr.Hij + ' snapt het, zegt ' + vr.hij + '.']]));
+    ['"Ik heb het druk, sterkte"', 'fel', -5, '' + vr.Hij + ' snapt het, zegt ' + vr.hij + '.']], () => blesseerVriend('enkel'))); // (hij ligt er dan ook echt uit)
   return L;
 }
 

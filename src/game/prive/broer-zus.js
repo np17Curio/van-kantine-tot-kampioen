@@ -5,13 +5,15 @@ import { ouders, oudersLand, oudersVer } from './familie.js';
 import { isSpeler } from './rol.js';
 
 /* ===================== Broer of zus ===================== */
-// Je ouders kunnen nog een kind krijgen: soms vertellen ze het uit zichzelf (tot je 22e), of je vraagt erom in Privé → Familie
-// (één keer per seizoen). Ben je ouder dan 25, dan wordt het adoptie. Hooguit MAX_BRZUS.
+// Je ouders kunnen nog een kind krijgen. Dat gebeurt gewoon of niet: jij vraagt er niet om, ze vertellen het je (KANS per week).
+// Ben je ouder dan 25, dan kan het alleen nog adoptie zijn (zelden). Hooguit MAX_BRZUS.
 // sp.brzus = [{naam, jongen, jaar (geboortejaar), band, adoptie?, gehad:[id's van gebeurtenissen]}]
-// sp.brZw = {weken, adoptie, jongen} (op komst) · sp.brVraag = het seizoen waarin je er het laatst om vroeg
+// sp.brZw = {weken, adoptie, jongen} (op komst)
 export const MAX_BRZUS = 2;
 export const brzussen = () => (S.sp && S.sp.brzus) || [];
 export const brzusLeeftijd = k => Math.max(0, S.jaar - k.jaar);
+// De kans per week: de eerste het vaakst, een tweede wat minder, en na je 25e zelden (adoptie)
+const kans = () => brzussen().length >= MAX_BRZUS ? 0 : S.sp.leeftijd > 25 ? .0008 : brzussen().length ? .0015 : .004;
 const adoptieNu = () => S.sp.leeftijd > 25;
 // [broertje|zusje] kiest de vorm voor een jongen of een meisje, {n} wordt de naam
 const zin = (t, k) => t.replace(/\[([^|\]]*)\|([^\]]*)\]/g, (_, a, b) => k.jongen ? a : b).replace(/\{n\}/g, k.naam || '');
@@ -20,15 +22,11 @@ const band = (k, d) => { k.band = clamp(k.band + d, 0, 100); };
 const ouderBand = d => { const o = ouders(); o.band = clamp(o.band + d, 0, 100); };
 
 /* ----- Op komst ----- */
-export const kanBrzusVragen = () => isSpeler() && !S.sp.brZw && brzussen().length < MAX_BRZUS && S.sp.brVraag !== S.jaar;
 function opKomst(){ const adoptie = adoptieNu(); S.sp.brZw = {weken:adoptie ? randInt(12, 20) : 28, adoptie, jongen:rnd() < .5}; }
-export function vraagBrzus(){
-  if (!kanBrzusVragen()) return; const sp = S.sp; sp.brVraag = S.jaar;
-  if (rnd() < clamp(.25 + ouders().band / 200, .25, .75)){ opKomst(); mod('moraal', 4); ouderBand(3);
-    S.week.tekst.push(sp.brZw.adoptie ? 'Je ouders kijken elkaar aan. "Daar denken wij al heel lang over." Ze gaan een kind adopteren!' : 'Je ouders kijken elkaar aan en beginnen te lachen. "We wilden het je net vertellen." Je moeder is zwanger!'); }
-  else S.week.tekst.push(pick(['Je vader verslikt zich in zijn koffie. "Nog een kind? Eén voetballer is al druk genoeg." Misschien volgend seizoen.', 'Je moeder glimlacht. "Nu nog niet, lieverd." Volgend seizoen kun je het weer vragen.']));
-}
 function nieuwsEvent(){
+  if (S.sp.brZw.adoptie) return {soort:'prive', tekst:'Je ouders willen je iets vertellen. "We denken er al heel lang over na," zegt je moeder. "We gaan een kind adopteren!"', opts:[
+    {l:'Ze allebei een dikke knuffel geven', sim:true, f(){ ouderBand(6); mod('moraal', 5); return 'Je moeder huilt een beetje. Je vader ook, maar hij zegt dat het door de ui komt.'; }},
+    {l:'"Dat is wel even wennen..."', f(){ ouderBand(-1); mod('focus', 1); return '"Dat snappen we," zegt je vader. Die avond lig je in bed en denk je: eigenlijk best leuk.'; }}]};
   return {soort:'prive', tekst:'Je ouders willen je iets vertellen. Je moeder pakt je hand vast. "Je wordt grote [broer|zus]!"'.replace(/\[([^|]*)\|([^\]]*)\]/, S.sp.vrouw ? '$2' : '$1'), opts:[
     {l:'Ze allebei een dikke knuffel geven', sim:true, f(){ ouderBand(6); mod('moraal', 5); return 'Je moeder huilt een beetje. Je vader ook, maar hij zegt dat het door de ui komt.'; }},
     {l:'"Dat is wel even wennen..."', f(){ ouderBand(-1); mod('focus', 1); return '"Dat snappen we," zegt je vader. Die avond lig je in bed en denk je: eigenlijk best leuk.'; }}]};
@@ -42,8 +40,13 @@ function komst(z){
   if (z.adoptie){ const naam = namen[0]; return {soort:'prive', tekst:zin('Het is zover: je nieuwe [broertje|zusje] {n} komt vandaag thuis bij je ouders. [Hij|Zij] staat verlegen in de gang.', {...k0, naam}), opts:[
     {l:'Een bal meenemen en samen gaan voetballen', sim:true, f(){ const k = erbij(naam); band(k, 10); return zin('Na vijf minuten is {n} niet meer verlegen. Na tien minuten sta je met 3-0 achter.', k); }},
     {l:'Rustig samen een spelletje doen', f(){ const k = erbij(naam); band(k, 7); mod('focus', 2); return zin('{n} zegt bijna niks, maar wil wel naast jou op de bank zitten.', k); }}]}; }
-  const kies = naam => () => { const k = erbij(naam); return oudersVer() ? zin('{n} is geboren! Je ziet je [broertje|zusje] voor het eerst via je telefoon. Bij de eerste vrije dag vlieg je erheen.', k) : zin('Welkom, {n}! Je houdt je [broertje|zusje] vast alsof [hij|zij] van glas is.', k); };
-  return {soort:'prive', tekst:zin('Je hebt een [broertje|zusje]! Je ouders weten nog geen naam en vragen of jij wilt kiezen.', k0), opts:[...namen.map(n => ({l:n, f:kies(n)})), {l:'Laat je ouders maar kiezen', sim:true, f:kies(namen[randInt(0, namen.length - 1)])}]};
+  // (je ouders kiezen de naam: het is hun kind)
+  const naam = namen[0], ver = oudersVer(), k1 = {...k0, naam};
+  return {soort:'prive', tekst:zin(ver ? 'Je ouders bellen je met beeld. Je [broertje|zusje] is geboren! "[Hij|Zij] heet {n}," zegt je moeder trots.' : 'Je [broertje|zusje] is geboren! "[Hij|Zij] heet {n}," zegt je moeder trots.', k1), opts:ver ? [
+    {l:'Naar het scherm zwaaien', sim:true, f(){ const k = erbij(naam); band(k, 5); return zin('{n} slaapt overal doorheen. Bij de eerste vrije dag vlieg je erheen.', k); }},
+    {l:'Een cadeautje opsturen', f(){ const k = erbij(naam); band(k, 7); return zin('Een week later krijg je een foto: {n} met een knuffel die groter is dan [hijzelf|zijzelf].', k); }}] : [
+    {l:zin('{n} even vasthouden', k1), sim:true, f(){ const k = erbij(naam); band(k, 8); return zin('Je houdt {n} vast alsof [hij|zij] van glas is.', k); }},
+    {l:'Een mini-voetbalshirt geven', f(){ const k = erbij(naam); band(k, 6); return zin('Het shirt is nog veel te groot. {n} spuugt er meteen overheen.', k); }}]};
 }
 
 /* ----- Samen iets doen (1 per week) ----- */
@@ -106,6 +109,6 @@ export function brzusWeek(eerste){
   const z = sp.brZw; if (z && z.weken > 0) z.weken--;
   if (S.wachtEv || (S.fase === 'event' && S.ev)) return; // (is er al iets anders? dan volgende week)
   if (z){ if (z.weken <= 0) S.wachtEv = komst(z); return; }
-  if (!brzussen().length && sp.leeftijd <= 22 && rnd() < .005){ opKomst(); S.wachtEv = nieuwsEvent(); return; }
+  if (rnd() < kans()){ opKomst(); S.wachtEv = nieuwsEvent(); return; }
   if (rnd() < .06){ const e = brzusEvent(); if (e) S.wachtEv = e; }
 }

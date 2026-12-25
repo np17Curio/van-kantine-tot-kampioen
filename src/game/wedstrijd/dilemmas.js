@@ -4,7 +4,7 @@ import { TEGENSTANDERS } from '../../data/gegevens.js';
 import { ploeg, tegenPloeg, telt } from '../competitie/spelers.js';
 import { metVoorletter } from '../media/nieuws.js';
 import { krantMelding, roddel } from '../media/roddel.js';
-import { vriendInTeam, vriendNaam, vriendSpeler } from '../speler/journey.js';
+import { vriendInTeam, vriendNaam, vriendPos, vriendSpeler } from '../speler/journey.js';
 import { zetBand as kleedBand } from '../team/kleedkamer.js';
 import { KAART_MOMENTEN, MOMENTS } from './momenten.js';
 import { team, vr } from '../../core/geslacht.js';
@@ -29,7 +29,8 @@ const naam = () => S.sp.naam;
 // ---------- wie speelt er mee in het dilemma? (vastgelegd in M.dil, zodat tekst en uitkomst over dezelfde speler gaan) ----------
 const seizoenGoals = (club, n) => { const st = S.ss && S.ss.st; const r = st && st[club + '|' + n]; return r ? r.g : 0; };
 function recordMaat(M){
-  if (vriendInTeam(M) && rnd() < .7){ const x = vriendSpeler(); return {vriend:true, n:vriendNaam(), x}; }
+  if (vriendInTeam(M) && vriendPos() !== 'KEEPER' && rnd() < .7){ // (een keeper loopt niet naast je voor hun doel)
+    const x = vriendSpeler(); return {vriend:true, n:vriendNaam(), x}; }
   const P = ploeg(M); if (!P) return null;
   const kand = P.filter(x => x.basis && !x.vriend && x.pos !== 'K' && (x.pos === 'A' || x.pos === 'M')); if (!kand.length) return null;
   const x = pick(kand), g = seizoenGoals(S.sp.club, x.n);
