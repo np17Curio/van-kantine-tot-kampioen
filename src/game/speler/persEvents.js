@@ -107,9 +107,106 @@ const EV = {
       {l:'Naar je moeder', f(){ const o = ouders(); o.band = clamp(o.band + 6, 0, 100); mod('moraal', 4); mod('fit', 2); return 'Stamppot, verhalen van vroeger en je vader die de wedstrijd nog eens bespreekt. Heerlijk.'; }},
       {l:'Met het team mee', f(){ iedereen(2); mod('moraal', 2); return 'Gezellig met de selectie. Je moeder bewaart een bord voor je.'; }}]},
   ],
+  goaljager:[
+    {id:'gj-vrij', tekst:'Je scoorde, maar op de beelden zie je dat een teamgenoot helemaal vrij stond. Hij is boos.', opts:[
+      {l:'"Hij zat er toch in?"', f(){ zetBand(maat(), -5); mod('moraal', 3); return 'Hij loopt hoofdschuddend weg. Jij kijkt je goal nog een keer terug.'; }},
+      {l:'Sorry zeggen: volgende keer krijgt hij hem', f(){ zetBand(maat(), 6); mod('vert', 2); return 'Hij geeft je een boks. "Ik hou je eraan."'; }}]},
+    {id:'gj-teller', tekst:'Je houdt al je goals bij in een schriftje. Een journalist wil erover schrijven.', opts:[
+      {l:'Het schriftje laten zien', f(){ mod('rep', 2); modFans(2); return 'Het wordt een mooi verhaal. Fans sturen je nieuwe schriftjes op.'; }},
+      {l:'Dat blijft privé', f(){ mod('focus', 3); return 'Het schriftje gaat terug in je tas. Er is nog genoeg plek voor nieuwe goals.'; }}]},
+  ],
+  denker:[
+    {id:'dk-bord', tekst:'Je ziet een zwakke plek bij de volgende tegenstander. Vertel je het aan de trainer?', opts:[
+      {l:'Naar de trainer met een tekening', f(){ if (rnd() < .7){ mod('vert', 5); mod('focus', 2); return 'De trainer bekijkt je tekening. "Slim. Dit gaan we proberen."'; } mod('vert', -2); return '"Laat de tactiek maar aan mij over," zegt de trainer.'; }},
+      {l:'Het voor jezelf houden', f(){ mod('focus', 4); return 'Jij weet het. In de wedstrijd zoek je precies die plek op.'; }}]},
+    {id:'dk-schaak', tekst:'De assistent-trainer daagt je uit voor een potje schaak in de bus.', opts:[
+      {l:'Vol voor de winst', f(){ if (rnd() < .5){ mod('moraal', 4); return 'Schaakmat in 24 zetten. De hele bus klapt.'; } mod('moraal', -1); return 'Hij zet je mat. "Je denkt te veel aan de aanval." Je lacht erom.'; }},
+      {l:'Liever even rusten', f(){ mod('fit', 3); return 'Je doet je ogen dicht. Volgende keer.'; }}]},
+  ],
+  straatvoetballer:[
+    {id:'sv-toernooi', tekst:'Op het pleintje van vroeger is een straatvoetbaltoernooi. Ze vragen of je meedoet.', opts:[
+      {l:'Natuurlijk, dit is waar het begon', f(){ mod('moraal', 7); mod('fit', -6); modFans(3); return 'Je deelt drie panna\'s uit en krijgt er zelf ook één. Heerlijk, maar je enkels voelen het.'; }},
+      {l:'Alleen de prijzen uitreiken', f(){ mod('moraal', 2); mod('rep', 1); return 'De winnaars gaan met je op de foto. Het kriebelt wel.'; }}]},
+    {id:'sv-truc', tekst:'Na de training vragen de jeugdspelers of je ze een truc wilt leren.', opts:[
+      {l:'Een halfuur trucs voordoen', f(){ mod('moraal', 4); mod('fit', -2); mod('rep', 1); return 'Morgen probeert de hele jeugd jouw truc. De meesten vallen om.'; }},
+      {l:'Eén truc en dan naar huis', f(){ mod('moraal', 2); return 'Ze oefenen nog als jij allang onder de douche staat.'; }}]},
+  ],
+  strijder:[
+    {id:'st-training', tekst:'Op de training ga je hard een duel in. Je teamgenoot blijft even liggen en is boos.', opts:[
+      {l:'"Zo train ik nou eenmaal"', f(){ zetBand(maat(), -6); mod('vert', 2); return 'De trainer zegt niks, maar je ziet een klein knikje. Je teamgenoot loopt mokkend verder.'; }},
+      {l:'Hem overeind helpen', f(){ zetBand(maat(), 4); return '"Volgende keer pak ik jou," lacht hij.'; }}]},
+    {id:'st-pijn', tekst:'Je hebt een flinke blauwe plek op je been. De fysio wil dat je een dag rust neemt.', opts:[
+      {l:'Tape erop en doorgaan', f(){ mod('fit', -5); mod('vert', 3); modFans(1); return 'Je bijt op je tanden. De trainer ziet het en waardeert het.'; }},
+      {l:'Toch een dag rusten', f(){ mod('fit', 5); return 'Het voelt raar om stil te zitten, maar je been is je dankbaar.'; }}]},
+  ],
+  werkpaard:[
+    {id:'wp-rondje', tekst:'De training zit erop, maar jij hebt nog energie over.', opts:[
+      {l:'Nog vijf rondjes om het veld', f(){ mod('fit', -4); mod('vert', 3); mod('focus', 2); return 'De terreinknecht zwaait: "Ga je ook nog eens naar huis?"'; }},
+      {l:'Genoeg voor vandaag', f(){ mod('fit', 3); return 'Rust hoort er ook bij, al vind je dat moeilijk.'; }}]},
+    {id:'wp-ballen', tekst:'De materiaalman is ziek. Iemand moet alle ballen en hesjes opruimen.', opts:[
+      {l:'Je doet het zelf wel even', f(){ iedereen(1); mod('vert', 2); return 'Een halfuur later ligt alles netjes klaar. Morgen helpen er drie teamgenoten mee.'; }},
+      {l:'Het samen met iedereen doen', f(){ iedereen(2); return 'Met z\'n allen is het in vijf minuten klaar.'; }}]},
+  ],
+  perfectionist:[
+    {id:'pe-beelden', tekst:'Je kijkt voor de vierde keer naar die ene bal die je verkeerd raakte.', opts:[
+      {l:'Nog een keer, tot je weet wat er misging', f(){ mod('focus', 4); mod('moraal', -3); return 'Je standbeen stond verkeerd. Morgen oefen je het honderd keer.'; }},
+      {l:'De laptop dichtklappen', f(){ mod('moraal', 3); return 'Het kost moeite, maar je laat het los.'; }}]},
+    {id:'pe-vrijetrap', tekst:'Je wilt pas stoppen als je tien vrije trappen achter elkaar raakt. Je zit op zeven.', opts:[
+      {l:'Doorgaan, ook al wordt het donker', f(){ mod('fit', -5); mod('focus', 5); return 'Bij nummer tien staat alleen de maan nog te kijken. Raak!'; }},
+      {l:'Morgen weer verder', f(){ mod('fit', 2); return 'Je droomt die nacht van vrije trappen.'; }}]},
+  ],
+  grappenmaker:[
+    {id:'gm-schoenen', tekst:'Je hebt een plan: alle schoenen in de kleedkamer aan elkaar knopen.', opts:[
+      {l:'Doen!', f(){ if (rnd() < .7){ iedereen(4); mod('moraal', 5); return 'De hele kleedkamer ligt dubbel. Zelfs de aanvoerder lacht mee.'; } mod('vert', -5); return 'De trainer struikelt als eerste. Hij lacht niet.'; }},
+      {l:'Bewaren voor 1 april', f(){ mod('moraal', 1); return 'Je grinnikt alvast.'; }}]},
+    {id:'gm-stem', tekst:'Je doet in de bus de trainer na. Je ziet niet dat hij achter je staat.', opts:[
+      {l:'Gewoon doorgaan', f(){ iedereen(3); if (rnd() < .5){ mod('vert', 3); return '"Niet slecht," zegt de trainer. "Maar ik praat harder." De bus ontploft van het lachen.'; } mod('vert', -4); return 'De trainer kijkt je aan. "Tien rondjes extra morgen."'; }},
+      {l:'Snel gaan zitten', f(){ iedereen(1); return 'Je krijgt een rood hoofd. Je teamgenoten hebben het er nog weken over.'; }}]},
+  ],
+  optimist:[
+    {id:'op-sfeer', tekst:'Na een paar slechte weken is het stil in de kleedkamer.', opts:[
+      {l:'"Zondag winnen we. Let maar op!"', f(){ iedereen(3); mod('moraal', 4); return 'Er wordt gelachen. Je weet nooit of je gelijk krijgt, maar de stilte is weg.'; }},
+      {l:'Rustig je veters strikken', f(){ return 'Jij hebt er vertrouwen in. De rest merkt dat vanzelf.'; }}]},
+    {id:'op-regen', tekst:'Het regent pijpenstelen en de training gaat door. Iedereen moppert.', opts:[
+      {l:'Als eerste een sliding door de plassen maken', f(){ iedereen(3); mod('moraal', 5); mod('fit', -2); return 'Binnen een minuut ligt het hele team in de modder. Beste training van het jaar.'; }},
+      {l:'Je capuchon op en gaan', f(){ mod('focus', 2); return 'Van regen is nog nooit iemand slechter gaan voetballen.'; }}]},
+  ],
+  gevoelsmens:[
+    {id:'gv-brief', tekst:'Je krijgt een brief van een jonge fan die gepest wordt op school.', opts:[
+      {l:'Zelf een lange brief terugschrijven', f(){ mod('moraal', 6); modFans(3); mod('focus', -1); return 'Een week later belt zijn moeder. Hij slaapt met je brief onder zijn kussen.'; }},
+      {l:'Een gesigneerd shirt sturen', f(){ mod('moraal', 3); modFans(1); return 'Hij draagt het shirt de hele week.'; }}]},
+    {id:'gv-kritiek', tekst:'Een oud-voetballer noemt je op tv "te zacht voor de top". Het raakt je.', opts:[
+      {l:'Erover praten met een teamgenoot', f(){ zetBand(maat(), 6); mod('moraal', 3); return '"Dat jij voelt wat er speelt, is juist je kracht," zegt hij. Je slaapt weer goed.'; }},
+      {l:'Het opkroppen', f(){ mod('moraal', -4); mod('focus', 4); return 'Je zegt niks. Maar zondag zul je het laten zien.'; }}]},
+  ],
+  stil:[
+    {id:'sk-speech', tekst:'Het team vraagt jou om iets te zeggen voor de wedstrijd. Jij zegt bijna nooit iets.', opts:[
+      {l:'Drie woorden: "Vandaag winnen wij."', f(){ iedereen(3); statusPunten(2); return 'Het wordt muisstil. Juist omdat jij het zegt, komt het binnen.'; }},
+      {l:'Je hoofd schudden', f(){ mod('focus', 3); return 'De aanvoerder neemt het over. Jij laat het liever op het veld zien.'; }}]},
+    {id:'sk-interview', tekst:'De clubtelevisie wil een lang interview met je.', opts:[
+      {l:'Toch doen', f(){ mod('rep', 2); mod('moraal', -2); return 'Je geeft korte antwoorden, maar de fans vinden je juist daarom leuk.'; }},
+      {l:'Vragen of een ander het wil doen', f(){ mod('focus', 3); return 'Een teamgenoot springt graag in. Jij gaat rustig naar huis.'; }}]},
+  ],
+  avonturier:[
+    {id:'av-kaart', tekst:'Je hebt een vrije dag en een volle tank. Of nou ja, een treinkaartje.', opts:[
+      {l:'Naar een stad waar je nog nooit was', f(){ mod('moraal', 7); mod('fit', -4); S.sp.geld = Math.max(0, S.sp.geld - 60); return 'Je verdwaalt twee keer, eet iets waarvan je de naam niet kent en komt pas laat terug. Geweldig.'; }},
+      {l:'Thuis een reisfilm kijken', f(){ mod('fit', 3); mod('moraal', 2); return 'Je schrijft drie landen op je lijstje.'; }}]},
+    {id:'av-taal', tekst:'Een buitenlandse teamgenoot begrijpt de trainer niet goed en zit vaak alleen.', opts:[
+      {l:'Woorden van zijn taal leren', f(){ zetBand(maat(), 10); iedereen(1); mod('moraal', 3); return 'Je spreekt alles verkeerd uit. Hij lacht voor het eerst in weken.'; }},
+      {l:'Hem af en toe een duim geven', f(){ zetBand(maat(), 2); return 'Een duim begrijpt iedereen.'; }}]},
+  ],
+  bijgelovig:[
+    {id:'bg-sokken', tekst:'Je gelukssokken zijn in de was gekrompen. Morgen is de wedstrijd.', opts:[
+      {l:'Toch aantrekken', f(){ mod('focus', 5); mod('fit', -2); return 'Je tenen doen pijn, maar je hoofd is rustig.'; }},
+      {l:'Nieuwe gelukssokken kiezen', f(){ if (rnd() < .5){ mod('moraal', 4); return 'Groene, met een klavertje vier. Die voelen goed.'; } mod('focus', -4); return 'Ze voelen niet hetzelfde. Je denkt er de hele nacht aan.'; }}]},
+    {id:'bg-plek', tekst:'Een nieuwe speler zit op jouw vaste plek in de bus.', opts:[
+      {l:'Vragen of hij wil ruilen', f(){ mod('focus', 3); zetBand(maat(), -1); return 'Hij kijkt je raar aan, maar schuift op. Nu kan er niets meer misgaan.'; }},
+      {l:'Voor één keer ergens anders zitten', f(){ mod('moraal', 2); mod('focus', -2); return 'Je zit de hele rit te draaien. Maar je hebt wel een leuk gesprek.'; }}]},
+  ],
 };
 // Wat in de kleedkamer, bij de trainer of met de pers gebeurt staat onder "Bij de club"; de rest onder "Buiten het veld"
-const CLUB = ['ld-ruzie', 'ld-jong', 'ts-assist', 'ts-uitje', 'rb-kapsel', 'rb-scheids', 'sm-hakje', 'pf-voeding', 'ik-pers', 'ik-provocatie', 'dz-revalidatie'];
+const CLUB = ['ld-ruzie', 'ld-jong', 'ts-assist', 'ts-uitje', 'rb-kapsel', 'rb-scheids', 'sm-hakje', 'pf-voeding', 'ik-pers', 'ik-provocatie', 'dz-revalidatie',
+  'gj-vrij', 'dk-bord', 'dk-schaak', 'sv-truc', 'st-training', 'st-pijn', 'wp-rondje', 'wp-ballen', 'pe-vrijetrap', 'gm-schoenen', 'gm-stem', 'op-sfeer', 'op-regen', 'sk-speech', 'sk-interview', 'av-taal', 'bg-sokken', 'bg-plek'];
 export function persEvents(){
   const sp = S.sp, gezien = sp.persGezien || [], ver = inBuitenland();
   return mijnPers().flatMap(id => (EV[id] || []).filter(e => !gezien.includes(e.id) && !(e.thuis && ver) && !(e.ver && !ver)).map(e => { const x = e.maak ? e.maak() : {tekst:e.tekst, opts:e.opts};

@@ -25,9 +25,34 @@ export const PERS = {
     fx:{focusMis:0, staminaStraf:.5, herstel:1, nederlaagMoraal:.5, focusNaSlecht:.5}},
   familiemens:{n:'Familiemens', i:'🏠', veld:'Geen bijzonder effect in het veld.', buiten:'De band met je ouders en je relatie groeit vanzelf, en je moraal is stabiel. Verhuizen naar het buitenland valt je zwaar.',
     fx:{familie:1, heimwee:10}},
+  goaljager:{n:'Goaljager', i:'🐺', veld:'Denkt maar aan één ding: afwerken +, passen −. Vaker een één-op-één.', buiten:'De fans zingen je naam, maar teamgenoten vinden je soms egoïstisch.',
+    fx:{kans:{afw:.045, pas:-.03}, moment:{eenOpEen:1.3}, fans:.5, band:.8}},
+  denker:{n:'Denker', i:'♟️', veld:'Ziet het spel twee stappen vooruit: passen + en kalmte +4, dribbelen iets minder. Vaker de steekpass.', buiten:'De trainer praat graag met je over tactiek en vertrouwt je sneller.',
+    fx:{kans:{pas:.03, drib:-.02}, kalm:4, moment:{diepteBal:1.2}, vert:1.1}},
+  straatvoetballer:{n:'Straatvoetballer', i:'🛹', veld:'Leerde voetballen op het pleintje: dribbelen ++, verdedigen −. Vaker een één-op-één.', buiten:'De fans genieten van je, maar de trainer moet even aan je wennen.',
+    fx:{kans:{drib:.05, verd:-.03}, moment:{eenOpEen:1.2}, fans:.5, vert:.9}},
+  strijder:{n:'Strijder', i:'🥊', veld:'Gaat elk duel vol aan: verdedigen en sprinten +. Wel vaker een opstootje en iets sneller geblesseerd.', buiten:'De fans houden van je inzet.',
+    fx:{kans:{verd:.04, cond:.02}, moment:{opstootje:1.4}, blessure:1.15, fans:.7}},
+  werkpaard:{n:'Werkpaard', i:'🐎', veld:'Blijft maar lopen: stamina 10% langer en minder last van vermoeidheid. Afwerken iets minder.', buiten:'Training lukt vaker. Uitgaan geeft je minder plezier.',
+    fx:{stamina:.9, staminaStraf:.8, train:.05, kans:{afw:-.02}, uitMoraal:-2}},
+  perfectionist:{n:'Perfectionist', i:'🎯', veld:'Begint scherp (focus +4) en is sterk bij penalty\'s, maar een slechte wedstrijd blijft lang hangen.', buiten:'Training lukt vaker, maar een nederlaag doet extra pijn.',
+    fx:{focusStart:4, kans:{penalty:.03}, train:.06, focusNaSlecht:1.4, nederlaagMoraal:1.3}},
+  grappenmaker:{n:'Grappenmaker', i:'😂', veld:'Geen bijzonder effect in het veld.', buiten:'Iedereen in de kleedkamer mag je en de sfeer in het team is beter. De trainer neemt je soms niet serieus.',
+    fx:{band:1.4, teamBonus:.4, volgers:1.2, vert:.88}},
+  optimist:{n:'Optimist', i:'☀️', veld:'Een slechte wedstrijd ben je snel vergeten.', buiten:'Een nederlaag doet veel minder pijn. Je denkt wel eens te snel dat het vanzelf goed komt: training lukt iets minder vaak.',
+    fx:{nederlaagMoraal:.4, focusNaSlecht:.7, train:-.03}},
+  gevoelsmens:{n:'Gevoelsmens', i:'💙', veld:'Speelt met zijn hart: je begint scherper (focus +4), maar druk raakt je harder (kalmte −5).', buiten:'Je wordt snel vrienden met teamgenoten en de fans voelen met je mee. Ruzies en nederlagen komen harder aan.',
+    fx:{focusStart:4, kalm:-5, band:1.3, fans:.6, ruzie:1.3, nederlaagMoraal:1.3}},
+  stil:{n:'Stille kracht', i:'🤫', veld:'Doet zijn werk zonder drukte: kalmte +7 en minder provocaties.', buiten:'Minder gedoe in de kroeg en minder ruzie, maar ook minder volgers en je maakt minder snel vrienden.',
+    fx:{kalm:7, moment:{provocatie:.7}, kroeg:.6, ruzie:.6, volgers:.7, band:.85}},
+  avonturier:{n:'Avonturier', i:'🌍', veld:'Geen bijzonder effect in het veld.', buiten:'Een nieuw land? Leuk! Je hebt veel minder last van heimwee en geniet extra van uitgaan. Dat kost wel wat focus.',
+    fx:{heimwee:-10, uitMoraal:3, uitFocus:-2}},
+  bijgelovig:{n:'Bijgelovig', i:'🍀', veld:'Je vaste rituelen geven vertrouwen: focus +6 bij de start. Maar gaat het mis, dan ben je langer van slag.', buiten:'Een nederlaag doet iets meer pijn: had je toch die andere sokken aan moeten doen.',
+    fx:{focusStart:6, focusNaSlecht:1.3, nederlaagMoraal:1.2}},
 };
 // Deze combinaties kunnen niet samen
-export const NIET_SAMEN = [['prof', 'feestbeest'], ['rebel', 'ijskoud'], ['showman', 'teamspeler']];
+export const NIET_SAMEN = [['prof', 'feestbeest'], ['rebel', 'ijskoud'], ['showman', 'teamspeler'], ['goaljager', 'teamspeler'], ['stil', 'showman'], ['stil', 'feestbeest'], ['stil', 'grappenmaker'],
+  ['optimist', 'perfectionist'], ['gevoelsmens', 'ijskoud'], ['avonturier', 'familiemens']];
 export const botsing = (a, b) => NIET_SAMEN.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 // Waarom kan deze persoonlijkheid er (nu) niet bij? null = kan wel
 export function kanErBij(lijst, id){
@@ -73,5 +98,6 @@ export const persKans = (st, type) => alleFx().reduce((a, fx) => a + ((fx.kans |
 export const persMomentFactor = type => alleFx().reduce((a, fx) => a * ((fx.moment || {})[type] || 1), 1);
 export const persNamen = (lijst = mijnPers()) => lijst.map(id => `${PERS[id].i} ${PERS[id].n}`);
 // Eén zin over je karakter (voor de krant bij de start)
-const ZIN = {voetbalgek:'leeft voor voetbal', rebel:'is een echte rebel', prof:'is een prof tot in de puntjes', feestbeest:'is altijd in voor een feestje', leider:'is een geboren leider', showman:'is een showman', teamspeler:'zet het team altijd voorop', ijskoud:'is ijskoud', doorzetter:'geeft nooit op', familiemens:'is een echte familiemens'};
+const ZIN = {voetbalgek:'leeft voor voetbal', rebel:'is een echte rebel', prof:'is een prof tot in de puntjes', feestbeest:'is altijd in voor een feestje', leider:'is een geboren leider', showman:'is een showman', teamspeler:'zet het team altijd voorop', ijskoud:'is ijskoud', doorzetter:'geeft nooit op', familiemens:'is een echte familiemens',
+  goaljager:'denkt alleen aan goals', denker:'denkt altijd twee stappen vooruit', straatvoetballer:'is een echte straatvoetballer', strijder:'gaat elk duel vol aan', werkpaard:'blijft altijd lopen', perfectionist:'is nooit tevreden', grappenmaker:'maakt iedereen aan het lachen', optimist:'ziet overal de zon', gevoelsmens:'speelt met zijn hart', stil:'zegt weinig maar doet veel', avonturier:'wil de hele wereld zien', bijgelovig:'heeft voor alles een ritueel'};
 export function karakterZin(){ const l = mijnPers().map(id => ZIN[id]); if (!l.length) return ''; const z = l.length > 1 ? l.slice(0, -1).join(', ') + ' en ' + l[l.length - 1] : l[0]; return ` Wie hem kent, zegt: hij ${z}.`; }

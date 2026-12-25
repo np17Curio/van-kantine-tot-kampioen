@@ -70,20 +70,26 @@ export function datingApp(){
 }
 // Met je vriendin
 export const cadeauPrijs = () => Math.max(50, Math.min(25000, Math.round(S.sp.salaris * .01 / 10) * 10));
+// De meter "Je gevoelens" toont r.gevoel (hoeveel jij van je partner houdt), niet de band. Samen iets leuks doen verhoogt allebei
+function meerGevoel(r, n){
+  const oud = r.gevoel ?? Math.round(clamp(r.band ?? 60, 0, 100)); r.gevoel = clamp(Math.round(oud + n), 0, 100);
+  const d = r.gevoel - oud; return d ? `❤️ Je gevoelens voor ${r.naam}: ${d > 0 ? '+' : '−'}${Math.abs(d)}` : '';
+}
 export function relatieActie(id){
-  const sp = S.sp, w = S.week, r = sp.relatie; if (!r || w.date) return; let t;
-  if (id === 'weekend'){ if (sp.geld < 300) return; sp.geld -= 300; r.band = clamp(r.band + 15, 0, 100); mod('moraal', 6); mod('fit', -3); t = pick([`Een weekendje Ardennen met ${r.naam}: wandelen, open haard, geen telefoon.`, `Jij en ${r.naam} gaan een weekend naar Parijs. ${pa.Ze} wil per se op de foto bij de Eiffeltoren.`, `Een weekend aan zee met ${r.naam}. Jullie lachen de hele tijd.`]); }
-  else if (id === 'cadeau'){ const p = cadeauPrijs(); if (sp.geld < p) return; sp.geld -= p; const goed = rnd() < .75; r.band = clamp(r.band + (goed ? 9 : 2), 0, 100); t = goed ? `Je geeft ${r.naam} een ${pick(partnerVrouw() ? ['ketting', 'mooie tas', 'fotoboek van jullie samen', 'bos rozen met een kaartje'] : ['horloge', 'mooie jas', 'fotoboek van jullie samen', 'kaartje voor een concert'])}. ${pa.Ze} vliegt je om de nek.` : `Je geeft ${r.naam} een strijkijzer. "Eh... dankjewel?" Volgende keer beter.`; }
-  else if (id === 'koken'){ r.band = clamp(r.band + 5, 0, 100); focusBoost(2); t = `Jullie koken samen pasta. Het is een rommeltje in de keuken, maar het smaakt heerlijk.`; }
-  else if (id === 'familie'){ if (r.familie) return; r.familie = true; if (rnd() < .7){ r.band = clamp(r.band + 10, 0, 100); t = `Je ontmoet de ouders van ${r.naam}. ${pa.Zijn} vader blijkt een groot fan van je club. Het klikt meteen.`; } else { r.band = clamp(r.band - 4, 0, 100); t = `Je ontmoet de ouders van ${r.naam}. ${pa.Zijn} vader supportert voor jullie grootste rivaal. Ongemakkelijk etentje.`; } }
-  else if (id === 'wedstrijd'){ r.band = clamp(r.band + 6, 0, 100); mod('moraal', 3); t = `${r.naam} komt kijken naar je wedstrijd en zit op de tribune met een sjaal van je club. Je speelt met een extra glimlach.`; w.liefSupport = true; }
+  const sp = S.sp, w = S.week, r = sp.relatie; if (!r || w.date) return; let t, g = 0;
+  if (r.gevoel == null) r.gevoel = Math.round(clamp(r.band ?? 60, 0, 100)); // (vóór de band omhooggaat)
+  if (id === 'weekend'){ if (sp.geld < 300) return; sp.geld -= 300; g = 8; r.band = clamp(r.band + 15, 0, 100); mod('moraal', 6); mod('fit', -3); t = pick([`Een weekendje Ardennen met ${r.naam}: wandelen, open haard, geen telefoon.`, `Jij en ${r.naam} gaan een weekend naar Parijs. ${pa.Ze} wil per se op de foto bij de Eiffeltoren.`, `Een weekend aan zee met ${r.naam}. Jullie lachen de hele tijd.`]); }
+  else if (id === 'cadeau'){ const p = cadeauPrijs(); if (sp.geld < p) return; sp.geld -= p; const goed = rnd() < .75; g = goed ? 5 : 1; r.band = clamp(r.band + (goed ? 9 : 2), 0, 100); t = goed ? `Je geeft ${r.naam} een ${pick(partnerVrouw() ? ['ketting', 'mooie tas', 'fotoboek van jullie samen', 'bos rozen met een kaartje'] : ['horloge', 'mooie jas', 'fotoboek van jullie samen', 'kaartje voor een concert'])}. ${pa.Ze} vliegt je om de nek.` : `Je geeft ${r.naam} een strijkijzer. "Eh... dankjewel?" Volgende keer beter.`; }
+  else if (id === 'koken'){ g = 3; r.band = clamp(r.band + 5, 0, 100); focusBoost(2); t = `Jullie koken samen pasta. Het is een rommeltje in de keuken, maar het smaakt heerlijk.`; }
+  else if (id === 'familie'){ if (r.familie) return; r.familie = true; if (rnd() < .7){ g = 4; r.band = clamp(r.band + 10, 0, 100); t = `Je ontmoet de ouders van ${r.naam}. ${pa.Zijn} vader blijkt een groot fan van je club. Het klikt meteen.`; } else { r.band = clamp(r.band - 4, 0, 100); t = `Je ontmoet de ouders van ${r.naam}. ${pa.Zijn} vader supportert voor jullie grootste rivaal. Ongemakkelijk etentje.`; } }
+  else if (id === 'wedstrijd'){ g = 3; r.band = clamp(r.band + 6, 0, 100); mod('moraal', 3); t = `${r.naam} komt kijken naar je wedstrijd en zit op de tribune met een sjaal van je club. Je speelt met een extra glimlach.`; w.liefSupport = true; }
   else if (id === 'date'){ return dateMetLief(); }
-  if (!t) return; w.date = true; w.tekst.push(t);
+  if (!t) return; w.date = true; w.tekst.push(t); const gt = meerGevoel(r, g); if (gt) w.tekst.push(gt);
 }
 export function dateMetLief(){
   const sp = S.sp, w = S.week, r = sp.relatie; if (!r || w.date || sp.geld < DATE_PRIJS) return;
-  sp.geld -= DATE_PRIJS; w.date = true; r.band = clamp(r.band + 10, 0, 100); mod('moraal', 4); mod('focus', -2);
-  const dt = pick([`Je gaat met ${r.naam} uit eten. Jullie hebben het heel gezellig.`, `Jij en ${r.naam} gaan een dagje naar het strand.`, `${r.naam} en jij koken samen. Nou ja, ${pa.hij} kookt, jij snijdt de uien.`, `Je neemt ${r.naam} mee naar de film. ${pa.Ze} valt halverwege in slaap op je schouder.`]); w.tekst.push(dt); noteerDate(r.naam, 'Een avond samen', dt, 'partner');
+  sp.geld -= DATE_PRIJS; w.date = true; const gt = meerGevoel(r, 5); r.band = clamp(r.band + 10, 0, 100); mod('moraal', 4); mod('focus', -2);
+  const dt = pick([`Je gaat met ${r.naam} uit eten. Jullie hebben het heel gezellig.`, `Jij en ${r.naam} gaan een dagje naar het strand.`, `${r.naam} en jij koken samen. Nou ja, ${pa.hij} kookt, jij snijdt de uien.`, `Je neemt ${r.naam} mee naar de film. ${pa.Ze} valt halverwege in slaap op je schouder.`]); w.tekst.push(dt); noteerDate(r.naam, 'Een avond samen', dt, 'partner'); if (gt) w.tekst.push(gt);
 }
 export function uitElkaar(){
   const sp = S.sp; if (!sp.relatie) return;

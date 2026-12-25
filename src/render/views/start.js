@@ -12,7 +12,7 @@ import { nieuwSpel } from '../../game/speler/status.js';
 import { LEEFTIJDEN, START } from '../../game/speler/startverhaal.js';
 import { BAARD_KEUZE, HAAR, HAAR_NAAM, HUID, KAPSEL_KEUZE, SCHOENEN, SCHOEN_NAAM, willekeurigUiterlijk } from '../../data/uiterlijk.js';
 import { MAX_PERS, PERS, kanErBij, willekeurigePers, wisselPers } from '../../game/speler/persoonlijkheid.js';
-import { BOUW, gewichtVan, groeiRest, lengteTxt, lengtesVoor, lichaamSamenvatting, standaardLengte } from '../../game/speler/lichaam.js';
+import { BOUW, gewichtVan, groeiRest, lengteBij, lengteTxt, lengtesVoor, lichaamSamenvatting, standaardLengte } from '../../game/speler/lichaam.js';
 
 export const HERKOMST_IDS = ['geboren', 'vader', 'moeder'];
 // Opslag downloaden en laden (de afhandeling zit in main.js)
@@ -42,20 +42,22 @@ function vTattooKeuze(){
 }
 function vUiterlijk(){
   const u = tmp.uiterlijk || (tmp.uiterlijk = willekeurigUiterlijk());
-  if (!u.lengte) u.lengte = standaardLengte(tmp.pos, tmp.vrouw); if (!u.bmi) u.bmi = 22.5; if (!SCHOENEN[u.schoen]) u.schoen = 0; // lengte, bouw (lichaam.js) en de kleur van je schoenen
+  const lft = tmp.leeftijd || 15;
+  // (zelf gekozen? dan blijft die lengte, zolang hij bij je leeftijd past)
+  u.lengte = tmp.lengteZelf && u.lengte ? lengteBij(u.lengte, lft, tmp.vrouw) : standaardLengte(tmp.pos, tmp.vrouw, lft); if (!u.bmi) u.bmi = 22.5; if (!SCHOENEN[u.schoen]) u.schoen = 0; // lengte, bouw (lichaam.js) en de kleur van je schoenen
   // gezichtshaar: alleen jongens van 18 of 23 kiezen het nu (begin je op je 15e, dan groeit het later: game/week.js)
   const baardKiezen = !tmp.vrouw && (tmp.leeftijd || 15) >= 18;
   if (!baardKiezen) delete u.baard; else if (!BAARD_KEUZE.some(([b]) => b === u.baard)) u.baard = 'geen';
-  const LENGTES = lengtesVoor(tmp.vrouw);
+  const LENGTES = lengtesVoor(tmp.vrouw, lft);
   // Jongen of meisje: een meisje speelt in het vrouwenvoetbal (andere competities, met de vrouwenteams van dezelfde clubs)
-  const zetG = v => () => { if (!!tmp.vrouw === v) return; tmp.vrouw = v; u.lengte = standaardLengte(tmp.pos, v); u.kapsel = v ? 'staart' : 'model'; if (tmp.valtOp === undefined) tmp.valtOp = v ? 'm' : 'v'; else tmp.valtOp = tmp.valtOp === 'v' ? 'm' : 'v'; tmp.uitSleutel = Math.random().toString(36).slice(2, 10); };
+  const zetG = v => () => { if (!!tmp.vrouw === v) return; tmp.vrouw = v; tmp.lengteZelf = false; u.kapsel = v ? 'staart' : 'model'; if (tmp.valtOp === undefined) tmp.valtOp = v ? 'm' : 'v'; else tmp.valtOp = tmp.valtOp === 'v' ? 'm' : 'v'; tmp.uitSleutel = Math.random().toString(36).slice(2, 10); };
   const geslacht = `<div><span class="label">Jongen of meisje?</span><div class="kapsels" role="group" aria-label="Jongen of meisje">${knop('👦 Jongen', zetG(false), 'klein' + (!tmp.vrouw ? ' aan' : ''), `data-blijf aria-pressed="${!tmp.vrouw}"`)}${knop('👧 Meisje', zetG(true), 'klein' + (tmp.vrouw ? ' aan' : ''), `data-blijf aria-pressed="${!!tmp.vrouw}"`)}</div>
         <p class="muted klein-tekst">${tmp.vrouw ? 'Je speelt in het vrouwenvoetbal: de vrouwenteams van dezelfde clubs, met hun eigen competities, toernooien en nationale teams.' : 'Je speelt in het mannenvoetbal.'}</p></div>`;
   if (!tmp.uitSleutel) tmp.uitSleutel = Math.random().toString(36).slice(2, 10);
   const vlak = (lijst, k, label, namen) => `<div class="kleurvlakken" role="group" aria-label="${label}">${lijst.map((kl, i) => `<button class="kleurvlak ${u[k] === i ? 'aan' : ''}" style="--kl:${kl}" aria-pressed="${u[k] === i}" aria-label="${label} ${namen ? namen[i] : `${i + 1} van ${lijst.length}`}" title="${namen ? namen[i] : ''}" data-i="${act(() => { u[k] = i; })}" data-blijf></button>`).join('')}</div>`;
   // (je pixelspeler staat in de linkerkolom van het hele formulier, zie vStart: zo blijft hij in beeld terwijl je naar beneden scrolt)
   tmp.portretHtml = `<figure class="portretfoto"><canvas id="pixelVoorbeeld" data-uit="${u.huid},${u.haar},${u.kapsel},${u.lengte},${u.bmi},${tmp.vrouw ? 1 : 0},${u.schoen},${u.baard || ''}" data-sleutel="${tmp.uitSleutel}" data-leeftijd="${tmp.leeftijd || 15}" data-tattoo="${startTattooCode()}" role="img" aria-label="Jouw ${tmp.vrouw ? 'speelster' : 'speler'}"></canvas><span class="reellabel" aria-hidden="true"></span></figure>`;
-  tmp.verrasHtml = knop('🎲 Verras me', () => { tmp.uiterlijk = {...willekeurigUiterlijk(tmp.vrouw), lengte:LENGTES[Math.floor(Math.random() * LENGTES.length)], bmi:BOUW[Math.floor(Math.random() * BOUW.length)].bmi, baard:BAARD_KEUZE[Math.floor(Math.random() * BAARD_KEUZE.length)][0]}; tmp.uitSleutel = Math.random().toString(36).slice(2, 10); }, 'klein', 'data-blijf');
+  tmp.verrasHtml = knop('🎲 Verras me', () => { tmp.lengteZelf = true; tmp.uiterlijk = {...willekeurigUiterlijk(tmp.vrouw), lengte:LENGTES[Math.floor(Math.random() * LENGTES.length)], bmi:BOUW[Math.floor(Math.random() * BOUW.length)].bmi, baard:BAARD_KEUZE[Math.floor(Math.random() * BAARD_KEUZE.length)][0]}; tmp.uitSleutel = Math.random().toString(36).slice(2, 10); }, 'klein', 'data-blijf');
   const speler = `${geslacht}
       <div class="invoer"><label class="label" for="naam">Naam van je ${tmp.vrouw ? 'speelster' : 'speler'}</label><input id="naam" maxlength="24" placeholder="bijv. ${tmp.vrouw ? 'Lieke de Raket' : 'Daan de Kanon'}" value="${esc(tmp.naam)}"></div>
       <div class="kleurrijen"><div><span class="label">Huidskleur</span>${vlak(HUID, 'huid', 'Huidskleur')}</div>
@@ -64,7 +66,7 @@ function vUiterlijk(){
       <div><span class="label">Kapsel</span><div class="kapsels" role="group" aria-label="Kapsel">${KAPSEL_KEUZE.map(([k, l]) => knop(l, () => { u.kapsel = k; }, 'klein' + (u.kapsel === k ? ' aan' : ''), `data-blijf aria-pressed="${u.kapsel === k}"`)).join('')}</div></div>
       ${vTattooKeuze()}
       ${baardKiezen ? `<div><span class="label">Gezichtshaar</span><div class="kapsels" role="group" aria-label="Gezichtshaar">${BAARD_KEUZE.map(([b, l]) => knop(l, () => { u.baard = b; }, 'klein' + (u.baard === b ? ' aan' : ''), `data-blijf aria-pressed="${u.baard === b}"`)).join('')}</div></div>` : ''}`;
-  const lichaam = `<div class="kleurrijen twee"><div><span class="label">${(tmp.leeftijd || 15) < 23 ? 'Lengte nu' : 'Lengte'} · ${lengteTxt(u.lengte)}</span><div class="kapsels" role="group" aria-label="Lengte">${LENGTES.map(l => knop(lengteTxt(l), () => { u.lengte = l; }, 'klein' + (u.lengte === l ? ' aan' : ''), `data-blijf aria-pressed="${u.lengte === l}"`)).join('')}</div>${(() => { const r = groeiRest(tmp.leeftijd || 15, !!tmp.vrouw); return r >= 1 ? `<p class="muted klein-tekst">Je bent nog in de groei: je wordt waarschijnlijk ongeveer ${lengteTxt(Math.round(u.lengte + r * .6))}–${lengteTxt(Math.round(u.lengte + r * 1.4))} (tot je 23e).</p>` : ''; })()}</div>
+  const lichaam = `<div class="kleurrijen twee"><div><span class="label">${(tmp.leeftijd || 15) < 23 ? 'Lengte nu' : 'Lengte'} · ${lengteTxt(u.lengte)}</span><div class="kapsels" role="group" aria-label="Lengte">${LENGTES.map(l => knop(lengteTxt(l), () => { u.lengte = l; tmp.lengteZelf = true; }, 'klein' + (u.lengte === l ? ' aan' : ''), `data-blijf aria-pressed="${u.lengte === l}"`)).join('')}</div>${(() => { const r = groeiRest(tmp.leeftijd || 15, !!tmp.vrouw); return r >= 1 ? `<p class="muted klein-tekst">Je bent nog in de groei: je wordt waarschijnlijk ongeveer ${lengteTxt(Math.round(u.lengte + r * .6))}–${lengteTxt(Math.round(u.lengte + r * 1.4))} (tot je 23e).</p>` : ''; })()}</div>
       <div><span class="label">Bouw · ${gewichtVan(u.lengte, u.bmi)} kg</span><div class="kapsels" role="group" aria-label="Bouw">${BOUW.map(b => knop(b.n, () => { u.bmi = b.bmi; }, 'klein' + (u.bmi === b.bmi ? ' aan' : ''), `data-blijf aria-pressed="${u.bmi === b.bmi}"`)).join('')}</div>
         <p class="muted klein-tekst">${lichaamSamenvatting({...u, vrouw:!!tmp.vrouw})}. Lang = sterk in de lucht, klein en tenger = snel, zwaar = sterk in duels maar sneller moe.</p></div></div>`;
   return {speler, lichaam};

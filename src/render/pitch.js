@@ -565,9 +565,28 @@ function animScriptBasis(a){
       if (a.ok){ stap(350, {J:{x:J.x + .4, y:J.y + 2.6}}, {volg:'J'}); stap(500, {J:{x:J.x + 4, y:J.y + 3.5}, X:{x:J.x + 1, pose:'struikel'}}, {volg:'J'}, 'uitgekapt'); }
       else { stap(400, {X:{x:J.x + .6, pose:'steek'}}, {to:{x:J.x - .5, y:J.y + .8, z:0}, boog:.1, trap:'geen'}, 'afgepakt'); stap(450, {X:{x:J.x - 4, pose:null}}, {volg:'X'}); if (a.tegen) tegengoal(); }
     } else { // oprukken
-      stap(1100, {J:{x:J.x + 13, y:J.y + 1}}, {volg:'J'});
-      if (!a.ok) stap(450, {X:{x:cur.J.x + 1, y:cur.J.y + .4, pose:'steek'}}, {to:{x:cur.J.x + 2, y:cur.J.y + 3, z:0}, boog:.2, trap:'geen'}, 'afgepakt');
-      else stap(400, {X:{pose:'struikel'}}, {volg:'J'});
+      // Lukt het, dan slalom je langs twee tegenstanders: de eerste glijdt mis, de tweede hapt en rent achter je aan. Mislukt het,
+      // dan pakt de eerste of de tweede de bal af en gaat ermee vandoor. (loop: op één tempo, anders sta je tussen de stappen even stil)
+      const loop = (d, moves, bal, fx) => { for (const k of ['A', 'B']) if (E[k]) moves[k] = {x:Math.max(cur[k].x, Math.min(96, cur[k].x + d * .006))}; stap(d, moves, bal, fx); st[st.length - 1].lin = true; };
+      const Y = E.Y && E.Y.rol === 'zij' ? 'Y' : null, kant = J.y < 34 ? 1 : -1;
+      const d1 = Math.max(450, Math.min(1400, (Math.hypot(E.X.x - J.x, E.X.y - J.y) - 3.5) * 58));
+      const px = J.x + d1 * .0095, py = J.y, tweede = {x:px + 10.5, y:py + kant * 1.2};
+      // de tweede tegenstander komt intussen dichterbij (Y staat verder weg, dus hij loopt over meer stappen)
+      const nader = deel => Y ? {Y:{x:cur.Y.x + (tweede.x - cur.Y.x) * deel, y:cur.Y.y + (tweede.y - cur.Y.y) * deel}} : {};
+      const pakAf = wie => { const p = {...cur.J};
+        stap(420, {J:{x:p.x + 1.6, y:p.y + .2, pose:'struikel'}, [wie]:{x:p.x + 1.4, y:p.y + .3, pose:'sliding'}}, {to:{x:p.x + 1.2, y:p.y + .5, z:0}, boog:0, trap:'geen'}, 'afgepakt');
+        loop(1150, {J:{pose:'val'}, [wie]:{x:p.x - 9, y:p.y + 1.5, pose:null}}, {volg:wie}); if (a.tegen) tegengoal(); };
+      loop(d1, {J:{x:px, y:py}, X:{x:px + 3.6, y:py + kant * .3, pose:'jockey'}, ...nader(.55)}, {volg:'J'});
+      if (!a.ok && (a.tegen || !Y || r() < .5)) pakAf('X');
+      else {
+        loop(360, {J:{x:px + 3.2, y:py + kant * 1.9}, X:{x:px + 2.4, y:py - kant * .3, pose:'sliding'}, ...nader(.5)}, {volg:'J'});
+        loop(400, {J:{x:px + 7, y:py + kant * 1.3}, X:{pose:'balen'}, ...nader(1)}, {volg:'J'}, 'uitgekapt');
+        if (!a.ok) pakAf('Y');
+        else {
+          loop(360, {J:{x:px + 10.2, y:py - kant * 1.1}, ...(Y ? {Y:{x:px + 9.4, y:py + kant * 1.1, pose:'steek'}} : {})}, {volg:'J'}, 'doorheen');
+          loop(1100, {J:{x:px + 21, y:py - kant * .4}, ...(Y ? {Y:{x:px + 16.5, y:py, pose:null}} : {})}, {volg:'J'});
+        }
+      }
     }
     return {sc, st};
   }
@@ -660,7 +679,7 @@ function animScriptBasis(a){
       stap(500, {X:{x:mid.x - 8, y:mid.y}}, {volg:'X'});
       if (a.tegen) tegengoal();
     }
-  } else if (c === 'dribbel' && (v === 'normaal' || v === 'oprukken')){
+  } else if (c === 'dribbel' && v === 'normaal'){
     // Voorbij dribbelen (stijlbron art/chibi_anims.px.js, 'voorbij'): de verdediger komt met een sliding,
     // jij wipt de bal op en springt eroverheen; hij blijft liggen en baalt. Mislukt: zijn sliding pakt de bal af
     const jx = J.x, jy = J.y;
@@ -769,7 +788,7 @@ export function tekenVeld(cv, toestand){
 }
 export const FX = {fluister:['*fluister*', '#ffd84a'], paal:['Paal!', '#fff'], lijn:['Van de lijn!', '#fff'], onzeRedding:['Redding!', '#b9ff9c'], goal:['GOAL!', '#ffd84a'], tegen:['Tegengoal', '#ff7b7b'], redding:['Redding!', '#fff'], naast:['Naast!', '#fff'], over:['Over!', '#fff'], onderschept:['Onderschept', '#ff9b9b'], afgepakt:['Afgepakt', '#ff9b9b'],
   gewonnen:['Bal veroverd!', '#b9ff9c'], langs:['Hij is erlangs', '#ff9b9b'], weg:['Weggewerkt!', '#b9ff9c'], geel:['Gele kaart', '#ffd400'], rood:['Rode kaart!', '#ff5a5a'], rustig:['Rustig gebleven', '#b9ff9c'],
-  geduwd:['Geduwd!', '#ff9b9b'], geblesseerd:['Geblesseerd!', '#ff9b9b'], blessureJij:['Au! Geblesseerd…', '#ff7b7b'], eraf:['Je moet eraf', '#ff9b9b'], blesWissel:['Hij moet eraf', '#ffd84a'],overtreding:['Overtreding!', '#ffd400'], buitenspel:['Buitenspel!', '#b9ff9c'], weggelopen:['Weggelopen', '#b9ff9c'], klaar:['Klaar voor de 2e helft!', '#c6f432'], respect:['Respect', '#b9ff9c'], ssst:['Ssst…', '#ffd84a'], feest:['Feest!', '#ffd84a'], uit:['Bal uit', '#b9ff9c'], gevangen:['Gevangen!', '#b9ff9c'], geblokt:['Geblokt', '#ff9b9b'], uitgekapt:['Uitgekapt!', '#b9ff9c']};
+  geduwd:['Geduwd!', '#ff9b9b'], geblesseerd:['Geblesseerd!', '#ff9b9b'], blessureJij:['Au! Geblesseerd…', '#ff7b7b'], eraf:['Je moet eraf', '#ff9b9b'], blesWissel:['Hij moet eraf', '#ffd84a'],overtreding:['Overtreding!', '#ffd400'], buitenspel:['Buitenspel!', '#b9ff9c'], weggelopen:['Weggelopen', '#b9ff9c'], klaar:['Klaar voor de 2e helft!', '#c6f432'], respect:['Respect', '#b9ff9c'], ssst:['Ssst…', '#ffd84a'], feest:['Feest!', '#ffd84a'], uit:['Bal uit', '#b9ff9c'], gevangen:['Gevangen!', '#b9ff9c'], geblokt:['Geblokt', '#ff9b9b'], uitgekapt:['Uitgekapt!', '#b9ff9c'], doorheen:['Erdoorheen!', '#b9ff9c']};
 export let PITCH = null; // lopende animatie
 // Het 3D-veld wordt op de achtergrond geladen; tot het klaar is (of als WebGL niet werkt) tekenen we 2D
 let V3 = null, GEN = 0;
@@ -876,7 +895,7 @@ export function pitchSpeel(el, a, klaar, opt = {}){
   const T = {geenJuichJ:!!a.dansNa, bord:a.soort === 'wissel' ? {uit:a.uit ?? null, in:a.in ?? null} : null, ents:sc.ents, bal:{...sc.bal}, cam:sc.cam, zoom:opt.herhaling && sc.ents.J ? .55 : sc.zoom, camY:sc.camY, kijkY:sc.kijkY, nr:rugnummerVeilig(), ploegen:ploegen(), rivaal:rivaalInBeeld(sc.ents),
     onder:opt.herhaling ? `⟲ HERHALING · ${a.min ?? ''}' · ${S.sp.naam}` : a.onder || (a.soort === 'shootout' ? 'Strafschoppen' : null)};
   T.vriend = vriendInBeeld(sc.ents, T.rivaal && T.rivaal.id); T.herhaling = !!opt.herhaling; T.coach = !!a.coach; if (a.coach && T.onder) T.onder = vertaal(T.onder); T.snel = snel; T.weer = wedstrijdWeer(); T.publiek = publiekInfo(); // (het weer: game/wedstrijd/weer.js) // (snel: de keepersduik in veld3d duurt even lang als de stap)
-  let i = -1, t0 = 0, van = null, fx = null, fxT = 0, eind = 0, aanzet = 0;
+  let i = -1, t0 = 0, van = null, fx = null, fxT = 0, eind = 0, aanzet = 0, camT = 0;
   const id = (PITCH = {stop:false, klaar}), gen = GEN;
   const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   const begin = (nu) => {
@@ -900,7 +919,7 @@ export function pitchSpeel(el, a, klaar, opt = {}){
     if (id.stop || gen !== GEN || !cv.isConnected){ return; }
     if (i === -1) begin(nu);
     if (i < st.length){
-      const s = st[i], d = s.d * snel, t = Math.min(1, (nu - t0) / d), e = ease(t);
+      const s = st[i], d = s.d * snel, t = Math.min(1, (nu - t0) / d), e = s.lin ? t : ease(t);
       for (const k in s.moves){ const m = s.moves[k], a0 = van.ents[k]; if (!m || !a0) continue; const p = T.ents[k];
         p.x = a0.x + ((m.x ?? a0.x) - a0.x) * e; p.y = a0.y + ((m.y ?? a0.y) - a0.y) * e; p.z = (a0.z || 0) + ((m.z ?? (a0.z || 0)) - (a0.z || 0)) * e; }
       if (s.bal){ if (s.bal.volg){ const p = T.ents[s.bal.volg], m = s.moves[s.bal.volg], p0 = van.ents[s.bal.volg];
@@ -909,8 +928,9 @@ export function pitchSpeel(el, a, klaar, opt = {}){
           if (l > .2) p.balRicht = {x:dx / l, y:dy / l};
           const r = p.balRicht || {x:p.rol === 'zij' || p.rol === 'k' ? -1 : 1, y:0}; T.bal = {x:p.x + .8 * r.x, y:p.y + .8 * r.y, z:0}; }
         else if (s.bal.to){ const b0 = van.bal, b1 = s.bal.to, tb = aanzet ? Math.max(0, Math.min(1, (nu - t0 - aanzet) / Math.max(1, d - aanzet))) : t; T.bal = {x:b0.x + (b1.x - b0.x) * tb, y:b0.y + (b1.y - b0.y) * tb + (s.bal.krul || 0) * 4 * tb * (1 - tb), z:(b0.z || 0) + ((b1.z || 0) - (b0.z || 0)) * tb + (s.bal.boog || 0) * 4 * tb * (1 - tb)}; } }
-      // camera volgt de bal rustig
-      T.cam += ((T.camVast ?? Math.max(18, Math.min(87, T.bal.x))) - T.cam) * .06;
+      // camera volgt de bal rustig (naar tijd, niet per beeldje: op een trage computer loopt de speler anders uit beeld)
+      const camDt = camT ? Math.min(250, nu - camT) : 16.7; camT = nu;
+      T.cam += ((T.camVast ?? Math.max(18, Math.min(87, T.bal.x))) - T.cam) * (1 - Math.pow(.94, camDt / 16.7));
       if (t >= 1){ if (s.fx){ fx = s.fx; fxT = nu; if (s.fx === 'goal' || s.fx === 'tegen' || s.fx.net){ T.netKant = s.fx === 'tegen' ? 'L' : 'R'; } if (s.fx === 'geel' || s.fx === 'rood'){ T.kaart = s.fx; } } begin(nu); }
     }
     // Na een goal (zolang de bal niet meer meedoet): hij valt uit het net op het gras in het doel, en rolt een stukje terug
@@ -918,7 +938,7 @@ export function pitchSpeel(el, a, klaar, opt = {}){
       T.bal = {...T.bal, z:Math.max(0, (T.bal.z || 0) * .8 - .03), x:T.bal.x + (rust - T.bal.x) * .07}; }
     if (fx){ const [txt, kl] = typeof fx === 'object' ? [fx.t, fx.kl] : FX[fx] || [fx, '#fff']; if (fx.score) T.onder = `Strafschoppen · ${fx.score} (${S.M && S.M.wij || 'wij'} - ${S.M && S.M.zij || 'zij'})`; T.tekst = txt; T.tekstKleur = kl; T.tekstT = Math.min(1, (nu - fxT) / 400); T.netBol = T.netKant ? Math.max(0, 1 - (nu - fxT) / 1500) : 0; }
     teken(cv, T, nu);
-    if (i >= st.length && nu - eind > (fx ? (a.soort === 'shootout' ? 1400 : 900) : 300) * snel){ PITCH = null; klaar(); return; }
+    if (i >= st.length && nu - eind > (fx && !(st.length && st[st.length - 1].lin) ? (a.soort === 'shootout' ? 1400 : 900) : 300) * snel){ PITCH = null; klaar(); return; }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

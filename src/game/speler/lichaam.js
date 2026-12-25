@@ -10,8 +10,13 @@ export const STANDAARD_LENGTE = {SPITS:182, MID:177, VERD:186, KEEPER:190};
 // Speelsters: andere lengtes, en de effecten gaan uit van 1,70 m in plaats van 1,80 m
 export const LENGTES_V = [155, 160, 165, 170, 175, 180, 185, 190];
 export const STANDAARD_LENGTE_V = {SPITS:170, MID:166, VERD:173, KEEPER:178};
-export const lengtesVoor = vrouw => vrouw ? LENGTES_V : LENGTES;
-export const standaardLengte = (pos, vrouw) => (vrouw ? STANDAARD_LENGTE_V : STANDAARD_LENGTE)[pos] || (vrouw ? 170 : 180);
+// Bij je leeftijd: op je 15e ben je nog niet uitgegroeid (hooguit 1,85 m; een meisje 1,80 m), op je 18e bijna
+const GRENS = {m:{15:[155, 185], 18:[165, 195]}, v:{15:[150, 180], 18:[155, 185]}};
+export const lengtesVoor = (vrouw, lft = 23) => { const g = lft >= 23 ? null : GRENS[vrouw ? 'v' : 'm'][lft < 18 ? 15 : 18]; if (!g) return vrouw ? LENGTES_V : LENGTES;
+  const l = []; for (let x = g[0]; x <= g[1]; x += 5) l.push(x); return l; };
+export const lengteBij = (lengte, lft, vrouw) => { const l = lengtesVoor(vrouw, lft); return Math.max(l[0], Math.min(l[l.length - 1], lengte)); };
+// (een jonge speler is gemiddeld nog wat kleiner: wat je nog groeit gaat eraf)
+export const standaardLengte = (pos, vrouw, lft = 23) => Math.round((vrouw ? STANDAARD_LENGTE_V : STANDAARD_LENGTE)[pos] || (vrouw ? 170 : 180)) - Math.round(groeiRest(lft, vrouw));
 const refLengte = L => (L && L.vrouw !== undefined ? L.vrouw : S && S.wereld === 'v') ? 170 : 180;
 // Je groeit nog tot je 23e: hoeveel cm je gemiddeld nog groeit op een leeftijd (jongens en meisjes)
 const GROEI_REST = {m:{15:9, 16:6.5, 17:4.5, 18:3, 19:2, 20:1.2, 21:.7, 22:.3}, v:{15:3, 16:2, 17:1.3, 18:.8, 19:.5, 20:.3, 21:.2, 22:.1}};

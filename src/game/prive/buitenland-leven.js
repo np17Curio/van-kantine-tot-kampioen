@@ -35,7 +35,7 @@ export function startBuitenland(land){
     sp.talen[land] = Math.max(ouder ? 60 : land === 'België' && thuis() === 'Nederland' ? 50 : land === 'Engeland' || land === 'Verenigde Staten' ? 35 : 5, ...zelfde, TAAL[land] && TAAL[land] === TAAL[thuis()] ? 100 : 0);
   }
   sp.buitenland = {land, sinds:S.jaar, weken:0, mijlpalen:{}};
-  sp.heimwee = 30 + (pers('heimwee') ? 15 : 0);
+  sp.heimwee = 30 + (pers('heimwee') > 0 ? 15 : pers('heimwee') < 0 ? -15 : 0);
   return `Je woont nu in ${land}. Jouw ${TAAL[land] || 'taal'}: ${taalLabel(sp.talen[land]).toLowerCase()}.${sp.talen[land] < 30 ? ' Dat wordt nog lastig: je mist veel van wat de trainer zegt.' : ' Dat scheelt een hoop.'}`;
 }
 // Elke week
@@ -46,7 +46,7 @@ export function buitenlandWeek(eerste){
   B.weken++;
   zetTaal(taal() + 1 + (B.weken <= 14 && taal() < 40 ? 1 : 0));
   let d = B.weken <= 20 ? 2 : -1; if (sp.relatie && sp.relatie.samen) d -= 1; if (kidsBijJou().length) d -= 1;
-  if (d > 0 && pers('heimwee')) d *= 1.5; heimwee(d);
+  if (d > 0 && pers('heimwee')) d *= pers('heimwee') > 0 ? 1.5 : .5; heimwee(d);
   if (sp.heimwee > 60) mod('moraal', -2);
   if (sp.heimwee > 80){ mod('focus', -2); S.week.tekst.push(`Je hebt last van heimwee. Je mist ${thuis()}.`); }
   const M = B.mijlpalen, T = TAAL[B.land] || 'de taal';

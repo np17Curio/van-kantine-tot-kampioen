@@ -246,7 +246,8 @@ export function wissel(o, hoe){
   S.car.clubs.push({club:o.club, van:S.jaar, land:thuisLand(), n:nieuw.n});
   if (landWissel && blijf) teksten.push(`Je blijft in ${o.land}, bij de club waar je al gehuurd was.`);
   else if (landWissel){ S.car.hist.push(`${seizoenLabel()}: verhuisd van ${oudLand} naar ${o.land}`); teksten.push(`Je verhuist naar ${o.land}! Je speelt voortaan in de ${DIVS[nieuw.t]}.`);
-    if (pers('heimwee')){ mod('moraal', -pers('heimwee')); teksten.push('Je mist je familie nu al. De eerste weken in een nieuw land zijn zwaar.'); }
+    if (pers('heimwee') < 0){ mod('moraal', 4); teksten.push('Een nieuw land, een nieuw avontuur: je hebt er zin in!'); }
+    else if (pers('heimwee') > 0){ mod('moraal', -pers('heimwee')); teksten.push('Je mist je familie nu al. De eerste weken in een nieuw land zijn zwaar.'); }
     if (o.land === (S.startLand || 'Nederland')) krantMelding(`${sp.naam} keert terug naar ${o.land}`, `Na ${ik.zijn} avontuur in ${oudLand} speelt ${ik.hij} weer in eigen land, bij ${nieuw.n}.`, KRANTEN[0]);
     else krantMelding(`${sp.naam} kiest voor avontuur in ${o.land}`, `De ${ik.speler} van ${oud.n} tekent bij ${nieuw.n}. "Ik wil een nieuwe uitdaging," zegt ${ik.hij}.`, KRANTEN[0]);
     if (sp.agent && sp.agent.doel != null && !naarDoel) agentReset(`Je speelt nu in ${o.land}. Heb je hier een droomclub? Zeg het maar.`); }
