@@ -90,7 +90,7 @@ function vulAan(lijst, jeugdVan, land = 'Nederland'){
 const MIJN_LINIE = {SPITS:'A', MID:'M', VERD:'V', KEEPER:'K'};
 export function startElf(id, metJou, vulPos){
   // Hoeveel spelers per linie: de formatie van de club (game/team/formatie.js). Speel jij mee, dan is er op jouw linie één plek minder
-  const sel = selectie(id).filter(x => !(x.bles > 0)), ik = MIJN_LINIE[S.sp.pos], speciaal = x => x.vriend || x.rivaal;
+  const sel = selectie(id).filter(x => !(x.bles > 0) && !x.inO23), ik = MIJN_LINIE[S.sp.pos], speciaal = x => x.vriend || x.rivaal;
   const doel = linieTelling(id); if (metJou) doel[ik]--;
   const basis = sel.filter(x => x.basis).sort((a, b) => (speciaal(b) ? 1 : 0) - (speciaal(a) ? 1 : 0) || b.k - a.k), bank = sel.filter(x => !x.basis).sort((a, b) => b.k - a.k);
   const valAf = filter => { const kand = basis.filter(x => !speciaal(x) && filter(x)).sort((a, b) => a.k - b.k)[0] || basis.filter(filter).sort((a, b) => a.k - b.k)[0]; if (kand){ basis.splice(basis.indexOf(kand), 1); bank.unshift(kand); return true; } return false; };
@@ -122,7 +122,7 @@ function sterDeel(x, k, gem){
   return Math.min(.6, basis * clamp(1 + tekort * .3, .6, 2));
 }
 export function gewogen(lijst, k){
-  const fit = x => !(x.bles > 0), gewoon = x => fit(x) && Number.isFinite(x[k]) && x[k] > 0 ? x[k] : 0; // (geblesseerd = niet gespeeld; zonder gewicht telt als 0, anders loopt de loting vast)
+  const fit = x => !(x.bles > 0) && !x.inO23, gewoon = x => fit(x) && Number.isFinite(x[k]) && x[k] > 0 ? x[k] : 0; // (geblesseerd = niet gespeeld; zonder gewicht telt als 0, anders loopt de loting vast)
   const sterren = k === 'g' || k === 'a' ? lijst.filter(x => isSter(x) && fit(x)) : [];
   let w = gewoon;
   if (sterren.length){

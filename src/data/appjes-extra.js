@@ -48,7 +48,7 @@ export const OUDERS_THUIS = [
   ['Papa heeft je kicksen uit de gang gezet. Hij struikelde erover 😅', 'Oeps, sorry pap! Ik zet ze voortaan in de kast 😄', 'Pff.'],
   ['We eten om half 6, want je moet daarna naar de training.', 'Top, ik ben er op tijd!', 'Oké.'],
   ['Wil jij de vaatwasser uitruimen? Dan doe ik je was 🧺', 'Deal! Dank je mam ❤️', 'Moet dat nu?'],
-  ['Je zusje zit op jouw plek op de bank. Ik zeg het maar even 😂', 'Haha, zeg maar dat ik eraan kom 😤😂', 'Laat maar.'],
+  ['Je nichtje zit op jouw plek op de bank. Ik zeg het maar even 😂', 'Haha, zeg maar dat ik eraan kom 😤😂', 'Laat maar.'],
   ['Ik heb je trainingspak gewassen. Het ligt op je bed.', 'Dank je wel mam, je bent de beste ❤️', 'Oké.'],
 ];
 export const OUDERS_VER = [

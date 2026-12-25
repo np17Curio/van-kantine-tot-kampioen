@@ -367,7 +367,7 @@ export const mijnNaam = () => club().n;
 // Wie gaat eruit als jij invalt? Wie in de intro jouw plek innam: de sterkste wissel op jouw linie (bij de O23, selectiedagen en interlands: een teamgenoot)
 function wisselUit(M){
   if (!telt(M)) return {naam:null};
-  const linie = {SPITS:'A', MID:'M', VERD:'V', KEEPER:'K'}[S.sp.pos], x = selectie(S.sp.club).filter(y => !y.basis && !(y.bles > 0) && y.pos === linie).sort((a, b) => b.k - a.k)[0];
+  const linie = {SPITS:'A', MID:'M', VERD:'V', KEEPER:'K'}[S.sp.pos], x = selectie(S.sp.club).filter(y => !y.basis && !(y.bles > 0) && !y.inO23 && y.pos === linie).sort((a, b) => b.k - a.k)[0];
   let ik = null; try { ik = rugnummer(); } catch (e){}
   return x ? {naam:metVoorletter(x), nr:x.nr, ik} : {naam:null};
 }

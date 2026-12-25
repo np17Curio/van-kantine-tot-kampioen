@@ -16,6 +16,7 @@ import { onsWeek } from './prive/onenightstand.js';
 import { vreemdWeek } from './prive/vreemdgaan.js';
 import { spanningWeek } from './prive/relatie-spanning.js';
 import { huisVraagWeek, huisWeek } from './prive/huizen.js';
+import { brzusWeek } from './prive/broer-zus.js';
 import { partnerVerhuisWeek } from './prive/partner-huur.js';
 import { exVriendWeek } from './prive/ex-vrienden.js';
 import { flirtWeek } from './prive/flirt.js';
@@ -128,6 +129,7 @@ export function nieuweWeek(eerste){
   agentKarakterWeek(eerste); // je zaakwaarnemer doet iets dat bij zijn karakter past (transfers/zaakwaarnemer.js)
   try { telefoonWeek(); } catch (e){ console.error('telefoon', e); } // berichten op je telefoon (telefoon-bronnen.js)
   try { huisVraagWeek(); } catch (e){ console.error('huizen', e); } // (wat doe je met je huis in je oude land?)
+  try { brzusWeek(eerste); } catch (e){ console.error('broer/zus', e); } // (een broertje of zusje op komst, of iets wat jullie meemaken)
   if (S.wachtEv){ S.ev = S.wachtEv; S.wachtEv = null; S.fase = 'event'; }
 }
 // Herstel tussen twee wedstrijden: hoe vermoeider, hoe meer. Elke week trainen en spelen komt zo uit rond 70 fitheid

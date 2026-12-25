@@ -278,7 +278,8 @@ export function ontwikkelSpelers(clubs, mijn){
 // Per positie: de besten (op klasse) in de basis, en wie het meest scoort en aangeeft gaat mee met de rangorde
 export function herschik(sel){
   for (const [pos, o] of Object.entries(OPBOUW)){
-    sel.filter(x => x.pos === pos).sort((a, b) => b.k - a.k).forEach((x, i) => { x.basis = i < o.basis; x.g = o.g[Math.min(i, o.g.length - 1)]; x.a = o.a[Math.min(i, o.a.length - 1)]; });
+    // (je beste vriend bij de O23 hoort niet bij het eerste elftal: achteraan)
+    sel.filter(x => x.pos === pos).sort((a, b) => (a.inO23 ? 1 : 0) - (b.inO23 ? 1 : 0) || b.k - a.k).forEach((x, i) => { x.basis = i < o.basis; x.g = o.g[Math.min(i, o.g.length - 1)]; x.a = o.a[Math.min(i, o.a.length - 1)]; });
   }
 }
 // Elke zomer: per club stoppen 1 of 2 van de zwakste bankspelers, en jongens uit de eigen jeugd nemen hun plek in

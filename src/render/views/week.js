@@ -23,6 +23,7 @@ import { fixture } from '../../game/competitie/competitie.js';
 import { kiesEvent } from '../../game/gebeurtenissen.js';
 import { metVoorletter, vKrant } from '../../game/media/nieuws.js';
 import { DIEREN, DIER_ACTIES, MAX_DIEREN, dierActie, dieren, herplaats, neemDier } from '../../game/prive/dieren.js';
+import { brzusActie, brzusKnop, brzusLeeftijd, brzusWoord, brzussen, kanBrzusVragen, vraagBrzus, MAX_BRZUS } from '../../game/prive/broer-zus.js';
 import { ouderActie, ouderCadeau, ouderVliegPrijs, ouders, oudersLand, oudersVer } from '../../game/prive/familie.js';
 import { ZAKEN, geldZaken, haalSpaar, koopAandelen, spaar, startZaak, verkoopAandelen, verkoopZaak } from '../../game/prive/geld.js';
 import { HERSTEL_PRIJS, STERIEL_PRIJS, herstelSteriel, magHerstel, magSteriel, steriel, vraagSteriel } from '../../game/prive/sterilisatie.js';
@@ -67,6 +68,7 @@ import { doeActiviteit, plafond, trainXP } from '../../game/week.js';
 import { eisRij, vAgent } from './agent.js';
 import { vriendSpeler } from '../../game/speler/journey.js';
 import { vriendBijTegenstander } from '../../game/speler/journey.js';
+import { vriendHuur, vriendO23St, vriendOuderNaam } from '../../game/speler/vriend-o23.js';
 import { BAND, TOON, VRIEND_ACTIES, contactZoeken, kanContact, vriendBandKlasse, vriendBandLabel, bijJou, kanVragen, vriendRolTxt, vriendClubNaam, vriendHier, vriendLand, kanUitpraten, kanVriendActie, speeltTegenVriend, vriendKlasse, vriendStats, uitpraten, vriendActie, vriendDuelAntwoord, vriendDuelVraag, vriendNaRol, oudVoetballer } from '../../game/speler/journey.js';
 import { herkomstUitTmp, vHerkomstKeuze } from './start.js';
 import { balk, vSeizoenStrip } from './zijbalk.js';
@@ -90,6 +92,15 @@ import { vDateHistorie } from './dates.js';
 
 // Het weekscherm is een hub met tabbladen; elke nieuwe week begint op "Deze week"
 const WEEK_TABS = [['week', 'Deze week'], ['team', 'Team'], ['carriere', 'Carrière'], ['prive', 'Privé'], ['winkel', 'Winkel']];
+// Je broers en zussen (game/prive/broer-zus.js): leeftijd, jullie band, samen iets doen en je ouders om een broertje of zusje vragen
+function vBrzus(w){
+  const l = brzussen(), z = S.sp.brZw, vol = l.length + (z ? 1 : 0) >= MAX_BRZUS;
+  const rij = k => { const j = brzusLeeftijd(k), b = Math.round(k.band); return `<p>Je ${brzusWoord(k)} <b>${esc(k.naam)}</b> <span class="muted">· ${j < 1 ? 'nog geen jaar oud' : `${j} jaar`}</span> · jullie band: <b>${b}</b> <span class="risico ${b >= 70 ? 'r-veilig' : b >= 40 ? 'r-gem' : 'r-riskant'}">${b >= 70 ? 'Heel goed' : b >= 40 ? 'Goed' : 'Afstandelijk'}</span></p>`; };
+  return `<span class="label winkelkop">Broers en zussen${l.length ? ` · 1 per week${w.brzus ? ' (al gedaan)' : ''}` : ''}</span>
+    ${l.length ? l.map(rij).join('') : z ? '' : '<p>Je hebt nog geen broer of zus.</p>'}
+    ${z ? `<p>${z.adoptie ? 'Je ouders gaan een kind adopteren' : 'Je moeder is zwanger'} <span class="muted">(${z.weken > 0 ? `nog ${z.weken} ${z.weken === 1 ? 'week' : 'weken'}` : 'het kan elk moment zover zijn'})</span></p>` : ''}
+    <div class="keuzes">${l.map((k, i) => keuzeKnop(brzusKnop(k), 'jullie band en moraal omhoog', () => brzusActie(i), `data-blijf ${w.brzus ? 'disabled' : ''}`)).join('')}${vol || z ? '' : keuzeKnop('Je ouders vragen om een broertje of zusje', kanBrzusVragen() ? '1 keer per seizoen' : 'volgend seizoen kun je het weer vragen', vraagBrzus, `data-blijf ${kanBrzusVragen() ? '' : 'disabled'}`)}</div>`;
+}
 export function vWeek(){
   const w = S.week, sleutel = `${S.jaar}-${S.ronde}`;
   if (tmp.weekSleutel !== sleutel){ tmp.weekSleutel = sleutel; tmp.weekTab = 'week'; }
@@ -122,13 +133,14 @@ function vVriendVergelijk(){
   jij.sz = new Set((S.car.seizoenen || []).map(x => x.s)).size; hij.sz = C.seizoenen || 0; // (na het seizoensein zitten zijn cijfers al in zijn carrière)
   const cel = (x, y) => `<td class="${x > y ? 'goedtxt' : ''}"><b>${x}</b></td>`, rij = (l, k) => `<tr><td class="muted">${l}</td>${cel(jij[k], hij[k])}${cel(hij[k], jij[k])}</tr>`;
   const hoofd = sp.pos === 'SPITS' ? 'g' : 'a', w = hoofd === 'g' ? 'goals' : 'assists';
-  const vx = !rv && vriendSpeler(), bankTip = vx && !vx.basis && !v.o23 ? ` ${vn} zit bij ${vr.zijn} club vaak op de bank (er staan betere spelers op ${vr.zijn} plek), dus ${vr.hij} scoort minder.` : '';
+  const vx = !rv && vriendSpeler(), bankTip = vx && !vx.basis && !v.o23 ? ` ${vn} zit bij ${vr.zijn} club vaak op de bank (er staan betere spelers op ${vr.zijn} plek), dus ${vr.hij} scoort minder.` : v.o23 && !rv && !v.gestopt ? ` ${vn} speelt nu bij de O23. Goals daar tellen niet mee voor het eerste elftal.` : '', OT = !rv && !v.gestopt && vriendO23St(), HN = !rv && vriendOuderNaam();
   const G = !rv && v.gestopt, zin = G ? `${vn} is gestopt met voetballen. Jij gaat nog door.` : (jij[hoofd] > hij[hoofd] ? `Dit seizoen heb jij meer ${w} dan ${vn}.` : jij[hoofd] < hij[hoofd] ? `${vn} heeft dit seizoen meer ${w} dan jij.` : `Jullie staan gelijk in ${w}.`) + bankTip;
   return `<span class="label winkelkop">Jij tegen ${esc(vn)}</span>
     <table class="tabel vergelijk"><thead><tr><th></th><th>Jij</th><th>${esc(vn)}</th></tr></thead><tbody>
       ${rij('Klasse', 'k')}
       <tr><td class="muted">Club</td><td>${esc(club().n)}${sp.o23 ? ' O23' : ''}</td><td>${G ? `<span class="muted">gestopt (${esc(vriendNaRol().n)})</span>` : clNaam ? esc(clNaam) + (v.o23 && !rv ? ' O23' : '') + (!rv && !vriendHier() ? ` (${esc(vriendLand())})` : '') : '–'}</td></tr>
       ${(() => { const x = !rv && vriendSpeler(); return x ? `<tr><td class="muted">Bij ${vr.zijn} club</td><td></td><td>${v.o23 ? 'O23' : x.bles > 0 ? 'geblesseerd' : x.basis ? 'basisspeler' : '<span class="fouttxt">bankspeler</span>'}</td></tr>` : ''; })()}
+      ${HN ? `<tr><td class="muted">Op huurbasis van</td><td></td><td>${esc(HN)}</td></tr>` : ''}${OT ? `<tr><td class="muted">Bij de O23</td><td></td><td>${OT.g} goals, ${OT.a} assists</td></tr>` : ''}
       ${rij('Goals dit seizoen', 'g')}${rij('Assists dit seizoen', 'a')}${rij('Goals carrière', 'cg')}${rij('Assists carrière', 'ca')}${jij.ic || hij.ic ? rij('Interlands', 'ic') : ''}${rij('Prijzen', 'pr')}${rij('Seizoenen als prof', 'sz')}
     </tbody></table><p class="muted klein-tekst">${esc(zin)} ${G ? '' : jk > hk ? 'Jij bent de betere speler (klasse).' : jk < hk ? `${esc(vn)} is nu nog beter (klasse).` : 'Jullie zijn even goed.'}</p>
     ${(v.prijzen || []).length ? `<details class="paneel"><summary class="label">Prijzen van ${esc(vn)} (${v.prijzen.length})</summary>${v.prijzen.slice().reverse().map(p => `<p class="klein-tekst">🏆 ${esc(p.t)} <span class="muted">· ${esc(p.s)}</span></p>`).join('')}</details>` : ''}
@@ -614,10 +626,11 @@ function vBuitenBasis(){
     <div class="keuzes">${(ver ? [['eten', 'Videobellen met je ouders', 'band +4 · moraal +2'], ['bellen', 'Je moeder bellen', 'band +3'], ['wedstrijd', `Ze overvliegen voor je wedstrijd · ${geldTxt(ouderVliegPrijs())}`, 'band +9 · moraal +4']]
       : [['eten', sp.leeftijd < 18 ? 'Samen koken en eten' : 'Zondag bij je ouders eten', 'band +6 · moraal +3 · focus +2'], ...(sp.leeftijd < 18 ? [['helpen', 'Helpen in huis', `band +6${ou.boos ? ' · kans dat ze niet meer boos zijn' : ''}`]] : [['bellen', 'Je moeder bellen', 'band +3']]), ['wedstrijd', 'Ze uitnodigen voor je wedstrijd', 'band +7 · moraal +3']]).concat([['cadeau', `Ze verrassen met een cadeau · ${geldTxt(ouderCadeau())}`, 'band +10']])
       .map(([id, l, d]) => keuzeKnop(l, d, () => ouderActie(id), `data-blijf ${w.ouder || (id === 'cadeau' && sp.geld < ouderCadeau()) || (ver && id === 'wedstrijd' && sp.geld < ouderVliegPrijs()) ? 'disabled' : ''}`)).join('')}</div>
+    ${vBrzus(w)}
     ${kinds.length ? vKinderen(vKindVoetbal(kinds, w)) : ''}`;
   // Je jeugdvriend: elke week iets samen doen (zo blijven jullie vrienden), of het uitpraten als hij je rivaal werd
   const v = sp.vriend, vb = v ? Math.round(v.band) : 0, R = sp.rivaal;
-  const vriendHtml = !v ? '' : vVriendVergelijk() + (!v.weg ? `<p>${esc(v.voornaam)} ${esc(v.n)} · ${v.gestopt ? `${oudVoetballer()}, nu ${esc(vriendNaRol().n)} ${vriendNaRol().i} <span class="muted">(gestopt op ${v.gestopt.lft}-jarige leeftijd${v.gestopt.club ? `, laatste club: ${esc(v.gestopt.club)}` : ''})</span>` : bijJou() ? `speelt bij jou, bij ${esc(club().n)}` : vriendClubNaam() ? `speelt bij ${esc(vriendClubNaam())}${vriendHier() ? '' : ` (${esc(vriendLand())})`}` : 'nog zonder club'}</p>
+  const vriendHtml = !v ? '' : vVriendVergelijk() + (!v.weg ? `<p>${esc(v.voornaam)} ${esc(v.n)} · ${v.gestopt ? `${oudVoetballer()}, nu ${esc(vriendNaRol().n)} ${vriendNaRol().i} <span class="muted">(gestopt op ${v.gestopt.lft}-jarige leeftijd${v.gestopt.club ? `, laatste club: ${esc(v.gestopt.club)}` : ''})</span>` : bijJou() ? (v.o23 ? `speelt bij de O23 van jouw club, ${esc(club().n)}` : `speelt bij jou, bij ${esc(club().n)}`) : vriendClubNaam() ? `${vriendHuur() ? 'op huurbasis bij' : v.o23 ? 'speelt bij de O23 van' : 'speelt bij'} ${esc(vriendClubNaam())}${vriendHier() ? '' : ` (${esc(vriendLand())})`}` : 'nog zonder club'}</p>
     ${sp.vriendBod ? `<p class="goedtxt klein-tekst">${esc(v.voornaam)} wil dat je naar ${esc(vriendClubNaam() || '' + vr.zijn + ' club')} komt: in de ${!vriendHier() || S.ronde >= WINTER ? 'zomer' : 'winterstop'} doet ${vr.zijn} club een bod.</p>` : ''}
     <p>Jullie band: <b>${vb}</b> <span class="risico ${vriendBandKlasse(vb)}">${vriendBandLabel(vb)}</span></p>
     ${vb < BAND.koud ? `<p class="fouttxt klein-tekst">Pas op: zakt jullie band verder, dan verbreekt ${esc(v.voornaam)} het contact${vriendHier() && !v.gestopt ? ` en wordt ${vr.hij} je rivaal` : ''}.</p>` : ''}

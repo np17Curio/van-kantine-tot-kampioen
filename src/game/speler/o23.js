@@ -32,6 +32,15 @@ import { zetPartnerVraag } from '../prive/partner-huur.js';
 export const gemiddelde = l => l.reduce((a, b) => a + b, 0) / l.length;
 export const fmt1 = v => v.toFixed(1).replace('.', ',');
 // Na elke wedstrijd met het eerste elftal: houdt een slechte reeks bij. Eerst een waarschuwing, daarna de O23
+// Niet eindeloos heen en weer: haalde de trainer je terug uit de O23, dan blijf je dit seizoen en het volgende bij het eerste elftal
+// van die club. Gaat het weer mis, dan zak je naar de bank (en mag je in de volgende transferperiode op huurbasis weg: huurNodig).
+// sp.o23Terug = {club (naam), jaar, bank (het seizoen waarin je op de bank belandde)}
+export function o23Voorbij(){
+  const sp = S.sp, c = club().n; let T = sp.o23Terug;
+  // (oude opslag: dit seizoen al eens teruggehaald, dat staat in je loopbaan)
+  if (!T && (S.car.hist || []).includes(`${seizoenLabel()}: teruggehaald bij de selectie van ${c}`)) T = sp.o23Terug = {club:c, jaar:S.jaar};
+  return T && T.club === c && S.jaar <= T.jaar + 1 ? T : null;
+}
 export function checkO23(){
   const sp = S.sp, M = S.M;
   if (sp.huur) return null; // niet tijdens een huurperiode
@@ -48,6 +57,12 @@ export function checkO23(){
   // Echt een slechte reeks: minstens 3 van de laatste 5 onder de 6 én gemiddeld onder de 6.
   // Altijd eerst een waarschuwing; pas bij de volgende slechte wedstrijd ga je naar de O23
   const reeks = jong ? slecht >= 4 && g5 < 5.8 : slecht >= 3 && g5 < 6;
+  const T = o23Voorbij();
+  if (T){
+    if (!reeks || M.cijfer >= 6 || T.bank === S.jaar) return null;
+    T.bank = S.jaar; sp.status = Math.min(sp.status, 20); sp.vert = Math.min(sp.vert, 40); sp.recent = []; sp.gewaarschuwd = false; sp.statusNiveau = statusNiveau(); mod('moraal', -4);
+    return 'Het loopt weer niet. De trainer zet je op de bank, maar je gaat niet terug naar de O23. Speel je goed als je invalt, dan verdien je je plek terug.' + (nieuwBijClub() || (sp.leeftijd || 0) < 18 ? '' : ' Je mag in de volgende transferperiode ook op huurbasis weg.');
+  }
   if (sp.gewaarschuwd && M.cijfer < 6 && reeks) return naarO23();
   if (reeks && !sp.gewaarschuwd){
     sp.gewaarschuwd = true;
@@ -107,7 +122,8 @@ export function terugUitO23(){
     return `Je bent klaar voor de volgende stap! De trainer haalt je van de O23 naar de selectie van het eerste elftal van ${club().n}. Je begint als bankspeler.`;
   }
   S.car.hist.push(`${seizoenLabel()}: teruggehaald bij de selectie van ${club().n}`);
-  return `Je hebt je bewezen bij de O23! De trainer haalt je terug bij de selectie van ${club().n}. Je begint als bankspeler.`;
+  sp.o23Terug = {club:club().n, jaar:S.jaar};
+  return `Je hebt je bewezen bij de O23! De trainer haalt je terug bij de selectie van ${club().n}. Je begint als bankspeler, en je hoeft dit seizoen en volgend seizoen niet terug naar de O23.`;
 }
 // Een O23-wedstrijd: jij speelt bij de O23, het eerste elftal speelt tegelijk zonder jou
 export function startO23(){
@@ -169,6 +185,7 @@ export function huurNodig(){
   const sp = S.sp;
   if (sp.huur || nieuwBijClub() || (sp.leeftijd || 0) < 18) return false; // (je eerste jaar bij een nieuwe club verhuurt die je niet, en een speler onder de 18 ook niet)
   if (sp.o23) return true;
+  { const T = o23Voorbij(); if (T && T.bank === S.jaar && statusNiveau() < 2) return true; } // (op de bank beland na je terugkeer uit de O23)
   if (!(S.ss.c.length >= 5 && gemiddelde(S.ss.c) < 6.2)) return false;
   // Een slechte periode, maar je bent een van de dragende spelers: dan verhuurt je club je niet. Een aanvoerder, fanfavoriet of
   // clublegende (net als bij de O23: die zakken eerst in status), of een van de drie beste spelers van de selectie
