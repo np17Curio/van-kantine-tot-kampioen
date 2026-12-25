@@ -5,7 +5,7 @@ import { MERKEN } from '../../data/merken.js';
 import { kleurAfstand } from '../../data/tenues.js';
 import { HAAR, HUID, SCHOENEN } from '../../data/uiterlijk.js';
 import { ANIMS, ANKER_X, tekenFrame } from './animaties.js';
-import { GROND, FRAME_DY, inkleuren, spierVan } from './rig.js';
+import { GROND, FRAME_DY, LOGO_RAND, LOGO_VLAK, inkleuren, spierVan } from './rig.js';
 import { ouderCode, ouderKleuren } from './leeftijd.js';
 import { tattooKleuren } from './tattoo.js';
 
@@ -60,7 +60,9 @@ export function lookVan(uit = {}, tenue = null, opties = {}){
   if (opties.kleuren) Object.assign(k, opties.kleuren); // (eigen kleuren, zoals de eigenaar in de contractscène)
   // het kledingmerk op de borst (data/merken.js): als code achter het patroon ('strepen#vortiq'), het logo in kleur '|'
   const merk = kleding === 'tenue' && t.merk && MERKEN[t.merk] ? t.merk : '';
-  const patroon = kleding === 'tenue' ? (t.patroon || 'effen') + (merk ? '#' + merk : '') : 'effen';
+  const patroon = kleding === 'tenue' ? (t.patroon || 'effen') + (merk || t.hals || t.logoKl ? `#${merk}#${t.hals || 'v'}#${t.logoKl ? 'logo' : ''}` : '') : 'effen'; // (met de kraag en het clublogo)
+  if (kleding === 'tenue' && t.logoKl){ // het schildje: een lichte of donkere rand die op het shirt opvalt, met de clubkleur erin
+    const rand = helder(t.shirt) > 150 ? '#16171c' : '#ffffff', [a, b] = t.logoKl; k[LOGO_RAND] = rand; k[LOGO_VLAK] = kleurAfstand(b, rand) > 150 ? b : a; }
   if (merk){ const kies = [MERKEN[merk].goud ? '#ffd23a' : null, '#ffffff', '#16171c'].filter(Boolean), afst = c => kleurAfstand(c, t.shirt); // (het logo staat op een vlakje in de shirtkleur)
     k['|'] = kies.find(c => afst(c) > 150) || kies.sort((a, b) => afst(b) - afst(a))[0]; }
   let baard = opties.snor ? 'snor' : !uit.vrouw && uit.baard && uit.baard !== 'geen' ? uit.baard : '';

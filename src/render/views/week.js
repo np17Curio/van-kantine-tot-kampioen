@@ -1,3 +1,4 @@
+import { duelShirt } from '../../data/shirtplaatje.js';
 import { KIND_MAX, KIND_MIN, POS_KIND, kijkBijKind, kindInfo, kindProf, kindVoetbal, rangVan } from '../../game/prive/kindvoetbal.js';
 import { duurTekst, huurCijfer } from '../../game/trainer/verhuur.js';
 import { clubGroei, faciliteitTekst } from '../../game/speler/faciliteiten.js';
@@ -186,7 +187,7 @@ function vVooruitblik(fx, opp, vo){
   const rest = tags.filter(t => t && !kern.includes(t) && !bijzonder.includes(t) && !/^<span class="tag">(Thuis|Uit)</.test(t));
   return blok({cls:'vooruit', sleutel:'vooruit', meerLabel:'Meer over deze wedstrijd',
     label:`Volgende wedstrijd · ${rondesVoor(c.t, S.ronde) + 1} van ${rondesVan(c.t)}${sp.o23 ? ' · O23' : ''}`,
-    inhoud:`<div class="vs"><div class="ploeg ${fx.thuis ? 'mij' : ''}">${clubLogo(fx.thuis ? sp.club : fx.opp, 40)}<b>${esc(fx.thuis ? wij : zij)}</b></div><span class="vsteken">vs</span><div class="ploeg r ${fx.thuis ? '' : 'mij'}"><b>${esc(fx.thuis ? zij : wij)}</b>${clubLogo(fx.thuis ? fx.opp : sp.club, 40)}</div></div>
+    inhoud:`<div class="vs"><div class="ploeg ${fx.thuis ? 'mij' : ''}">${clubLogo(fx.thuis ? sp.club : fx.opp, 40)}<b>${esc(fx.thuis ? wij : zij)}</b>${duelShirt(fx, sp.club, fx.thuis)}</div><span class="vsteken">vs</span><div class="ploeg r ${fx.thuis ? '' : 'mij'}">${duelShirt(fx, sp.club, !fx.thuis)}<b>${esc(fx.thuis ? zij : wij)}</b>${clubLogo(fx.thuis ? fx.opp : sp.club, 40)}</div></div>
       ${chips([...bijzonder, ...kern], bijzonder.length + 3)}
       ${vBankVraag()}`,
     meer:`<div class="kracht" title="Sterkte ${c.s} tegen ${opp.s}"><span class="niv">${esc(c.n)} ${c.s}</span><span class="krachtbalk"><i style="width:${aandeel}%"></i></span><span class="niv">${opp.s} ${esc(opp.n)}</span></div>
@@ -401,7 +402,7 @@ function vLandenRanking(){
 export function vGbOpbouw(O, titel){
   if (!O) return '';
   return `<span class="label">${titel}</span><table class="gbopbouw">${O.rij.map(r => `<tr><td>${esc(r.l)}</td><td class="${r.v < 0 ? 'omlaag' : r.v > 0 ? 'omhoog' : 'muted'}">${fmtPunt(r.v)}</td></tr>`).join('')}
-    ${O.f < 1 ? `<tr><td class="muted" colspan="2">Op dit niveau telt alles × ${String(O.f).replace('.', ',')} (in de hoogste competitie × 1)</td></tr>` : ''}
+    ${O.f < 1 ? `<tr><td class="muted" colspan="2">Jouw competitie telt × ${String(O.f).replace('.', ',')} (de sterkste competities van Europa × 1). Een Europese beker en het WK of EK tellen altijd helemaal</td></tr>` : ''}
     <tr class="totaal"><td>Totaal</td><td>${O.totaal}</td></tr></table>`;
 }
 // De Gouden Bal-race: hoe sta je ervoor tegen de wereldsterren, en wat moet je doen om te winnen?

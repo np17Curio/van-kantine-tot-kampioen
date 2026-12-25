@@ -10,6 +10,8 @@ import { pastBijClub, transferScore } from './transfers.js';
 import { pasSlotsToe, slotLand } from '../competitie/europa.js';
 import { modFans } from '../wedstrijd/fans-pers.js';
 import { karakter } from './zaakwaarnemer.js';
+import { landFactor, landenRanking } from '../competitie/landsterkte.js';
+import { recenteGoudenBal } from '../speler/status.js';
 
 /* ===================== Verhuizen naar een ander land ===================== */
 // Club-sleutel per land: club 12 in Engeland is een andere club dan club 12 in Nederland. De Europese Elite (0-7) is overal dezelfde.
@@ -59,9 +61,26 @@ export function buitenlandseBods(modus, winter){
   }
   return uit;
 }
+// Een wereldster (een recente Gouden Bal, top 10 bij de Gouden Bal of klasse 86) hoort bij een topclub. Speel je daar nog niet, dan melden
+// de grootste clubs van de sterkste landen zich altijd: 3 in de zomer, 2 in de winter. Ook in je eerste jaar bij een club, met een aflopend
+// contract of zonder club. Kunnen ze je marktwaarde niet helemaal betalen, dan bieden ze wat ze hebben
+export const isWereldster = () => { const sp = S.sp, g = sp.gbTop; return ovr(sp) >= 86 || recenteGoudenBal() || !!(g && g.jaar >= S.jaar - 1); };
+export function wereldsterBods(modus, winter){
+  const sp = S.sp, eigen = club(), los = !!sp.clubloos || modus === 'weg' || modus === 'vrij';
+  if (modus === 'huur' || sp.leeftijd < 18 || sp.leeftijd > 34 || sp.o23 || sp.huur || !isWereldster()) return [];
+  if (!los && eigen.t === 1 && landFactor() >= 1 && eigen.s >= 85) return []; // (je speelt al bij een topclub in een topcompetitie)
+  const alle = [];
+  for (const {land} of landenRanking().slice(0, 4)) for (let id = 8; id < clubsLand(land); id++){
+    const o = land === thuisLand() ? {club:id} : {club:id, land}, c = clubInfo(o); if (!c || c.t !== 1 || c.s < 80 || (!o.land && id === sp.club) || (!los && c.s < eigen.s)) continue;
+    alle.push({o, s:c.s}); }
+  alle.sort((a, b) => b.s - a.s);
+  const top = alle.slice(0, 10), uit = [], n = winter ? 2 : 3;
+  while (uit.length < n && top.length){ const x = uit.length ? pick(top) : pick(top.slice(0, 4)); top.splice(top.indexOf(x), 1); uit.push({...bodVan(x.o.land, x.o.club), wereldster:true}); }
+  return uit;
+}
 function bodVan(land, id, gescout){
-  const sp = S.sp, eigen = club(), o = ovr(sp), c = vreemdeClub(land, id);
-  return {club:id, land, ...(gescout ? {gescout:true} : {}), salaris:Math.round(salarisVoor(c.t, o, c.s) * (1 + rnd() * .3) / 100) * 100, jaren: sp.leeftijd >= 31 ? randInt(1, 2) : randInt(2, 4),
+  const sp = S.sp, eigen = club(), o = ovr(sp), c = clubInfo({club:id, land});
+  return {club:id, ...(land ? {land} : {}), ...(gescout ? {gescout:true} : {}), salaris:Math.round(salarisVoor(c.t, o, c.s) * (1 + rnd() * .3) / 100) * 100, jaren: sp.leeftijd >= 31 ? randInt(1, 2) : randInt(2, 4),
       som: sp.contract > 0 && eigen.t <= 2 ? Math.max(50000, bodSom(sp, c) ?? somVoor(sp, c)) : 0};
 }
 // Een club in de andere wereld (het mannen- of vrouwenvoetbal) van dat land: voor je jeugdvriend(in) van het andere geslacht.

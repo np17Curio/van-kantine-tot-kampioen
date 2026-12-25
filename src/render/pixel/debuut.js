@@ -6,7 +6,7 @@
 // 120 beelden van 220×124 op 10 fps. Jij staat met je eigen uiterlijk aan het eind van de rij.
 import { Doek, GROND, Img, inkleuren, speler, sprite } from './rig.js';
 import { donker, lookVan } from './atlas.js';
-import { fans } from './opkomst.js';
+import { fans } from './mensen.js';
 import { loopCyclus } from './animaties.js';
 import { regelBreedte, tekst, zonderAccent } from './font.js';
 
@@ -97,7 +97,7 @@ function stadion(bord){
     for (const x of [62, 158]){ c.rect(x, 0, 2, 24, 'b'); c.rect(x - 6, 2, 14, 5, 'M'); c.hline(x - 6, 2, 14, 'w'); }        // lichtmasten
     for (const x of [8, 211]){ c.rect(x, 0, 2, 30, 'x'); c.rect(x - 1, 0, 4, 2, 'o'); }                                     // de vlaggenmasten
     c.rect(0, 26, DW, 38, 'C'); for (let y = 32; y < 64; y += 8) c.hline(0, y, DW, 'c');
-    fans(c, 0, 0, 27, DW, 36, 5); fans(c, 1, 0, 27, DW, 36, 19);                                                             // de volle tribune (beide landen)
+    fans(c, 0, 0, 27, DW, 36, 5);                                                             // de volle tribune (beide landen)
     c.rect(0, 62, DW, 8, '1'); c.hline(0, 62, DW, '2'); c.hline(0, 69, DW, '2');                                            // reclamebord in de landskleuren
     { const w = regelBreedte(bord) + 18; for (let x = 6; x < DW; x += w) tekst(c, x, 64, bord, '3'); }
     let y = 70, h = 4, i = 0; while (y < DH){ c.rect(0, y, DW, h, i % 2 ? 'G' : 'g'); y += h; h += 2; i++; }                  // gras met banen

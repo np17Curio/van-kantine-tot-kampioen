@@ -1,5 +1,5 @@
 /* ===================== Jouw pixelspeler (render/portret.js) ===================== */
-.portret{display:block;image-rendering:pixelated;image-rendering:crisp-edges;width:auto;flex:none}
+.portret{display:block;width:auto;flex:none}
 /* in de zijbalk: naast je klasse, op een klein podiumpje */
 .speler.met-portret{grid-template-columns:auto auto minmax(0,1fr)}
 .portret-zij{height:96px;padding:4px 6px 0;border-radius:10px;

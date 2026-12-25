@@ -5,6 +5,8 @@ import { CLUBS, DIVS, divClubs } from '../../data/gegevens.js';
 import { metVoorletter } from '../../game/media/nieuws.js';
 import { netGekocht, netUitJeugd, rugTeam } from '../../game/team/rugnummers.js';
 import { clubLogo } from '../../data/logos.js';
+import { clubShirt, SHIRTNAAM, shirtSvg } from '../../data/shirtplaatje.js';
+import { clubTenues } from '../../data/tenues.js';
 import { team } from '../../core/geslacht.js';
 
 /* ===================== Teamoverzicht: de klasse van elke speler ===================== */
@@ -31,6 +33,7 @@ export function vSelectie(){
     return `<tr class="linie"><td colspan="6">${l}</td></tr>${groep.map(rij).join('')}`;
   }).join('');
   return `<section id="selectiePanel" class="paneel sectie"><h3 class="sectiekop selectiekop">${clubLogo(sp.club, 64)}<span>Selectie van ${esc(c.n)}</span></h3>
+    <div class="shirtrij">${clubTenues(sp.club).map((t, i) => `<figure>${shirtSvg(t, {id:sp.club, maat:92})}<figcaption>${SHIRTNAAM[i]}</figcaption></figure>`).join('')}<figure>${clubShirt(sp.club, {maat:92, achter:true, naam:sp.naam.trim().split(/\s+/).slice(1).join(' ') || sp.naam, nr:sp.rug ? sp.rug.nr : ''})}<figcaption>Jouw rug</figcaption></figure></div>
     <div class="feiten selectiefeiten">
       <div><span class="label">Teamsterkte</span><b>${c.s}</b>${vorig !== null ? ` ${trend(c.s, vorig)}` : ''}</div>
       <div><span class="label">Basiself gemiddeld</span><b>${gemBasis.toFixed(1).replace('.', ',')}</b></div>

@@ -7,9 +7,10 @@
 // 200 beelden van 320×180 op 10 fps; daarna lopen de laatste 24 (het glas glimt, stofjes in de spot) door tot je verder klikt.
 // Elk beeld wordt pas getekend als het nodig is (teken(g, f)), van vooraf ingekleurde onderdelen.
 import { Doek, Img, inkleuren, speler, sprite } from './rig.js';
+import { MOUW_ACCENT, MOUW_HALF, VLAK } from '../../data/patronen.js';
 import { loopCyclus } from './animaties.js';
 import { donker, lookVan } from './atlas.js';
-import { fans } from './opkomst.js';
+import { fans } from './mensen.js';
 import { regelBreedte, tekst, zonderAccent } from './font.js';
 
 export const AW = 320, AH = 180, A_FRAMES = 200, A_FPS = 10, A_LUS = 24;
@@ -34,7 +35,7 @@ function stadion(naam, nr, juich){
     for (let i = 0; i < 26; i++) c.px((i * 53 + 7) % AW, (i * 11 + 2) % 14, 'w');                                       // sterren
     for (const x of [24, 160, 296]){ c.rect(x, 0, 2, 16, 'b'); c.rect(x - 7, 1, 16, 5, 'M'); c.hline(x - 7, 1, 16, 'w'); } // lichtmasten
     c.rect(0, 14, AW, 82, 'C'); for (let y = 22; y < 96; y += 9) c.hline(0, y, AW, 'c');
-    fans(c, juich ? 1 : 0, 0, 15, AW, 81, 5); fans(c, juich ? 0 : 1, 0, 15, AW, 81, 13);                                   // de volle tribune
+    fans(c, juich ? 1 : 0, 0, 15, AW, 81, 5);                                   // de volle tribune
     // de reclameborden: je naam en je nummer, in de clubkleuren
     c.rect(0, 96, AW, 9, '1'); c.hline(0, 96, AW, '2'); c.hline(0, 104, AW, '2');
     { const t = naam + '  ' + nr, w = regelBreedte(t) + 18; for (let x = 6; x < AW; x += w) tekst(c, x, 98, t, '3'); }
@@ -76,13 +77,9 @@ const ARMEN = [{x:35, lL:[-5, 10], lR:[10, 15], aL:[-155, -15], aR:[155, 15], ar
 function jijBeeld(P, v){ const img = new Img(70, 90), c = new Doek(img); speler(c, P, v); return img.outline(107); }
 
 // ---------- het ingelijste shirt (van achteren: naam en nummer) ----------
-const PATROON = {
-  effen: () => false, strepen: x => Math.floor((x - 14) / 6) % 2 === 1, banen: (x, y) => Math.floor(y / 6) % 2 === 1, helften: x => x >= 36,
-  sjerp: (x, y) => Math.abs((x - 10) - (y - 2) * .9 - 6) < 6, blokken: (x, y) => (Math.floor(x / 6) + Math.floor(y / 6)) % 2 === 1,
-  bies: (x, y) => y < 4 || x < 18 || x > 53,
-};
 function shirt(achternaam, nr, patroon){
-  const acc = PATROON[patroon] || PATROON.effen;
+  const vl = VLAK[patroon] || VLAK.effen, mouw = MOUW_ACCENT.has(patroon) ? 2 : MOUW_HALF.has(patroon) ? 1 : 0; // (het lijf: x 15-57; daarbuiten de mouwen)
+  const acc = (x, y) => x < 15 ? mouw === 2 : x >= 57 ? mouw > 0 : vl((x - 14.5) / 42, (y + .5) / 66);
   const img = sprite(72, 66, c => {
     c.poly([14, 4, 26, 0, 46, 0, 58, 4, 72, 18, 63, 29, 57, 24, 57, 66, 15, 66, 15, 24, 9, 29, 0, 18], 'r');                // romp en mouwen
     for (let y = 0; y < 66; y++) for (let x = 0; x < 72; x++) if (c.is(x, y, 'r')){ const a = acc(x, y), sch = x >= 52; c.px(x, y, a ? (sch ? 'W' : 'w') : sch ? 'R' : 'r'); }
@@ -97,12 +94,12 @@ function shirt(achternaam, nr, patroon){
   });
   return img.outline(107);
 }
-// De lijst: goud, met een passe-partout in de donkere clubkleur
+// De lijst: goud, met een rand in de donkere clubkleur en een lichte achtergrond (dan zie je elk shirt goed)
 const LW = 100, LH = 104;
 function lijst(achternaam, nr, patroon){
   return sprite(LW, LH, c => {
     c.rect(0, 0, LW, LH, '>'); c.rect(1, 1, LW - 2, LH - 2, '<'); c.rect(4, 4, LW - 8, LH - 8, '>'); c.hline(1, 1, LW - 2, '^'); c.vline(1, 1, LH - 2, '^');
-    c.rect(6, 6, LW - 12, LH - 12, '2'); c.rect(9, 9, LW - 18, LH - 18, 'm');
+    c.rect(6, 6, LW - 12, LH - 12, '2'); c.rect(9, 9, LW - 18, LH - 18, 'L');
     c.stamp(shirt(achternaam, nr, patroon), 13, 20);
     for (const [x, y] of [[2, 2], [LW - 3, 2], [2, LH - 3], [LW - 3, LH - 3]]) c.px(x, y, '^');                                // glans op de hoeken
   });

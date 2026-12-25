@@ -6,7 +6,7 @@ import { speelRonde } from '../competitie/spelers.js';
 import { krantMelding } from '../media/roddel.js';
 import { stoppen } from '../seizoen/seizoen.js';
 import { wilJou, wissel } from '../transfers/transfers.js';
-import { clubPlek } from '../transfers/buitenland.js';
+import { isWereldster, clubPlek } from '../transfers/buitenland.js';
 import { bewaarVertrek } from '../wedstrijd/reunie.js';
 import { plafond, trainKans, trainVoortgang, verhoog } from '../week.js';
 import { ik } from '../../core/geslacht.js';
@@ -41,6 +41,7 @@ export function clubsVoorJou(marge = 5){
 // Kans dat er deze week een club belt
 export function bodKans(){
   const L = S.sp.clubloos; if (!L) return 0;
+  if (isWereldster()) return .85; // (een van de beste spelers van de wereld zit niet lang zonder club)
   return clamp(.12 + (L.bel ? .15 : 0) + L.weken * .02 + (S.sp.fit < 60 ? -.06 : 0), .04, .6);
 }
 function bodVan(i){

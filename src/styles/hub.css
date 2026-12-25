@@ -142,6 +142,13 @@ kbd{font-family:var(--f-mono);font-size:.8em;border:1px solid var(--lijn);border
 .selectietabel th,.selectietabel td{text-align:left}
 .selectietabel td:nth-child(3),.selectietabel td:nth-child(4),.selectietabel th:nth-child(3),.selectietabel th:nth-child(4){text-align:right}
 /* Clublogo's */
+.shirtje{flex:none;display:inline-block;vertical-align:middle}
+.bod .club .shirtje{margin:-6px 0 -6px auto}
+.shirtrij{display:flex;flex-wrap:wrap;gap:10px 14px;margin:4px 0 12px}
+.shirtrij figure{margin:0;text-align:center}
+.shirtrij figcaption{font-size:.72rem;color:var(--mist);margin-top:2px}
+.duelshirt{flex:none;display:inline-flex}
+@media (max-width:560px){.selectiekop{flex-wrap:wrap}.shirtrij{gap:6px}.shirtrij .shirtje{width:68px;height:68px}.duelshirt .shirtje{width:28px;height:28px}}
 .logo{flex:none;display:inline-block;vertical-align:middle}
 .clubnaam{display:inline-flex;align-items:center;gap:6px}
 /* Clubnaam als knop (opent de historie) */
@@ -158,7 +165,7 @@ kbd{font-family:var(--f-mono);font-size:.8em;border:1px solid var(--lijn);border
 .vs .ploeg{display:flex;align-items:center;gap:8px;min-width:0}
 .vs .ploeg.r{justify-content:flex-end}
 .bod .club{display:flex;align-items:center;gap:8px}
-.selectiekop{display:flex;align-items:center;gap:10px}
+.selectiekop{display:flex;align-items:center;justify-content:flex-start;gap:10px}
 .score .team{display:flex;align-items:center;gap:8px;min-width:0}
 .score .team.r{justify-content:flex-end}
 @media (max-width:560px){.score .team .logo{width:24px;height:24px}.vs .ploeg .logo{width:28px;height:28px}}

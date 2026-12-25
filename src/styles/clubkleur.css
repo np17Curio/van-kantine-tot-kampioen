@@ -32,9 +32,8 @@ html.clubwissel .bord.hud{animation:clubFlits 1.2s steps(6) both}
 /* ---------- de clubbanner (render/views/clubbanner.js) ---------- */
 .clubbanner{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:0;height:26px;border-radius:4px;overflow:hidden;
   background:var(--diep);border:1px solid rgba(var(--club-rgb,25,227,196),.35);box-shadow:0 2px 0 rgba(0,0,0,.35)}
-.cb-vlag{flex:0 0 48px;align-self:stretch;image-rendering:pixelated;
-  -webkit-mask:linear-gradient(90deg,#000 70%,transparent);mask:linear-gradient(90deg,#000 70%,transparent)}
-.cb-vlag.cb-rechts{margin-left:auto;-webkit-mask:linear-gradient(270deg,#000 70%,transparent);mask:linear-gradient(270deg,#000 70%,transparent)}
+.clubbanner{padding:0 8px;height:38px}
+.cb-rechts{margin-left:auto;display:flex}
 .cb-naam{font-family:var(--f-display);font-weight:900;font-style:italic;font-size:1rem;letter-spacing:.04em;text-transform:uppercase;color:var(--club,#fff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cb-div{font-family:var(--f-mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mist);white-space:nowrap}
 @media (max-width:480px){.cb-div{display:none}}

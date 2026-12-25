@@ -105,7 +105,8 @@ export function seizoenEinde(){
   const svs = spelerVanHetSeizoen(t, gem);
   if (svs.winnaar && svs.winnaar.jij) prijzen.push(`Speler van het Seizoen ${seizoenLabel()}`);
   if ((S.ss.goed || 0) >= 5) prijzen.push(`Maatschappelijk betrokken speler ${seizoenLabel()}`);
-  const gb = goudenBal(gem);
+  const gb = goudenBal(gem, {svs:!!(svs.winnaar && svs.winnaar.jij), ts:!!(ik && ik.g > 0 && ik.g >= rs[0].g), as:!!(ika && ika.a > 0 && ika.a >= ra[0].a)}); // (je persoonlijke prijzen tellen mee)
+  if (gb.telt && gb.plek <= 10) S.sp.gbTop = {jaar:S.jaar, plek:gb.plek}; // (dan komen de grootste clubs van Europa: transfers/buitenland.js)
   if (gb.telt && gb.plek === 1){ prijzen.push(`Gouden Bal ${seizoenLabel()}`); mod('rep', 10); mod('moraal', 15); S.car.hist.push(`${seizoenLabel()}: Gouden Bal gewonnen, beste speler van de wereld!`); S.gbWinst = true; }
   else if (gb.telt && gb.plek <= 3) S.car.hist.push(`${seizoenLabel()}: ${gb.plek}e bij de verkiezing van de Gouden Bal`);
   else if (gb.telt) S.car.hist.push(`${seizoenLabel()}: genomineerd voor de Gouden Bal (${gb.plek}e van de 30)`);

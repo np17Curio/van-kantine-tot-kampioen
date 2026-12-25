@@ -5,7 +5,7 @@
 // tenue van de club hooghouden voor het publiek (een spelletje: render/presentatiescene.js). 220×124, 10 beelden per seconde.
 import { BAL, Doek, GROND, Img, inkleuren, speler, sprite, vuist } from './rig.js';
 import { donker, lookVan } from './atlas.js';
-import { fans } from './opkomst.js';
+import { fans } from './mensen.js';
 import { loopCyclus } from './animaties.js';
 import { regelBreedte, tekst, zonderAccent } from './font.js';
 import { shirtMetNaam } from './contract.js';
@@ -28,7 +28,7 @@ function stadion(info, zaad){
     c.rect(0, 0, PW, 24, 'L'); c.rect(0, 0, PW, 8, 'l');
     for (const [x, y] of [[20, 4], [120, 9], [180, 3]]){ c.rect(x, y, 16, 4, 'w'); c.rect(x + 4, y - 2, 8, 2, 'w'); }        // wolkjes
     c.rect(0, 22, PW, 42, 'C'); for (let y = 28; y < 62; y += 8) c.hline(0, y, PW, 'c');
-    fans(c, 0, 0, 23, PW, 40, 5 + zaad); fans(c, 1, 0, 23, PW, 40, 31 + zaad * 3);
+    fans(c, zaad % 2, 0, 23, PW, 40, 5);
     // het spandoek: WELKOM <NAAM>, in de clubkleuren
     const sd = zonderAccent(`${vertaalPixel('WELKOM')} ${info.achternaam || ''}`).trim(), schaal = regelBreedte(sd, {scale:2}) + 14 <= 170 ? 2 : 1;
     const bw = Math.max(60, regelBreedte(sd, {scale:schaal}) + 14), x0 = Math.round(MIDDEN - bw / 2), y0 = schaal === 2 ? 27 : 30, bh = schaal === 2 ? 15 : 10;
@@ -100,7 +100,7 @@ export function maakPresentatie(info = {}){
   const mapCv = inkleuren(MAP.outline(K('k')), STIJL), flitsCv = inkleuren(FLITS, STIJL), balCv = inkleuren(BAL, STIJL);
   const shirtKl = {'(':t.shirt, ')':donker(t.shirt, .3), '[':t.accent || '#ffffff'};
   let shirtCv = null;
-  const zetNummer = nr => { shirtCv = inkleuren(shirtMetNaam(info.rugnaam || '', nr, t.patroon === 'strepen').outline(K('k')), {...STIJL, ...shirtKl}); };
+  const zetNummer = nr => { shirtCv = inkleuren(shirtMetNaam(info.rugnaam || '', nr, t.patroon).outline(K('k')), {...STIJL, ...shirtKl}); };
   zetNummer(info.nr);
   const vuistCv = kl => inkleuren(sprite(5, 5, c => vuist(c, 2, 2, 's')).outline(K('k')), {...STIJL, s:kl});
   const vuisten = [vuistCv('#f7c9a8')];

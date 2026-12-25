@@ -6,10 +6,10 @@ import { outfit, outfitVoor } from '../../game/prive/kleding.js';
 import { STANDAARD } from '../../data/tenues.js';
 import { BAL, Doek, GROND, HEUP, ROMP_EXTRA, Img, inkleuren, opGrond, speler, sprite, vuist } from './rig.js';
 import { donker, lookVan } from './atlas.js';
-import { fans } from './opkomst.js';
+import { fans } from './mensen.js';
 import { regelBreedte, tekst, zonderAccent } from './font.js';
 import { uiterlijkVoor } from './uiterlijk.js';
-import { pixelLogo, zetLogo } from './clublogo.js';
+import { groot, logoOpBorst, zetLogo } from './clublogo.js';
 
 const Z = 6, X0 = 48; // de vergroting, waar de heup van de speler staat (het beeld: standaard 120×80, zie maakPixelFoto)
 const R = Math.round;
@@ -143,11 +143,13 @@ const SCHILD = ['RRRRRRRRR', 'RrwrwrwrR', 'RrwrwrwrR', 'RrwrwrwrR', '.RrwrwrR.',
 const schild = sprite(9, 8, c => SCHILD.forEach((rij, y) => [...rij].forEach((k, x) => { if (k !== '.') c.px(x, y, {R:'2', r:'1', w:'3'}[k]); })));
 // de plekken van de logo's op de persmuur (rij r, vanaf y; om de rij een rij met de naam van de sponsor)
 const muurLogos = FW => { const l = []; for (let r = 0, y = 3; y < 66; r += 2, y += 26) for (let x = (r % 4 ? 10 : -2); x < FW; x += 26) l.push([x, y]); return l; };
+// (het echte logo is groter: twee rijen, met de naam van de sponsor eronder)
+const muurEcht = FW => { const l = []; for (let r = 0; r < 2; r++) for (let x = (r ? -15 : 3); x < FW; x += 36) l.push([x, 2 + r * 33]); return l; };
 function persmuur(naam, FW, FH, echtLogo){
   return sprite(FW, FH, c => {
     c.rect(0, 0, FW, FH, 'M');
     if (!echtLogo) for (const [x, y] of muurLogos(FW)) c.stamp(schild, x, y); // (met het echte logo: dat komt er hieronder als plaatje overheen)
-    for (let r = 1, y = 16; y < 66; r += 2, y += 26){ const w = naam.length * 4 + 10; for (let x = (r % 4 === 1 ? -6 : 8); x < FW; x += w) tekst(c, x, y + 2, naam, '4'); }
+    for (let r = 1, y = echtLogo ? 25 : 16; y < 66; r += 2, y += echtLogo ? 33 : 26){ const w = naam.length * 4 + 10; for (let x = (r % 4 === 1 ? -6 : 8); x < FW; x += w) tekst(c, x, y + 2, naam, '4'); }
     c.rect(0, FH - 14, FW, 14, 'F'); c.hline(0, FH - 14, FW, 'f');
   });
 }
@@ -213,7 +215,7 @@ function stadion(naam, FW, FH){
     c.rect(0, 0, FW, 12, 'K');
     for (const x of [14, 100]){ c.rect(x, 0, 2, 10, 'b'); c.rect(x - 5, 1, 12, 4, 'M'); c.hline(x - 5, 1, 12, 'w'); }   // lichtmasten
     c.rect(0, 10, FW, 38, 'C'); for (let y = 16; y < 48; y += 8) c.hline(0, y, FW, 'c');
-    fans(c, 0, 0, 10, FW, 38, 3); fans(c, 1, 0, 10, FW, 38, 9);                                                  // de tribune vol fans
+    fans(c, 0, 0, 10, FW, 38, 3);                                                  // de tribune vol fans
     c.rect(0, 48, FW, 8, '1'); c.hline(0, 48, FW, '2'); c.hline(0, 55, FW, '2');                                 // spandoek in clubkleuren
     { const w = naam.length * 4 + 14; for (let x = 4; x < FW; x += w) tekst(c, x, 50, naam, '3'); }
     let y = 56, h = 4, i = 0; while (y < FH){ c.rect(0, y, FW, h, i % 2 ? 'G' : 'g'); y += h; h += 2; i++; }      // gras met banen
@@ -222,7 +224,7 @@ function stadion(naam, FW, FH){
 
 // ctx (krantfoto.js fotoCtx): {sleutel, uiterlijk, club, muur, accent, tenue, band, sponsor}. Geeft een PNG-dataURL van 720×480
 // opties: {w, h} (het pixelbeeld, standaard 120×80) en canvas (dan het kleine canvas zelf, niet vergroot: voor de pixelkrant)
-export function maakPixelFoto(soort, ctx = {}, {w:FW = 120, h:FH = 80, canvas:alleenCanvas = false} = {}){
+export function maakPixelFoto(soort, ctx = {}, {w:FW = 120, h:FH = 80, canvas:alleenCanvas = false, schaal = Z} = {}){
   const tenue = ctx.tenue || STANDAARD, muur = ctx.muur || '#0f1a33', accent = ctx.accent || '#c6f432';
   const uit = ctx.wie ? uiterlijkVoor(ctx.wie) : uiterlijkVoor('jij|' + (ctx.sleutel || 'nieuw'), ctx.leeftijd ? {...(ctx.uiterlijk || {}), leeftijd:ctx.leeftijd} : ctx.uiterlijk || undefined); // (je leeftijd: pixel/leeftijd.js)
   const F = ctx.foto || {}, prive = ['huis', 'bruiloft', 'strand', 'stad', 'straat', 'auto', 'blessure'].includes(soort), gala = soort === 'goudenbal', aanv = soort === 'aanvoerder';
@@ -273,13 +275,15 @@ export function maakPixelFoto(soort, ctx = {}, {w:FW = 120, h:FH = 80, canvas:al
     ererondje ? {K:'#0f1424', b:'#3c4a6e', M:'#ffe9a8', w:'#ffffff', C:'#22222a', c:'#34343e', g:'#2f7d3f', G:'#378c48', h:'#b5541c', s:'#f7c9a8', R:'#a3161b',
       v:'#2b3f9e', i:'#a8744f', n:'#2a1f1c', y:'#ffd21a', d:'#7a4a2a', ...clubKl}
       : {...clubKl, M:muur, F:donker(muur, .45), f:donker(muur, .2), 4:accent});
-  // het echte clublogo op de persmuur (scherp pixellogo, data/logos.js), op de plekken van de schildjes
-  if (ctx.logo && !prive && !ererondje && !gala){ const pl = pixelLogo(ctx.logo, 12); for (const [x, y] of muurLogos(FW)) zetLogo(achter, pl, x - 2, y - 2, [0, 0, FW, FH - 14]); }
+  // alles wordt een paar keer zo groot getekend: de pixels blijven blokjes, het echte clublogo op de persmuur (data/logos.js) is scherp
+  const achterGroot = groot(achter, schaal);
+  if (ctx.logo && !prive && !ererondje && !gala)for (const [x, y] of muurEcht(FW)) zetLogo(achterGroot, ctx.logo, schaal, x, y, 23, [0, 0, FW, FH - 14]);
   // samenstellen: het beeld van 120×80, de speler met zijn voeten net op de vloer
-  const klein = document.createElement('canvas'); klein.width = FW; klein.height = FH;
-  const g = klein.getContext('2d'); g.imageSmoothingEnabled = false;
-  g.drawImage(achter, 0, 0);
-  if (aanv){ for (const [cv, dx, dy] of groep) g.drawImage(cv, FW / 2 + dx - (X0 + 1), FH - 80 + dy); g.drawImage(sp, FW / 2 - 14 - (X0 + 1), FH - 80); } // (jij vooraan, net links van het midden)
+  const cv = document.createElement('canvas'); cv.width = FW * schaal; cv.height = FH * schaal;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.scale(schaal, schaal);
+  g.drawImage(achterGroot, 0, 0, FW, FH);
+  const jij = (x, y) => { g.drawImage(sp, x, y); logoOpBorst(g, sp, ctx.logo, x, y); }; // (met het echte clublogo op je borst)
+  if (aanv){ for (const [cv, dx, dy] of groep) { g.drawImage(cv, FW / 2 + dx - (X0 + 1), FH - 80 + dy); logoOpBorst(g, cv, ctx.logo, FW / 2 + dx - (X0 + 1), FH - 80 + dy); } jij(FW / 2 - 14 - (X0 + 1), FH - 80); } // (jij vooraan, net links van het midden)
   else if (partner){ const d = soort === 'bruiloft' ? 11 : 14; g.drawImage(sp, FW / 2 - d - (X0 + 1), FH - 80); g.drawImage(partner, FW / 2 + d - (96 - X0 - 1), FH - 80); }
   else if (soort === 'auto'){ // je auto rechts op de stoep, jij ervoor links
     const sport = F.auto === 'sport', kl = AUTO_KLEUR[F.kleur] || (sport ? AUTO_KLEUR.geel : F.auto === 'oud' ? AUTO_KLEUR.groen : AUTO_KLEUR.blauw);
@@ -288,11 +292,10 @@ export function maakPixelFoto(soort, ctx = {}, {w:FW = 120, h:FH = 80, canvas:al
     g.drawImage(car, FW - cw + Math.round(cw * .08), FH - ch + 1, cw, ch); // (rechts in beeld, de neus loopt net buiten de foto)
     g.drawImage(sp, FW * .17 - (X0 + 1), FH - 80);
   }
-  else g.drawImage(sp, (soort === 'huis' ? FW * .3 : FW / 2) - (X0 + 1), FH - 80 + (ererondje ? 4 : 0)); // (de voeten net boven de onderrand; voor het huis iets naar links)
-  if (alleenCanvas) return klein;
-  // 6× vergroot, met een lichte vignet (zoals een krantenfoto; de pixels blijven scherp)
-  const cv = document.createElement('canvas'); cv.width = FW * Z; cv.height = FH * Z;
-  const G = cv.getContext('2d'); G.imageSmoothingEnabled = false; G.drawImage(klein, 0, 0, cv.width, cv.height);
+  else jij((soort === 'huis' ? FW * .3 : FW / 2) - (X0 + 1), FH - 80 + (ererondje ? 4 : 0)); // (de voeten net boven de onderrand; voor het huis iets naar links)
+  if (alleenCanvas) return cv;
+  // met een lichte vignet (zoals een krantenfoto)
+  const G = g; G.setTransform(1, 0, 0, 1, 0, 0);
   const vg = G.createRadialGradient(cv.width / 2, cv.height * .45, cv.height * .35, cv.width / 2, cv.height / 2, cv.width * .7);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.3)'); G.fillStyle = vg; G.fillRect(0, 0, cv.width, cv.height);
   return cv.toDataURL('image/png');

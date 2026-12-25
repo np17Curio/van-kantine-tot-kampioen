@@ -3,6 +3,7 @@ import { clubTenue } from '../data/tenues.js';
 import { instel } from './pitch.js';
 import { frame, frameOp, lookVan } from './pixel/atlas.js';
 import { uiterlijkVoor } from './pixel/uiterlijk.js';
+import { laadLogoBron, logoBron, logoGeladen, logoOpBorst } from './pixel/clublogo.js';
 
 /* ===================== Jouw speler, altijd in beeld ===================== */
 // Een klein pixelportret van je eigen speler (in de zijbalk, en op een smal scherm ook in het dashboard), zoals hij er nu bij
@@ -11,7 +12,7 @@ import { uiterlijkVoor } from './pixel/uiterlijk.js';
 // vPortret geeft een leeg <canvas data-portret>; portretNaRender (core/ui.js, na elke weergave) tekent erin. Eén timer voor alle
 // portretten, die vanzelf stopt als er geen portret meer in de pagina staat. Animaties uit of "minder beweging": één stilstaand frame.
 
-const ANIM = 'sta';
+const ANIM = 'sta', Z = 4; // (4× zo groot getekend: dan is het clublogo op je shirt scherp)
 let timer = null, t0 = 0, laatste = '', cache = {sleutel:null, look:null, vak:null};
 
 export function vPortret(plek = 'zij'){
@@ -48,11 +49,13 @@ function tekenAlles(altijd){
   const doeken = document.querySelectorAll('canvas[data-portret]');
   if (!doeken.length || !S || !S.sp){ stop(); return; }
   const look = jouwLook(), vak = vakVan(look), i = stil() ? 0 : frameOp(ANIM, (performance.now() - t0) / 1000), f = frame(look, ANIM, i);
+  const cid = S.sp.clubloos ? null : S.sp.club, logo = logoBron(cid); if (!logoGeladen(cid)) laadLogoBron(cid).then(() => tekenAlles(true));
   const nu = cache.sleutel + '#' + i; if (!altijd && nu === laatste) return; laatste = nu; // (alleen tekenen als er een ander frame komt)
   for (const cv of doeken){
-    if (cv.width !== vak.w || cv.height !== vak.h){ cv.width = vak.w; cv.height = vak.h; }
+    if (cv.width !== vak.w * Z || cv.height !== vak.h * Z){ cv.width = vak.w * Z; cv.height = vak.h * Z; }
     const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
-    g.clearRect(0, 0, vak.w, vak.h); g.drawImage(f, vak.x, vak.y, vak.w, vak.h, 0, 0, vak.w, vak.h);
+    g.setTransform(Z, 0, 0, Z, 0, 0); g.clearRect(0, 0, vak.w, vak.h); g.drawImage(f, vak.x, vak.y, vak.w, vak.h, 0, 0, vak.w, vak.h);
+    logoOpBorst(g, f, logo, -vak.x, -vak.y);
   }
 }
 function stop(){ if (timer){ clearInterval(timer); timer = null; } }

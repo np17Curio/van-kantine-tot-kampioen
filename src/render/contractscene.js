@@ -4,7 +4,6 @@ import { esc, geldTxt } from '../core/utils.js';
 import { CLUBS } from '../data/gegevens.js';
 import { clubTenue } from '../data/tenues.js';
 import { logoURL } from '../data/logos.js';
-import { laadLogoBron } from './pixel/clublogo.js';
 import { shirtNummer } from '../game/team/rugnummers.js';
 import { laadPlaatje, maakLaag, speelLus } from './cutscene-basis.js';
 import { FLITS, FPS, FRAMES, MOMENT, maakContract } from './pixel/contract.js';
@@ -33,7 +32,7 @@ async function speel(o){
   const laag = maakLaag({tag:'Officieel', label:'Animatie: je tekent bij je nieuwe club'});
   const tk = teksten(laag);
   try {
-    const tenue = clubTenue(clubId), logoImg = await laadPlaatje(logoURL(clubId, 256)), logoBron = await laadLogoBron(clubId);
+    const tenue = clubTenue(clubId), logoImg = await laadPlaatje(logoURL(clubId, 256));
     if (laag.weg) return;
     const o23 = !!(o.o23 || sp.o23); // (bij de O23 een nummer van het beloftenteam)
     let nr = null; try { nr = shirtNummer(o23); } catch (e){}
@@ -45,8 +44,8 @@ async function speel(o){
     const uit = uiterlijkVoor('jij|' + sleutel, {...(sp.uiterlijk || {}), vrouw:!!sp.vrouw});
     // op het shirt: je achternaam (alles na je voornaam) en je rugnummer
     const delen = String(sp.naam || '').trim().split(/\s+/), rugnaam = delen.length > 1 ? delen.slice(1).join(' ') : delen[0] || '';
-    const {frames} = maakContract({uit, tenue, nr, naam:rugnaam, logoImg:logoBron}); // (in de pixelscène: het logo zonder tekst, als scherp pixellogo)
-    const cv = document.createElement('canvas'); cv.width = frames[0].width; cv.height = frames[0].height; cv.className = 'cs-pixel';
+    const beeld = maakContract({uit, tenue, nr, naam:rugnaam, logoImg});
+    const cv = document.createElement('canvas'); cv.width = beeld.W; cv.height = beeld.H; cv.className = 'cs-pixel cs-scherp';
     cv.setAttribute('aria-hidden', 'true'); laag.vak.prepend(cv);
     const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
 
@@ -67,7 +66,7 @@ async function speel(o){
       while (volgende < momenten.length && momenten[volgende][0] <= tt) momenten[volgende++][1]();
       // het beeld; na het laatste beeld blijven de laatste acht (shirt omhoog, klappen, flitsen) doorlopen
       const n = Math.max(0, Math.floor(tt * FPS)), f = n < FRAMES ? n : FRAMES - 8 + ((n - FRAMES) % 8);
-      if (f !== vorig){ g.drawImage(frames[f], 0, 0); if (FLITS[f]) laag.flits(); vorig = f; }
+      if (f !== vorig){ beeld.teken(g, f); if (FLITS[f]) laag.flits(); vorig = f; }
     });
   } finally {
     laag.sluit();

@@ -36,7 +36,7 @@ export function rubriekVan(item){
 // De kleine teksten (datum, rubriek, onderschrift, artikel, feiten) in gewone letters in plaats van het 3×5-pixelfont:
 // beter leesbaar. De naam van de krant en de kop blijven pixels. De pagina wordt F× zo groot getekend, de pixels blokkerig opgeschaald.
 // KF: 2 op een gewoon scherm (400 px breed, zoals de css), 4 op een scherp scherm
-const kf = () => (typeof devicePixelRatio === 'number' && devicePixelRatio > 1.2) ? 4 : 2;
+export const kf = () => (typeof devicePixelRatio === 'number' && devicePixelRatio > 1.2) ? 4 : 2;
 const SERIF = "Georgia, 'Times New Roman', serif", SANS = "Arial, Helvetica, sans-serif";
 let MEET = null;
 const meet = (t, font) => { if (!MEET){ const m = typeof document !== 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(1, 1); MEET = m.getContext('2d'); } MEET.font = font; return MEET.measureText(t).width; };
@@ -111,11 +111,12 @@ export function krantPagina(item, foto = null){
   // bijsnijden en inkleuren, dan de foto erin
   const o = new Img(KW, H); o.d.set(img.d.subarray(0, KW * H));
   const klein = inkleuren(o, KLEUR);
-  if (fotoY !== null){ const g = klein.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(foto.cv, 0, 0, 180, 72, 10, fotoY, 180, 72); }
+  if (fotoY !== null){ const g = klein.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(foto.cv, 10, fotoY, 180, 72); }
   // opschalen (blokkerig) en de gewone letters erop. cv.klein: dezelfde pagina op ware grootte (voor het indraaien)
   const opDoek = F => {
     const cv = document.createElement('canvas'); cv.width = KW * F; cv.height = H * F;
     const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(klein, 0, 0, KW * F, H * F);
+    if (fotoY !== null && F > 1){ g.imageSmoothingEnabled = foto.cv.width !== 180 * F; g.drawImage(foto.cv, 10 * F, fotoY * F, 180 * F, 72 * F); } // (de foto nog eens, nu scherp)
     g.scale(F, F); g.textBaseline = 'top';
     for (const e of echt){ if (e.y > H - 4) continue; g.font = lettertype(e.o); g.fillStyle = KLEUR[e.k] || e.k; g.textAlign = e.o.align || 'left'; g.fillText(e.t, e.x, e.y); }
     return cv;

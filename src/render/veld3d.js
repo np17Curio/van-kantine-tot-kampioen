@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { hashGetal, jijLeeftijd, jijSpier, jijTattoo, tenueVoor, uiterlijkVoor } from './pixel/uiterlijk.js';
-import { anker, FIGUUR_PX, frame, frameOp, lookVan } from './pixel/atlas.js';
+import { anker, donker, FIGUUR_PX, frame, frameOp, lookVan } from './pixel/atlas.js';
+import { fans } from './pixel/mensen.js';
 import { BAL_VOOR } from './pixel/animaties.js';
-import { BAL as BAL_PX, inkleuren, spierVan } from './pixel/rig.js';
+import { BAL as BAL_PX, inkleuren, spierVan, sprite } from './pixel/rig.js';
 
 /* ===================== 3D-veld ===================== */
 // Tekent dezelfde toestand als het 2D-veld (spelers en bal in meters: x 0-105, y 0-68, z = hoogte), maar dan in 3D.
@@ -49,13 +50,14 @@ function weerBeweegt(dt, tijd){
     a.needsUpdate = true; }
 }
 // ---------- het publiek ----------
-// T.publiek (render/pitch.js publiekInfo): {derby, thuis, legende, spandoek:[tekst, tekst]}. Bij een derby houdt elke kant sjaals omhoog
-// in de eigen clubkleuren; na een goal springt de kant die juicht op, met een golf die over de tribune loopt (±3 s);
+// T.publiek (render/pitch.js publiekInfo): {derby, thuis, legende, spandoek:[tekst, tekst]}. Elke kant draagt de eigen clubkleuren, bij een
+// derby gaan de sjaals en armen omhoog; na een goal springt de kant die juicht op, met een golf die over de tribune loopt (±3 s);
 // ben je hier een clublegende, dan hangen er spandoeken met je naam bij de thuisfans
 const GOLF_S = 3.2;
+const clubKl = t => { const [a, b] = t.logoKl || [t.shirt, t.accent]; return [a, b && b !== a ? b : '#ffffff']; };
 function pubKleuren(P, tenues){
-  if (!P || !P.derby || !tenues) return [null, null];
-  const k = t => t && t.shirt ? [t.shirt, t.accent && t.accent !== t.shirt ? t.accent : '#ffffff'] : null;
+  if (!P || !tenues) return [null, null];
+  const k = t => t && t.shirt ? clubKl(t) : null; // (de fans dragen altijd de clubkleuren, ook als de ploeg in het uitshirt speelt)
   const wij = k(tenues.wij), zij = k(tenues.zij);
   return P.thuis !== false ? [wij, zij] : [zij, wij]; // [thuisfans, uitvak]
 }
@@ -63,15 +65,15 @@ function zetPubliek(P, tenues){
   const [thuis, uit] = pubKleuren(P, tenues), pub = R.pub;
   // de texturen per kant (thuis: tribune 0 en 1, uit: tribune 2); alleen opnieuw tekenen als de kleuren veranderen
   for (const [kant, kl, tribs] of [['thuis', thuis, [0, 1]], ['uit', uit, [2]]]){
-    const sl = kl ? kl.join() : '-'; if (pub.kleur[kant] === sl) continue;
+    const derby = !!(P && P.derby), sl = kl ? kl.join() + derby : '-'; if (pub.kleur[kant] === sl) continue;
     const oud = pub.tex && pub.tex[kant]; pub.kleur[kant] = sl; pub.tex = pub.tex || {};
-    const nieuw = kl ? {basis:publiekTex({sjaal:kl}), juich:publiekTex({sjaal:kl, juich:true})} : R.pubTex;
+    const nieuw = kl ? {basis:publiekTex({kleur:kl, derby}), juich:publiekTex({kleur:kl, juich:true})} : R.pubTex;
     for (const t of tribs) for (const v of ['basis', 'juich']){ R.pubM[t][v].map = nieuw[v]; R.pubM[t][v].needsUpdate = true; }
     if (oud && oud !== R.pubTex){ oud.basis.dispose(); oud.juich.dispose(); } pub.tex[kant] = nieuw;
   }
   // spandoeken: bij de thuisfans als jij thuis speelt, anders in het uitvak
   const doek = P && P.legende && P.spandoek && P.spandoek.length ? P.spandoek : null, ons = P && P.thuis === false ? [2] : [0, 1];
-  const kl = tenues && tenues.wij ? [tenues.wij.shirt || '#c62828', tenues.wij.accent && tenues.wij.accent !== tenues.wij.shirt ? tenues.wij.accent : '#ffffff'] : ['#c62828', '#ffffff'];
+  const kl = tenues && tenues.wij ? clubKl(tenues.wij) : ['#c62828', '#ffffff'];
   const sleutel = doek ? doek.join('|') + '|' + kl.join() + '|' + ons.join() : '';
   if (pub.doek === sleutel) return; pub.doek = sleutel;
   for (const d of R.spandoeken){
@@ -160,24 +162,16 @@ export function veldTex(max){
   });
   t.anisotropy = max; return {t, w:105 + 2 * M, h:68 + 2 * M};
 }
-// Publiek op de tribune: een zee van gekleurde stipjes
-// Het publiek als textuur: stipjes (hoofden en shirts). juich: iedereen met de armen omhoog; sjaal: [kleur1, kleur2], dan houden
-// de fans sjaals in de clubkleuren boven hun hoofd (bij een derby). Zonder opties is het de gewone, rustige tribune
+// Het publiek als textuur: dezelfde pixelfans als in de andere scènes (pixel/mensen.js), 33 naast elkaar en 18 rijen.
+// kleur: [shirt, accent] van de ploeg waar deze kant voor is; juich: iedereen met de armen of een sjaal omhoog; derby: de helft houdt al iets omhoog
 export function publiekTex(opt = {}){
-  const t = canvasTex(512, 128, (g, w, h) => {
-    g.fillStyle = '#1a2238'; g.fillRect(0, 0, w, h);
-    const kl = ['#c6f432', '#e8ecf5', '#38bdf8', '#e05252', '#8c97b0', '#f5c84c', '#2a3654'];
-    for (let i = 0; i < 2600; i++){ g.fillStyle = kl[(i * 7 + (i >> 3)) % kl.length]; g.globalAlpha = .35 + ((i * 13) % 10) / 20; g.fillRect((i * 37) % w, (i * 53 % h), 2, 2); }
-    g.globalAlpha = 1;
-    if (!opt.juich && !opt.sjaal) return;
-    const huid = ['#f1c9a5', '#d9a47c', '#a86b47', '#6e452c'];
-    for (let r = 0; r < 8; r++) for (let k = 0; k < 42; k++){
-      const x = k * 12.2 + (r % 2) * 6 + ((k * 7 + r * 3) % 4), y = r * 16 + 9 + ((k + r) % 3), op = opt.juich ? 4 : 0;
-      if (opt.juich){ g.fillStyle = huid[(k + r * 5) % 4]; g.fillRect(x, y - 6, 2, 6); g.fillRect(x + 8, y - 6, 2, 6); } // (armen omhoog)
-      if (opt.sjaal && (k + r) % 3 !== 2){ for (let j = 0; j < 5; j++){ g.fillStyle = opt.sjaal[j % 2]; g.fillRect(x + j * 2, y - 4 - op, 2, 3); } } // (een gestreepte sjaal boven het hoofd)
-    }
+  const [a, b] = opt.kleur || ['#8c97b0', '#e8ecf5'], B = 33 * 11, H = 18 * 11;
+  const cv = inkleuren(sprite(B, H, c => { c.rect(0, 0, B, H, '\x1a'); fans(c, 0, 0, 0, B, H, 3, {uit:false, juich:opt.juich ? 'allemaal' : opt.derby ? null : 'niemand'}); }), {1:a, 2:donker(a, .3), 3:b});
+  const t = canvasTex(B * 2, H * 2, (g, w, h) => {
+    if (!cv) return; g.imageSmoothingEnabled = false; g.drawImage(cv, 0, 0, w, h);
+    g.fillStyle = 'rgba(14,18,34,.3)'; g.fillRect(0, 0, w, h); // (iets donkerder: de spelers op het veld vallen meer op)
   });
-  t.wrapS = THREE.RepeatWrapping; return t;
+  t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; return t; // (scherper op de tribune die je schuin van opzij ziet)
 }
 // Een spandoek met tekst (jouw naam als je een clublegende bent), in de clubkleuren
 export function spandoekTex(tekst, bg = '#c62828', fg = '#ffffff'){

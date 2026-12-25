@@ -10,6 +10,7 @@ import { Doek, GROND, Img, inkleuren, speler, sprite } from './rig.js';
 import { donker, lookVan } from './atlas.js';
 import { loopCyclus } from './animaties.js';
 import { tekst, zonderAccent } from './font.js';
+import { fans } from './mensen.js';
 
 export const BW = 220, BH = 124, B_FPS = 10, B_FRAMES = 205;
 // Belangrijke beelden (voor de teksten en flitsen in busscene.js)
@@ -41,13 +42,7 @@ function buiten(naam){
 // de fans achter het dranghek langs de gevel: koppen, shirts en sjaals in de clubkleuren
 function fansVak(){
   return sprite(BW, 30, c => {
-    for (let i = 0; i < 26; i++){
-      const x = 4 + i * 8 + (KORREL(i) % 3), y = 8 + (KORREL(i + 30) % 4), huid = ['5', '6', '7'][KORREL(i + 7) % 3];
-      c.rect(x, y, 6, 6, huid); c.rect(x, y - 1, 6, 2, KORREL(i + 3) % 2 ? 'n' : 'N');
-      c.rect(x - 1, y + 6, 8, 10, KORREL(i + 11) % 3 ? '1' : '3');
-      c.rect(x - 1, y + 6, 8, 2, KORREL(i + 5) % 2 ? '3' : '2');
-      if (KORREL(i + 21) % 3 === 0) c.rect(x + (KORREL(i) % 2 ? -2 : 7), y - 4, 2, 8, huid);                     // een arm omhoog
-    }
+    fans(c, 0, 0, 0, BW, 24, 8, {uit:false});
     c.rect(0, 20, BW, 2, 'W'); for (let x = 0; x < BW; x += 6) c.vline(x, 20, 10, 'W'); c.rect(0, 28, BW, 2, 'W');
   });
 }
@@ -155,7 +150,7 @@ export function maakBus(info = {}){
   const pal = {...STIJL, 1:t.shirt, 2:donker(t.shirt, .3), 3:t.accent || '#ffffff', L:l1, 4:l2, 5:'#f1c7a5', 6:'#c98d62', 7:'#7a4a2e', n:'#2a1f1c', N:'#8a5a2b'};
   const club = zonderAccent(info.club || 'FC'), tegen = zonderAccent(info.tegen || '');
   const niveau = Math.max(1, Math.min(4, info.niveau || 2)); // (hoe groter de club, hoe mooier de bus en de kleedkamer)
-  const achterBuiten = inkleuren(buiten(club), pal), fans = inkleuren(fansVak(), pal), binnenCv = inkleuren(kleedkamer(niveau), pal);
+  const achterBuiten = inkleuren(buiten(club), pal), fansCv = inkleuren(fansVak(), pal), binnenCv = inkleuren(kleedkamer(niveau), pal);
   const bus = [inkleuren(busSprite(club, false, niveau), pal), inkleuren(busSprite(club, true, niveau), pal)];
   const pijl = inkleuren(PIJL, STIJL), tas = inkleuren(TAS, pal);
   // de spelers: in het trainingspak van de club, en later in het tenue (jij met je eigen naam en nummer)
@@ -177,7 +172,7 @@ export function maakBus(info = {}){
     const b = g; b.save(); b.translate(1, 1); b.imageSmoothingEnabled = false;
     if (f < M.zwart){
       b.drawImage(achterBuiten, 0, 0);
-      b.drawImage(fans, 0, 74);                                                          // de fans achter het hek langs de gevel
+      b.drawImage(fansCv, 0, 74);                                                          // de fans achter het hek langs de gevel
       // de bus rijdt binnen en remt af
       const bw = bus[0].width, p = Math.min(1, f / M.stop), bx = -bw - 10 + (BUS_STOP + bw + 10) * (1 - (1 - p) * (1 - p)), bob = f < M.stop && f % 4 < 2 ? 1 : 0;
       b.drawImage(bus[f >= M.deur ? 1 : 0], Math.round(bx), VOET + 4 - bus[0].height + bob);

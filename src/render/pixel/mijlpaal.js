@@ -8,7 +8,7 @@
 import { BAL, Doek, FRAME_DY, Img, inkleuren, sprite } from './rig.js';
 import { donker, frame, frameOp, lookVan, metEmo } from './atlas.js';
 import { ANIMS } from './animaties.js';
-import { fans } from './opkomst.js';
+import { fans, fanGroot } from './mensen.js';
 import { regelBreedte, tekst, zonderAccent } from './font.js';
 
 export const MW = 220, MH = 124, M_FPS = 10, M_FRAMES = 90, M_LUS = 16;
@@ -31,7 +31,7 @@ function veldA(naam, juich){
     c.rect(0, 0, MW, 16, 'K'); for (let i = 0; i < 14; i++) c.px((i * 53 + 7) % MW, (i * 11 + 2) % 12, 'w');
     for (const x of [30, 150]){ c.rect(x, 0, 2, 12, 'b'); c.rect(x - 5, 1, 12, 4, 'M'); }
     c.rect(0, 12, MW, 34, 'C'); for (let y = 18; y < 46; y += 8) c.hline(0, y, MW, 'c');
-    fans(c, juich ? 1 : 0, 0, 13, MW, 32, 5); fans(c, juich ? 0 : 1, 0, 13, MW, 32, 13);
+    fans(c, juich ? 1 : 0, 0, 13, MW, 32, 5);
     borden(c, 45, naam); gras(c, 53);
     c.hline(0, 100, MW, 'w'); // (de lijn van het strafschopgebied, in de verte)
   });
@@ -41,7 +41,7 @@ export function veldB(naam, juich){
   return sprite(MW, MH, c => {
     c.rect(0, 0, MW, 8, 'K');
     c.rect(0, 6, MW, 52, 'C'); for (let y = 12; y < 58; y += 9) c.hline(0, y, MW, 'c');
-    fans(c, juich ? 1 : 0, 0, 7, MW, 50, 21); fans(c, juich ? 0 : 1, 0, 7, MW, 50, 29);
+    fans(c, juich ? 1 : 0, 0, 7, MW, 50, 21);
     borden(c, 57, naam); gras(c, 65);
     c.vline(207, 72, 34, 'w'); c.poly([208, 72, 216, 75, 208, 79], '1'); c.px(207, 106, 'W');  // de hoekvlag
     c.line(180, 106, 219, 103, 'w'); // (de zijlijn naar de hoek)
@@ -61,23 +61,6 @@ function doel(c, bol){
 }
 
 // ---------- de fans van dichtbij (deel C) ----------
-const HAAR = ['n', 'h', 'y', 'd', 'k', 'n', 'I'], HUID = ['s', 's', 'i', 'S', 'I', 's'];
-// x = midden, y = bovenkant van het hoofd; soort 0 sjaal boven het hoofd, 1 vuist, 2 beide armen omhoog; hoog = de sjaal/armen hoger
-function fan(c, x, y, nr, soort, hoog, shirt){
-  const hd = HUID[nr % HUID.length], ha = HAAR[(nr >>> 1) % HAAR.length];
-  c.rect(x - 7, y + 9, 15, 16, shirt);                                       // het lijf
-  if (shirt === '1') c.rect(x - 1, y + 9, 3, 16, '3'); else c.rect(x - 7, y + 13, 15, 3, '1');
-  c.circ(x, y + 4, 5, hd); c.rect(x - 5, y - 1, 11, 3, ha); c.px(x - 5, y + 2, ha); c.px(x + 5, y + 2, ha);  // hoofd en haar
-  c.px(x - 2, y + 4, 'k'); c.px(x + 2, y + 4, 'k'); c.rect(x - 1, y + 6, 3, 2 + (hoog ? 1 : 0), 'k');  // ogen en een juichende mond
-  const top = y - (hoog ? 9 : 6);
-  if (soort === 0){                                                          // de sjaal strak boven het hoofd
-    c.line(x - 7, y + 10, x - 9, top + 1, hd, 2); c.line(x + 7, y + 10, x + 9, top + 1, hd, 2);
-    for (let i = 0; i < 21; i++) c.rect(x - 10 + i, top - 1 + (hoog && i % 7 === 3 ? -1 : 0), 1, 3, (i >> 2) % 2 ? '3' : '1');
-    c.px(x - 11, top + 2, '1'); c.px(x + 11, top + 2, '1'); c.px(x - 11, top + 3, '3'); c.px(x + 11, top + 3, '3');  // franjes
-  } else if (soort === 1){                                                   // een vuist in de lucht
-    c.line(x + 6, y + 10, x + 8, top, hd, 2); c.circ(x + 8, top - 1, 2, hd); c.line(x - 6, y + 11, x - 9, y + 16, hd, 2);
-  } else { c.line(x - 6, y + 10, x - 10, top, hd, 2); c.line(x + 6, y + 10, x + 10, top, hd, 2); c.circ(x - 10, top - 1, 2, hd); c.circ(x + 10, top - 1, 2, hd); }
-}
 export function tribune(f, kop, naam){
   const achter = sprite(MW, MH, c => {
     c.rect(0, 0, MW, MH, 'C'); for (let y = 6; y < MH; y += 12) c.hline(0, y, MW, 'c');
@@ -87,7 +70,7 @@ export function tribune(f, kop, naam){
   [[20, 22], [44, 18], [68, 14]].forEach(([y, stap], rij) => {
     for (let i = 0, x = (rij % 2) * 9 - 4; x < MW + 12; x += stap, i++){
       const nr = KORREL(rij * 97 + i), op = (f + nr) % 4 < 2, soort = nr % 5 === 0 ? 2 : nr % 3 === 0 ? 1 : 0;
-      fan(c, x, y - (op ? 3 : 0), nr, soort, op, nr % 4 === 1 ? '3' : '1');
+      fanGroot(c, x, y - (op ? 3 : 0), nr, soort, op, nr % 4 === 1 ? '3' : '1');
     }
   });
   const fansImg = volk.outline(107); // ('k')

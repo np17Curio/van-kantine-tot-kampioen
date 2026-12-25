@@ -7,9 +7,22 @@
 // Geen three.js: ook het startscherm en de krantenfoto's gebruiken dit.
 
 import { MERKEN } from '../../data/merken.js';
+import { MOUW_ACCENT, MOUW_HALF, PIXEL as PATROON } from '../../data/patronen.js';
 const K = s => s.charCodeAt(0);
-// Het patroon kan een kledingmerk meedragen: 'strepen#vortiq' (atlas.js lookVan). Hier weer uit elkaar
-const delen = p => { const [pat, merk] = String(p || 'effen').split('#'); return [pat, MERKEN[merk] ? MERKEN[merk] : null]; };
+// Het patroon kan een kledingmerk, een kraag en een clublogo meedragen: 'strepen#vortiq#polo#logo' (atlas.js lookVan). Hier weer uit elkaar
+const delen = p => { const [pat, merk, hals, logo] = String(p || 'effen').split('#'); return [pat, MERKEN[merk] ? MERKEN[merk] : null, hals || 'v', !!logo]; };
+// Het clublogo op de borst (4×4, een schildje): de rand in kleur LOGO_RAND, het vlak in LOGO_VLAK. inkleuren() onthoudt waar het staat
+// (cv.logoPlek): een scène die groot tekent, kan daar het echte logo scherp overheen zetten
+export const LOGO_RAND = '\x01', LOGO_VLAK = '\x02';
+function clubLogoPx(c, x0, y0, smal = false){
+  const b = smal ? 3 : 4; c.rect(x0, y0, b, 3, LOGO_RAND); c.rect(x0 + 1, y0 + 1, b - 2, 2, LOGO_VLAK); if (smal) c.px(x0 + 1, y0 + 3, LOGO_RAND); else c.rect(x0 + 1, y0 + 3, 2, 1, LOGO_RAND);
+}
+// De kraag van voren: een V, rond, of een polo met knoopjes
+function kraagVoor(c, hals){
+  if (hals === 'rond'){ c.rect(18, 26, 7, 1, 'w'); return; }
+  if (hals === 'polo'){ c.rect(17, 26, 3, 1, 'w'); c.rect(23, 26, 3, 1, 'w'); c.px(19, 27, 'w'); c.px(23, 27, 'w'); c.px(21, 27, 'w'); c.px(21, 29, 'w'); return; }
+  c.px(21, 26, 'w'); c.px(20, 27, 'w'); c.px(22, 27, 'w');
+}
 // Het merklogo op de borst (kleur '|'), linksboven op het shirt (vanaf jou gezien rechts op je borst). Van opzij smaller
 function merkLogo(c, merk, x0, y0, maxB = 9){
   if (!merk) return;
@@ -324,16 +337,6 @@ export function hoofdRug(kapsel = 'model'){
   });
   HOOFDEN.set(sl, img); return img;
 }
-// Het shirtpatroon: welke pixel van het shirtvlak (x 12-29, y 26-35) krijgt de accentkleur
-const PATROON = {
-  effen: () => false,
-  strepen: (x) => ((x - 12) >> 1) % 2 === 1,
-  banen: (x, y) => ((y - 26) >> 1) % 2 === 1,
-  helften: (x) => x >= 21,
-  sjerp: (x, y) => Math.abs((x - 12) - 2 * (y - 26) - 1) < 3,
-  blokken: (x, y) => (((x - 12) >> 1) + ((y - 26) >> 1)) % 2 === 1,
-  bies: (x, y) => y === 26 || x === 12 || x === 13 && y < 30,
-};
 // sleutels omwisselen (zoals stamp(..., {swap}) in pxl)
 const K2 = s => s.charCodeAt(0);
 function wissel(img, swap){ const m = new Uint8Array(128); for (const k in swap) m[K2(k)] = K2(swap[k]); const o = new Img(img.w, img.h); for (let i = 0; i < img.d.length; i++) o.d[i] = m[img.d[i]] || img.d[i]; return o; }
@@ -402,11 +405,12 @@ export function romp(kleding = 'tenue', patroon = 'strepen'){
       c.rect(12, 35, 18, 5, 'u'); c.rect(12, 39, 18, 1, 'U'); c.rect(20, 37, 1, 3, 'U');
       return;
     }
-    const [pat, merk] = delen(patroon), acc = PATROON[pat] || PATROON.effen;
+    const [pat, merk, hals, logo] = delen(patroon), acc = PATROON[pat] || PATROON.effen;
     for (let x = 12; x < 30; x++) for (let y = 26; y < 36; y++) c.px(x, y, acc(x, y) ? 'w' : 'r');
     for (let x = 27; x < 30; x++) for (let y = 26; y < 36; y++) c.px(x, y, c.is(x, y, 'w') ? 'W' : 'R');
     c.rect(12, 34, 18, 1, 'W');
-    c.px(21, 26, 'w'); c.px(20, 27, 'w'); c.px(22, 27, 'w');
+    kraagVoor(c, hals);
+    if (logo) clubLogoPx(c, 24, 28);
     merkLogo(c, merk, 16, 28); // (niet onder de arm; rijen 28-30: boven het stuk dat rek() uitrekt)
     c.rect(12, 35, 18, 5, 'u'); c.rect(12, 39, 18, 1, 'U'); c.rect(20, 37, 1, 3, 'U');
   });
@@ -415,7 +419,7 @@ export function romp(kleding = 'tenue', patroon = 'strepen'){
 // Van opzij (stijlbron: _romp_zij): shirt x 15-27, de rug in de schaduw, de kraag aan de voorkant
 export function rompZij(kleding = 'tenue', patroon = 'strepen'){
   const sl = 'zij|' + kleding + '|' + patroon; if (ROMPEN.has(sl)) return ROMPEN.get(sl);
-  const [pat, merk] = delen(patroon), acc = PATROON[pat] || PATROON.effen;
+  const [pat, merk, , logo] = delen(patroon), acc = PATROON[pat] || PATROON.effen;
   let img;
   if (kleding === 'casual') img = sprite(31, 41, c => { c.stamp(wissel(rompZij('tenue', 'strepen'), JAS), 0, 0); c.rect(24, 26, 3, 2, 'w'); });
   else if (kleding === 'bloot') img = sprite(31, 41, c => { bloteZij(c, spierNiveau(patroon)); if (String(patroon).includes('v')){ c.rect(17, 28, 10, 3, 'U'); c.rect(17, 31, 10, 1, 'u'); } });
@@ -427,7 +431,7 @@ export function rompZij(kleding = 'tenue', patroon = 'strepen'){
     for (let x = 15; x < 17; x++) for (let y = 26; y < 36; y++) c.px(x, y, c.is(x, y, 'w') ? 'W' : 'R');
     c.rect(15, 34, 13, 1, 'W');
     c.rect(24, 26, 3, 1, 'w');
-    merkLogo(c, merk, 21, 27, 3); // (van opzij: een smaller stukje logo op de borst)
+    if (logo) clubLogoPx(c, 24, 28, true); else merkLogo(c, merk, 21, 27, 3); // (van opzij: het clublogo op de borst, anders een smal stukje van het merk)
     c.rect(15, 35, 13, 5, 'u'); c.rect(15, 39, 13, 1, 'U');
   });
   ROMPEN.set(sl, img); return img;
@@ -665,6 +669,7 @@ export function punten(P){ const hy = P.y ?? opGrond(P) - (P.hoog ?? 0), ox = R(
 // (een pen, een camera), voor = true tekent dat over de voorste arm
 export function speler(c, P, v = {}){
   const kleding = v.kleding || 'tenue', sp = v.spier || 0, T0 = LEDEN[kleding] || LEDEN.tenue, T = sp >= 2 ? {...T0, armB:5} : T0; // (gespierd: dikkere armen)
+  const mouw = kleding === 'tenue' ? delen(v.patroon || 'strepen')[0] : '', TA = {...T, mouw:'w', mouw2:'W'}, TL = MOUW_ACCENT.has(mouw) ? TA : T, TR = MOUW_ACCENT.has(mouw) || (MOUW_HALF.has(mouw) && !P.zij && P.richting !== 'zij') ? TA : T; // (mouwen in de andere kleur)
   const pat = kleding === 'bloot' ? 'spier' + sp + (v.vrouw ? 'v' : '') : v.patroon || 'strepen';
   const hy = P.y ?? opGrond(P) - (P.hoog ?? 0), ox = R(P.x - 21), oy = R(hy - HEUP + (P.dy ?? 0)), hand = P.hand ?? 's';
   const [dx, dy] = P.hd ?? [0, 0], rt = P.richting, achterHand = hand === 's' ? 'S' : 'Q';
@@ -675,8 +680,8 @@ export function speler(c, P, v = {}){
     tekenBeenV(c, ox + 16, oy + HEUP, P.lL, false, T, rug);
     tekenBeenV(c, ox + 26, oy + HEUP, P.lR, true, T, rug);
     c.stamp(rek(rug ? rompRug(kleding, pat, v.nr, v.rugnaam) : romp(kleding, pat)), ox, oy);
-    tekenArmV(c, ox + 11, oy + 28, P.aL, -1, achterHand, P.arm, T, false, rug ? tat.r : tat.l);
-    tekenArmV(c, ox + 30, oy + 28, P.aR, 1, hand, P.arm, T, true, rug ? tat.l : tat.r);
+    tekenArmV(c, ox + 11, oy + 28, P.aL, -1, achterHand, P.arm, TL, false, rug ? tat.r : tat.l);
+    tekenArmV(c, ox + 30, oy + 28, P.aR, 1, hand, P.arm, TR, true, rug ? tat.l : tat.r);
     if (v.band){ const kx = rug ? ox + 12 : ox + 29; c.rect(kx - 1, oy + 30, 3, 3, '%'); }
     c.stamp(rug ? hoofdRug(v.kapsel || 'model') : hoofd(v.kapsel || 'model', !!v.vrouw, v.snor ? 'snor' : v.baard, emo), ox + dx, oy + dy);
     if (P.bal && v.bal !== false) c.stamp(BAL, R(P.bal[0]) - 5, R(P.bal[1]) - 5, {rot:P.balRot || 0});
@@ -686,14 +691,14 @@ export function speler(c, P, v = {}){
   const zij = !!P.zij || rt === 'zij';
   const sL = zij ? [21, 28] : [11, 28], sR = zij ? [21, 28] : [30, 28], hL = zij ? [20, HEUP] : [16, HEUP], hR = zij ? [22, HEUP] : [26, HEUP];
   if (P.extra && !P.voor) P.extra(c, {ox, oy, hy});
-  tekenArm(c, ox + sL[0], oy + sL[1], P.aL, false, achterHand, P.arm, T, false, tat.l);
+  tekenArm(c, ox + sL[0], oy + sL[1], P.aL, false, achterHand, P.arm, TL, false, tat.l);
   // welke voet staat op de grond? (de laagste, of allebei als ze even laag zijn)
   const vL = oy + hL[1] + beenPunten(0, 0, P.lL).fy, vR = oy + hR[1] + beenPunten(0, 0, P.lR).fy, laag = Math.max(vL, vR);
   tekenBeen(c, ox + hL[0], oy + hL[1], P.lL, false, T, vL >= laag - 1.5);
   tekenBeen(c, ox + hR[0], oy + hR[1], P.lR, true, T, vR >= laag - 1.5);
   c.stamp(rek(zij ? rompZij(kleding, pat) : romp(kleding, pat)), ox, oy);
   c.stamp(zij ? hoofdZij(v.kapsel || 'model', !!v.vrouw, v.snor ? 'snor' : v.baard, emo) : hoofd(v.kapsel || 'model', !!v.vrouw, v.snor ? 'snor' : v.baard, emo), ox + dx, oy + dy);
-  const voorHand = tekenArm(c, ox + sR[0], oy + sR[1], P.aR, true, hand, P.arm, T, v.band, tat.r);
+  const voorHand = tekenArm(c, ox + sR[0], oy + sR[1], P.aR, true, hand, P.arm, TR, v.band, tat.r);
   if (P.extra && P.voor) P.extra(c, {ox, oy, hy});
   if (P.bal && v.bal !== false) c.stamp(BAL, R(P.bal[0]) - 5, R(P.bal[1]) - 5, {rot:P.balRot || 0});
   return voorHand;
@@ -715,11 +720,13 @@ const rgb = hex => { let v = RGB.get(hex); if (!v){ const n = parseInt(hex.slice
 export function inkleuren(img, pal = {}){
   const cv = typeof document !== 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(img.w, img.h);
   cv.width = img.w; cv.height = img.h;
-  const g = cv.getContext('2d'), id = g.createImageData(img.w, img.h), d = id.data, lut = new Array(128);
+  const g = cv.getContext('2d'), id = g.createImageData(img.w, img.h), d = id.data, lut = new Array(128); let lx0 = 1e9, ly0 = 1e9, lx1 = -1, ly1 = -1, ln = 0;
   for (let i = 0; i < img.d.length; i++){
     const v = img.d[i]; if (!v) continue;
+    if (v < 3){ const x = i % img.w, y = (i - x) / img.w; ln++; if (x < lx0) lx0 = x; if (x > lx1) lx1 = x; if (y < ly0) ly0 = y; if (y > ly1) ly1 = y; } // (het clublogo op de borst)
     let c = lut[v]; if (!c){ const s = String.fromCharCode(v); c = lut[v] = rgb(pal[s] || ORIGINEEL[s] || '#ff00ff'); }
     d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255;
   }
+  if (ln >= 12) cv.logoPlek = {x:(lx0 + lx1 + 1) / 2, y:(ly0 + ly1 + 1) / 2}; // (het midden; bijna helemaal bedekt door een arm: dan niet)
   g.putImageData(id, 0, 0); return cv;
 }

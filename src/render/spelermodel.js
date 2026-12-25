@@ -103,6 +103,7 @@ const materiaal = (key, maak) => BASIS.mat[key] || (BASIS.mat[key] = maak());
 // ---------- uiterlijk ----------
 export { HAAR, HUID, KAPSELS, SCHOENEN }; // de lijsten staan in data/uiterlijk.js
 import { hashGetal } from './pixel/uiterlijk.js';
+import { VLAK } from '../data/patronen.js';
 export { hashGetal, uiterlijkVoor, tenueVoor } from './pixel/uiterlijk.js'; // (verhuisd: three-vrij)
 const tenueKey = t => [t.shirt, t.accent, t.patroon, t.broek, t.sok, t.sponsor ? t.sponsor.naam : '', t.logoImg ? 'L' + (t.logoId ?? '') : ''].join('|');
 // Welk deel van het shirt krijgt de accentkleur? u en v zijn plaatsen op de shirttextuur (0 tot 1)
@@ -125,7 +126,7 @@ function shirtTex(t){
   const bron = BASIS.bron['t_shirt_basic_tucked']; if (!bron) return null;
   const c = document.createElement('canvas'), w = c.width = bron.width, h = c.height = bron.height;
   const g = c.getContext('2d'); g.drawImage(bron, 0, 0);
-  const img = g.getImageData(0, 0, w, h), d = img.data, mask = PATROON[t.patroon] || PATROON.effen;
+  const img = g.getImageData(0, 0, w, h), d = img.data, nieuw = VLAK[t.patroon] || VLAK.effen, mask = PATROON[t.patroon] || ((u, v) => nieuw(Math.min(1, Math.max(0, (u - VOOR.u) / .25 + .5)), Math.min(1, Math.max(0, (.95 - v) / .4)))); // (de nieuwere designs: de voorkant uit data/patronen.js)
   let som = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 20){ som += (d[i] + d[i + 1] + d[i + 2]) / 3; n++; }
   const gem = som / Math.max(1, n), hex = x => [parseInt(x.slice(1, 3), 16), parseInt(x.slice(3, 5), 16), parseInt(x.slice(5, 7), 16)];
   const c1 = hex(t.shirt), c2 = hex(t.accent || t.shirt);

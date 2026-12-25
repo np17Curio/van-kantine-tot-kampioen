@@ -3,13 +3,18 @@
 // eigenaar en laat je nieuwe shirt zien. Vooraan zit publiek, en de fotografen flitsen. 52 beelden van 220×124 op 8 fps.
 // Hier met jouw uiterlijk (in vrijetijdskleding), de kleuren van je nieuwe club en jouw rugnummer.
 // Elk onderdeel wordt in eigen sleutels getekend, met een eigen palet ingekleurd en dan over elkaar gelegd.
-import { Doek, GROND, Img, ORIGINEEL, inkleuren, punten, speler, sprite, vuist } from './rig.js';
+import { Doek, GROND, Img, ORIGINEEL, inkleuren, punten, speler, sprite, vuist, LOGO_RAND } from './rig.js';
+import { MERKEN } from '../../data/merken.js';
+import { MOUW_ACCENT, MOUW_HALF, VLAK } from '../../data/patronen.js';
 import { loopCyclus } from './animaties.js';
 import { donker, lookVan } from './atlas.js';
-import { pixelLogo, zetLogo } from './clublogo.js';
+import { persMens } from './mensen.js';
+import { groot, logoOpBorst, zetLogo } from './clublogo.js';
 import { tekst as fontTekst, regelBreedte, zonderAccent } from './font.js';
 
 export const ZW = 220, ZH = 124, FRAMES = 52, FPS = 8;
+const DRAAI = 44; // eerst de voorkant van het shirt (met het clublogo), vanaf dit beeld de rug met je naam en nummer
+const SCHERP = 6; // de scène wordt 6× zo groot getekend: het clublogo op de wand is dan scherp
 const VLOER = 100, DY = VLOER - GROND, SX = 88, BX = 128;
 // Welke fotograaf (plek in RIJ) flitst in welk beeld
 export const FLITS = {30:[4], 31:[1], 33:[8], 35:[11], 38:[4, 8], 40:[1], 41:[11], 43:[4], 44:[8], 46:[1, 11], 48:[4], 50:[8]};
@@ -70,13 +75,28 @@ function shirtToon(nr, strepen){
 }
 
 // In het spel: een groter shirt (40×26) met je naam en je nummer op de rug, zoals een echt wedstrijdshirt.
-// (sleutels ( ) [ zoals hierboven; de naam in het 3×5-font, het nummer twee keer zo groot)
-export function shirtMetNaam(naam, nr, strepen){
+// Het lijf en de mouwen in het design van de club (data/patronen.js)
+function shirtVorm(c, patroon){
+  const acc = VLAK[patroon] || VLAK.effen;
+  for (let y = 0; y < 26; y++) for (let x = 6; x < 34; x++) c.px(x, y, acc((x - 5.5) / 28, (y + .5) / 26) ? '[' : '(');
+  const ml = MOUW_ACCENT.has(patroon) ? '[' : '(', mr = MOUW_ACCENT.has(patroon) || MOUW_HALF.has(patroon) ? '[' : '(';
+  c.rect(0, 1, 6, 8, ml); c.rect(34, 1, 6, 8, mr);                                            // mouwen, met een boord
+  c.rect(0, 8, 6, 1, ml === '(' ? '[' : '('); c.rect(34, 8, 6, 1, mr === '(' ? '[' : '('); c.vline(5, 2, 7, ')'); c.vline(34, 2, 7, ')');
+}
+// De voorkant: de kraag, het merk en het clublogo (dat komt er in de scène scherp overheen)
+export function shirtVoor(patroon, hals, merk){
   return sprite(40, 26, c => {
-    c.rect(6, 0, 28, 26, '(');
-    if (strepen) for (let x = 6; x < 34; x++) if (((x - 6) >> 1) % 2) c.rect(x, 0, 1, 26, '[');
-    c.rect(0, 1, 6, 8, '('); c.rect(34, 1, 6, 8, '(');                                          // mouwen
-    c.rect(0, 8, 6, 1, ')'); c.rect(34, 8, 6, 1, ')');
+    shirtVorm(c, patroon);
+    if (hals === 'rond'){ c.rect(14, 0, 12, 2, '['); c.rect(16, 0, 8, 1, ')'); }
+    else { c.line(14, 0, 20, 5, '[', 2); c.line(26, 0, 20, 5, '[', 2); c.poly([16, 0, 24, 0, 20, 3], ')'); if (hals === 'polo'){ c.rect(13, 0, 4, 3, '['); c.rect(24, 0, 4, 3, '['); c.px(20, 7, '['); c.px(20, 9, '['); } }
+    const m = MERKEN[merk]; if (m){ const w = m.logo[0].length; c.rect(10, 7, w + 2, m.logo.length + 2, '('); m.logo.forEach((r, y) => [...r].forEach((b, x) => { if (b === '1') c.px(11 + x, 8 + y, '['); })); }
+    c.rect(25, 7, 4, 4, LOGO_RAND); c.rect(6, 25, 28, 1, ')');
+  });
+}
+// (sleutels ( ) [ zoals hierboven; de naam in het 3×5-font, het nummer twee keer zo groot)
+export function shirtMetNaam(naam, nr, patroon){
+  return sprite(40, 26, c => {
+    shirtVorm(c, patroon);
     c.rect(14, 0, 12, 1, ')');                                                                 // kraag
     const s = String(nr ?? '').replace(/[^0-9]/g, '').slice(0, 2);
     let n = zonderAccent(naam).replace(/[^A-Z0-9 .'-]/g, '').trim();
@@ -125,48 +145,49 @@ const FLITSBEELD = sprite(9, 9, c => { c.line(4, 0, 4, 8, 'w'); c.line(0, 4, 8, 
 const KRABBEL = [[102, 78], [103, 77], [104, 78], [105, 78], [106, 77], [107, 78], [108, 77], [109, 78], [110, 78], [111, 77]];
 
 // info = {uit (uiterlijk, pixel/uiterlijk.js), tenue (de club), nr (rugnummer of leeg)}; stijlbron: true = precies de stijlbron (om te vergelijken)
-// Geeft {frames:[canvas 222×126], flits(f): plekken waar geflitst wordt (in pixels van het beeld)}
+// Geeft {teken(g, f), W, H, frames (alleen bij de stijlbron: canvas 222×126), flits(f): plekken waar geflitst wordt (in pixels van het beeld)}
 export function maakContract(info = {}){
   const stijl = !!info.stijlbron, t = info.tenue || {shirt:STIJL.r, accent:STIJL.w, patroon:'strepen'};
   const club = stijl ? {r:STIJL.r, R:STIJL.R, w:STIJL.w} : {r:t.shirt, R:donker(t.shirt, .3), w:t.accent};
   const shirtKl = {'(':club.r, ')':club.R, '[':club.w};
   // de zaal
-  const pl = pixelLogo(info.logoImg, 16);
-  const zaalCv = inkleuren(zaal(!!pl), {...STIJL, ...club, x:STIJL.w, X:STIJL.W});
-  // het echte clublogo op de sponsorwand: drie rijen, om en om verschoven (16 pixels: groot genoeg om het logo te herkennen)
-  if (pl) for (let r = 0, ty = 8; ty < 60; ty += 18, r++) for (let tx = 46 + (r % 2 ? 11 : 0); tx < 212; tx += 22) zetLogo(zaalCv, pl, tx, ty, [45, 7, 168, 54]);
+  const pl = info.logoImg, Z = stijl ? 1 : info.schaal || SCHERP; // (Z: zoveel keer zo groot, zodat het logo scherp is)
+  const zaalCv = groot(inkleuren(zaal(!!pl), {...STIJL, ...club, x:STIJL.w, X:STIJL.W}), Z);
+  // het echte clublogo op de sponsorwand: twee rijen, om en om verschoven
+  if (pl) for (let r = 0, ty = 9; ty < 60; ty += 26, r++) for (let tx = 49 - (r % 2 ? 14 : 0); tx < 212; tx += 28) zetLogo(zaalCv, pl, Z, tx, ty, 23, [45, 7, 168, 54]);
   // de speler: jouw uiterlijk in vrijetijdskleding (in de stijlbron: het model-uiterlijk)
   const ik = stijl ? {kapsel:'model', kleuren:{...ORIGINEEL, c:STIJL.c, C:STIJL.C, e:STIJL.e, E:STIJL.E, y:'#f4f4f8', Y:'#c4c4d0', a:'#3a3a44', A:'#24242c', w:'#ffffff'}}
     : lookVan(info.uit || {}, {shirt:'#ffffff', accent:'#ffffff', patroon:'effen', broek:'#4a6fb0', sok:'#4a6fb0'}, {kleding:'casual'});
   const vIk = {kapsel:ik.kapsel, vrouw:!!ik.vrouw, baard:ik.baard, kleding:'casual'}, palIk = {...ik.kleuren, w:'#ffffff', ...shirtKl};
-  const shirt = stijl ? shirtToon('10', true) : shirtMetNaam(info.naam || '', info.nr, t.patroon === 'strepen');
-  const SP = [], spelerCv = f => SP[f] || (SP[f] = inkleuren(spelerBeeld(f, vIk, shirt), palIk)); // (pas getekend als hij nodig is)
+  const shirt = stijl ? shirtToon('10', true) : shirtMetNaam(info.naam || '', info.nr, t.patroon), voorkant = stijl ? shirt : shirtVoor(t.patroon, t.hals, t.merk);
+  const SP = [], spelerCv = f => SP[f] || (SP[f] = inkleuren(spelerBeeld(f, vIk, f < DRAAI ? voorkant : shirt), {...palIk, [LOGO_RAND]:club.r})); // (pas getekend als hij nodig is)
   // de eigenaar: marineblauw pak, rode das, grijs haar en een snor
   const vBaas = {kapsel:'model', kleding:'pak', snor:true};
   const palBaas = {...ORIGINEEL, h:STIJL.l, H:STIJL.L, j:'#ffffff', c:STIJL.P, C:STIJL.D, t:'#c8302c', w:'#ffffff', y:STIJL.d, Y:STIJL.I, a:STIJL.B, A:STIJL.B};
   const baas = Object.fromEntries(Object.entries(BAAS).map(([n, P]) => [n, inkleuren(baasBeeld(P, vBaas), palBaas)]));
   // het publiek, met per persoon haar en kleding
-  const pub = RIJ.map(([soort, x, haar, kleding]) => ({x, foto:soort === 'f', cv:inkleuren(soort === 'f' ? fotograaf() : publiek(),
+  const pub = RIJ.map(([soort, x, haar, kleding], i) => ({x, foto:soort === 'f', cv:!stijl ? persMens(i + 3, soort) : inkleuren(soort === 'f' ? fotograaf() : publiek(),
     {...STIJL, h:STIJL[haar], j:STIJL[haar === 'h' ? 'j' : haar], v:STIJL[kleding]})}));
   const flitsCv = inkleuren(FLITSBEELD, STIJL);
   const frames = [];
   // de persfoto voor de krant (stijlbron deel 10): de zaal, de klappende eigenaar en jij met je shirt (beeld 44)
-  const uitsnede = (b = 180, h = 72, bx = 20, by = 28) => { const cv = document.createElement('canvas'); cv.width = b; cv.height = h; const g = cv.getContext('2d');
-    g.drawImage(zaalCv, -bx, -by); g.drawImage(baas.klap1, BX - 36 - bx, DY - 1 - by); g.drawImage(spelerCv(44), SX - 41 - bx, DY - 1 - by); return cv; };
+  const uitsnede = (b = 180, h = 72, bx = 20, by = 28) => { const cv = document.createElement('canvas'); cv.width = b * Z; cv.height = h * Z; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.scale(Z, Z);
+    g.drawImage(zaalCv, -bx, -by, ZW, ZH); g.drawImage(baas.klap1, BX - 36 - bx, DY - 1 - by); g.drawImage(spelerCv(44), SX - 41 - bx, DY - 1 - by); return cv; };
   if (info.alleenUitsnede) return {frames:[], uitsnede};
-  for (let f = 0; f < FRAMES; f++){
-    // eerst het beeld zelf (220×124, wat erbuiten valt wordt afgeknipt), dan de omlijning eromheen zoals pxl (hoeken leeg)
-    const binnen = document.createElement('canvas'); binnen.width = ZW; binnen.height = ZH;
-    const g = binnen.getContext('2d'); g.imageSmoothingEnabled = false;
-    g.drawImage(zaalCv, 0, 0);
+  // Beeld f op een doek van W×H: de omlijning zoals pxl (hoeken leeg), daarbinnen het beeld zelf (220×124, wat erbuiten valt wordt afgeknipt)
+  function teken(g, f){
+    g.save(); g.imageSmoothingEnabled = false; g.scale(Z, Z); g.clearRect(0, 0, ZW + 2, ZH + 2);
+    g.fillStyle = STIJL.k; g.fillRect(1, 0, ZW, ZH + 2); g.fillRect(0, 1, ZW + 2, ZH);
+    g.translate(1, 1); g.beginPath(); g.rect(0, 0, ZW, ZH); g.clip();
+    g.drawImage(zaalCv, 0, 0, ZW, ZH);
     const bh = f >= 30 && f < 38 ? (f % 2 ? 'hand1' : 'hand2') : f >= 38 ? (f % 2 ? 'klap1' : 'klap2') : 'staan';
     g.drawImage(baas[bh], BX - 35 - 1, DY - 1);
-    g.drawImage(spelerCv(f), spelerX(f) - 40 - 1, DY - 1);
+    g.drawImage(spelerCv(f), spelerX(f) - 40 - 1, DY - 1); logoOpBorst(g, spelerCv(f), pl, spelerX(f) - 40 - 1, DY - 1, 9);
     g.fillStyle = STIJL.D; for (let i = 0; i < Math.max(0, Math.min(10, f - 17)); i++) g.fillRect(KRABBEL[i][0], KRABBEL[i][1], 1, 1); // de handtekening groeit
-    pub.forEach((p, i) => { const y = p.foto ? ZH - 26 + 2 : ZH - 18 + 2; g.drawImage(p.cv, p.x, y); if ((FLITS[f] || []).includes(i)) g.drawImage(flitsCv, p.x + 6, y - 7); });
-    const cv = document.createElement('canvas'); cv.width = ZW + 2; cv.height = ZH + 2; const o = cv.getContext('2d');
-    o.fillStyle = STIJL.k; o.fillRect(1, 0, ZW, ZH + 2); o.fillRect(0, 1, ZW + 2, ZH); o.drawImage(binnen, 1, 1);
-    frames.push(cv);
+    pub.forEach((p, i) => { const y = stijl ? (p.foto ? ZH - 26 + 2 : ZH - 18 + 2) : ZH - (p.foto ? 41 : 39) + i % 3 + ((f >> 2) + i * 3) % 7 % 2 * (f >= 38 ? 1 : 0); g.drawImage(p.cv, p.x - (stijl ? 0 : 3), y); if ((FLITS[f] || []).includes(i)) g.drawImage(flitsCv, p.x + 6, y + (stijl ? -7 : 2)); });
+    g.restore();
   }
-  return {frames, uitsnede};
+  const W = (ZW + 2) * Z, H = (ZH + 2) * Z;
+  if (stijl) for (let f = 0; f < FRAMES; f++){ const cv = document.createElement('canvas'); cv.width = W; cv.height = H; teken(cv.getContext('2d'), f); frames.push(cv); }
+  return {frames, teken, W, H, uitsnede};
 }

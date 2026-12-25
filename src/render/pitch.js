@@ -6,7 +6,7 @@ import { rnd } from '../core/utils.js';
 import { vertaal } from '../core/taal.js';
 import { rugnummer, rugTeam } from '../game/team/rugnummers.js';
 import { selectie } from '../game/competitie/spelers.js';
-import { clubTenue, landTenue, wedstrijdTenues } from '../data/tenues.js';
+import { tenuesVoor } from '../data/tenues.js';
 import { isAanvoerder } from '../game/team/aanvoerder.js';
 import { rivaalNaam } from '../game/speler/rivaal.js';
 import { speeltTegenVriend, vriendInTeam, vriendNaam, vriendPos } from '../game/speler/journey.js';
@@ -941,12 +941,10 @@ function opstelling(id, eigen){
   if (id == null) return null;
   try { rugTeam(id); return selectie(id).filter(x => x.basis && !(eigen && x.jij)).map(x => ({n:x.n, nr:x.nr, pos:x.pos})); } catch (e){ return null; }
 }
-// De tenues van deze wedstrijd: landen bij een interland, anders de clubs (bij een kleurconflict speelt de uitploeg in het uittenue)
+// De tenues van deze wedstrijd: landen bij een interland, anders de clubs (de uitploeg speelt in het uitshirt of het derde shirt; data/tenues.js)
 export function tenuesVanWedstrijd(){
   const M = S && S.M, sp = S && S.sp; if (!M || !sp) return null;
-  if (M.inter) return wedstrijdTenues(landTenue(M.inter.land), landTenue(M.zij), M.thuis !== false);
-  const opp = M.opp ?? (M.eerste && M.eerste.opp);
-  return wedstrijdTenues(clubTenue(sp.club), opp != null ? clubTenue(opp) : landTenue(''), true); // (bij een kleurconflict past de tegenstander zich aan: jouw ploeg speelt altijd in het eigen tenue)
+  return tenuesVoor(M, sp.club);
 }
 // Shirtkleur per rol, voor het 2D-veld en de eenvoudige poppen
 export const kleurenVan = T => { const t = T && T.ploegen && T.ploegen.tenues; if (!t) return PITCH_KLEUR; const k = {R:'#222'}; for (const r in t) k[r] = t[r].shirt; return k; };

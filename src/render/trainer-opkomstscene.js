@@ -1,6 +1,6 @@
 import { S, seizoenLabel } from '../core/state.js';
 import { CLUBS } from '../data/gegevens.js';
-import { clubTenue, wedstrijdTenues } from '../data/tenues.js';
+import { tenuesVoor } from '../data/tenues.js';
 import { maakLaag, speelLus } from './cutscene-basis.js';
 import { T_FPS, T_MOMENT, maakTrainerOpkomst } from './pixel/trainer-opkomst.js';
 import { hashGetal, uiterlijkVoor } from './pixel/uiterlijk.js';
@@ -28,7 +28,7 @@ async function speel(W, D){
   try {
     const sleutel = sp.uitSleutel || sp.naam, uit = uiterlijkVoor('jij|' + sleutel, {...(sp.uiterlijk || {}), vrouw:!!sp.vrouw});
     const vt = sp.vriend, isVriend = !!(vt && vt.gestopt && vt.gestopt.rol === 'trainer' && vt.trainerClub === W.opp && !vt.weg); // (je beste vriend: zijn eigen gezicht)
-    const tegenUit = isVriend ? uiterlijkVoor('vriend|' + vt.voornaam, {vrouw:!!vt.vrouw}) : uiterlijkVoor('trainer|' + W.opp), tn = wedstrijdTenues(clubTenue(T0.club), clubTenue(W.opp), true);
+    const tegenUit = isVriend ? uiterlijkVoor('vriend|' + vt.voornaam, {vrouw:!!vt.vrouw}) : uiterlijkVoor('trainer|' + W.opp), tn = tenuesVoor(W, T0.club);
     const sc = maakTrainerOpkomst({uit, tegenUit, tenue:tn.wij, tegenTenue:tn.zij, clubNaam:wij, tegenNaam:zij, naam:sp.naam,
       spandoek:D ? D.spandoek : '', nr:hashGetal('pak' + sleutel) % 6, tegenNr:hashGetal('tr' + W.opp) % 6});
     if (laag.weg) return;

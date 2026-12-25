@@ -167,8 +167,9 @@ export function eindeToernooi(){
   C.prijzen.push(...tw.prijzen);
   if (tw.prijzen.length) tw.prijzen.forEach(p => C.hist.push(`${tw.titel}: ${p}`));
   // Telt mee voor de Gouden Bal van het komende seizoen
-  const fase = tw.res === 'winst' ? 14 : tw.res === 'Finale' ? 9 : ver === tw.rondes.length - 2 ? 6 : ver === tw.rondes.length - 3 ? 3 : 0;
-  sp.tGB = Math.min(30, Math.round(fase + Math.max(0, (gem ?? 6.5) - 6.5) * 4 + tw.goals * 1.5));
+  const fase = tw.res === 'winst' ? 20 : tw.res === 'Finale' ? 10 : ver === tw.rondes.length - 2 ? 6 : ver === tw.rondes.length - 3 ? 3 : 0;
+  sp.tWinst = tw.res === 'winst' ? tw.titel : null; // (staat bij je prijzen op het gala van de Gouden Bal)
+  sp.tGB = Math.min(35, Math.round(fase + Math.max(0, (gem ?? 6.5) - 6.5) * 4 + tw.goals * 1.5));
   sp.fit = clamp(sp.fit, 0, 100);
 }
 export function naToernooiWedstrijd(){ S.M = null; mod('fit', 8); S.tw.actie = null; S.tw.actieTekst = null; S.fase = S.tw.klaar ? 'toernooiEinde' : 'toernooi'; }

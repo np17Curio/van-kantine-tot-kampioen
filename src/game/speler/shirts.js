@@ -1,7 +1,7 @@
 import { S, club, mod } from '../../core/state.js';
 import { clamp, pick, rnd } from '../../core/utils.js';
 import { CLUBS } from '../../data/gegevens.js';
-import { clubTenue, landTenue } from '../../data/tenues.js';
+import { tenuesVoor } from '../../data/tenues.js';
 import { ik, team, vr } from '../../core/geslacht.js';
 import { VOORL, landNaam, selectie } from '../competitie/spelers.js';
 import { metVoorletter } from '../media/nieuws.js';
@@ -19,7 +19,7 @@ import { ouders } from '../prive/familie.js';
 
 export const shirts = () => (S.sp && (S.sp.shirts || (S.sp.shirts = []))) || [];
 export const ballen = () => (S.sp && (S.sp.ballen || (S.sp.ballen = []))) || [];
-const kleurVan = t => ({shirt:t.shirt, accent:t.accent, patroon:t.patroon});
+const kleurVan = t => ({shirt:t.shirt, accent:t.accent, patroon:t.patroon, hals:t.hals, merk:t.merk});
 
 // De beste speler van de tegenstander (niet je vriend of je rivaal: die krijgen hun eigen moment)
 function sterVan(id){
@@ -44,9 +44,9 @@ export function shirtsNaWedstrijd(M){
   const c = club(), gat = (M.oppS ?? (CLUBS[M.opp] ? CLUBS[M.opp].s : 0)) - (c ? c.s : 0);
   let w = null;
   if (M.inter){
-    if (rnd() < (M.inter.toernooi ? .4 : .2)){ const n = `${pick(VOORL)}. ${landNaam(M.zij)}`; w = {van:n, club:M.zij, waarom:M.inter.toernooi ? 'toernooi' : 'interland', kleur:kleurVan(landTenue(M.zij))}; }
+    if (rnd() < (M.inter.toernooi ? .4 : .2)){ const n = `${pick(VOORL)}. ${landNaam(M.zij)}`; w = {van:n, club:M.zij, waarom:M.inter.toernooi ? 'toernooi' : 'interland', kleur:kleurVan(tenuesVoor(M, S.sp.club).zij)}; }
   } else if (CLUBS[M.opp]){
-    const cn = CLUBS[M.opp].n, kl = kleurVan(clubTenue(M.opp)), finale = M.beker && M.beker.finale;
+    const cn = CLUBS[M.opp].n, kl = kleurVan(tenuesVoor(M, S.sp.club).zij), finale = M.beker && M.beker.finale;
     if (vriendBijTegenstander(M.opp) && !heeft(vriendNaam(), cn) && rnd() < .7) w = {van:vriendNaam(), club:cn, waarom:'vriend', kleur:kl};
     else if (M.rivaal && rivaal() && !heeft(rivaalNaam(), cn) && rnd() < .4) w = {van:rivaalNaam(), club:cn, waarom:'rivaal', kleur:kl};
     else { const kans = finale ? .6 : gat >= 10 ? .3 : gat >= 5 ? .12 : M.beker ? .05 : .02;

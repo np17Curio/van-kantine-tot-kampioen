@@ -1,3 +1,4 @@
+import { duelShirt } from '../../data/shirtplaatje.js';
 import { vMatenTrainer } from './maten.js';
 import { contractenBadge, vContracten } from './trainer-contracten.js';
 import { vJeugdTab } from './trainer-jeugd.js';
@@ -68,7 +69,7 @@ function vWedstrijdTab(){
   const kies = (obj, sleutel) => `<div class="keuzes" style="margin-top:6px">${Object.entries(obj).map(([k, x]) => `<button class="keuze ${T0[sleutel] === k ? 'aan' : ''}" data-i="${act(() => { T0[sleutel] = T0[sleutel] === k && sleutel === 'bespreking' ? null : k; })}" data-blijf aria-pressed="${T0[sleutel] === k}"><span class="t">${x.n}</span><span class="s">${x.d}</span></button>`).join('')}</div>`;
   const vl = id => { const [l, cls] = vormLabel(id); return `${vormBolletjes(id)} <span class="risico ${cls}">${l}</span>`; };
   return `${vSimOverzicht()}${vKleedkamerPaneel()}${vPersPaneel()}${vDuelMelding(fx)}<div class="vooruit"><span class="label">${fx.beker ? `🏆 ${esc(fx.beker.naam)} · ${esc(fx.beker.ronde)}` : `Wedstrijd ${rondesVoor(c.t, S.ronde) + 1} van ${rondesVan(c.t)}`} · ${fx.thuis ? 'thuis' : 'uit'}</span>
-      <div class="vs"><div class="ploeg mij">${clubLogo(T0.club, 40)}<b>${esc(wij)}</b></div><span class="vsteken">vs</span><div class="ploeg r"><b>${esc(zij)}</b>${clubLogo(fx.opp, 40)}</div></div>
+      <div class="vs"><div class="ploeg mij">${clubLogo(T0.club, 40)}<b>${esc(wij)}</b>${duelShirt(fx, T0.club, true)}</div><span class="vsteken">vs</span><div class="ploeg r">${duelShirt(fx, T0.club, false)}<b>${esc(zij)}</b>${clubLogo(fx.opp, 40)}</div></div>
       ${o23 ? `<p class="opst"><span class="label">Sterkte</span><b>${elfKracht().toFixed(0)}</b><span class="muted">tegen ongeveer</span><b>${opp.s - 9}</b></p>` : `<p class="opst"><span class="label">Sterkte</span><b>${c.s}</b><span class="muted">tegen</span><b>${opp.s}</b><span class="label">Vorm</span>${vl(T0.club)}<span class="muted">tegen</span>${vl(fx.opp)}</p>`}
       <p class="opst"><span class="label">Opstelling</span><b>${o.formatie}</b><span class="muted">elf ${elfKracht().toFixed(1)} · beste mogelijke ${refKracht().toFixed(1)}</span>${ok ? '' : '<span class="risico r-riskant">Niet compleet</span>'}${knop('Wijzigen', () => { tmp.trTab = 'opstelling'; }, 'klein', 'data-blijf')}</p></div>
     ${vPromotiePaneel(T0)}

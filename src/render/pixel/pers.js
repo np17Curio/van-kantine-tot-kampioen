@@ -3,13 +3,15 @@
 // een tafel met een kleed in de clubkleuren, microfoons van de zenders, jij en de persvoorlichter achter de tafel,
 // tv-camera's aan de zijkant en vooraan een rij journalisten en fotografen (op de rug gezien) die hun hand opsteken.
 // De scène wordt per beeld getekend uit een toestand (render/persscene.js bepaalt wat er gebeurt).
-import { pixelLogo, zetLogo } from './clublogo.js';
+import { groot, zetLogo } from './clublogo.js';
+import { persMens } from './mensen.js';
 import { Doek, GROND, Img, inkleuren, punten, speler, sprite } from './rig.js';
 import { loopCyclus } from './animaties.js';
 import { donker, lookVan } from './atlas.js';
 import { tekst, regelBreedte, zonderAccent } from './font.js';
 
 export const PW = 220, PH = 124, P_FPS = 8;
+export const P_SCHERP = 5; // het beeld wordt 5× zo groot getekend: het clublogo op de perswand is dan scherp
 const VLOER = 100, DY = VLOER - GROND;
 export const SX = 98, BX = 142, DEUR = 18;   // jouw stoel, die van de persvoorlichter, de deur
 const TAFEL = 86;                             // bovenkant van het tafelblad
@@ -69,16 +71,9 @@ const tvCamera = (lamp) => sprite(26, 46, c => {
 });
 
 // ---------- het publiek (op de rug gezien) ----------
-// [soort, x, haar, kleding]; soort p = journalist, f = fotograaf
-const RIJ = [['p', -4, 'n', 'u'], ['f', 14, 'h', 'c'], ['p', 32, 'l', 'V'], ['p', 50, 'j', 'e'], ['f', 70, 'n', 'E'], ['p', 88, 'h', 'o'],
-  ['p', 106, 'N', 'c'], ['p', 124, 'l', 'P'], ['f', 142, 'j', 'D'], ['p', 160, 'n', 'e'], ['p', 178, 'h', 'D'], ['f', 196, 'n', 'C']];
+// [soort, x]; soort p = journalist, f = fotograaf
+const RIJ = [['p', -4], ['f', 14], ['p', 32], ['p', 50], ['f', 70], ['p', 88], ['p', 106], ['p', 124], ['f', 142], ['p', 160], ['p', 178], ['f', 196]];
 export const JOURNALISTEN = RIJ.map((r, i) => r[0] === 'p' ? i : -1).filter(i => i >= 0);
-const romp = () => sprite(20, 18, c => { c.ellipse(10, 15, 9, 5, 'v'); c.rect(1, 15, 19, 3, 'v'); c.circ(10, 6, 5, 'h'); c.px(8, 3, 'j'); c.px(9, 3, 'j'); });
-const journalist = (hand) => sprite(22, 30, c => {
-  c.stamp(romp(), 0, 12);
-  if (hand){ c.line(16, 22, 18, 6, 'v', 3); c.line(16, 22, 18, 6, 'v', 3); c.circ(18, 4, 2, 's'); c.px(19, 5, 'S'); c.rect(17, 0, 1, 3, 's'); }  // de hand omhoog, met een pen
-});
-const fotograaf = () => sprite(22, 30, c => { c.stamp(romp(), 0, 12); c.rect(5, 4, 10, 6, 'z'); c.rect(9, 5, 3, 3, 'k'); c.rect(6, 5, 2, 1, 'X'); c.rect(4, 9, 3, 6, 's'); c.rect(14, 9, 3, 6, 's'); });
 const FLITS = sprite(9, 9, c => { c.line(4, 0, 4, 8, 'w'); c.line(0, 4, 8, 4, 'w'); c.rect(3, 3, 3, 3, 'w'); c.px(4, 4, 'y'); c.px(2, 2, 'y'); c.px(6, 2, 'y'); c.px(2, 6, 'y'); c.px(6, 6, 'y'); });
 
 // ---------- jij en de persvoorlichter ----------
@@ -117,11 +112,11 @@ export function maakPers(info){
   const t = info.tenue || {shirt:'#e0262b', accent:'#ffffff', patroon:'effen'};
   const club = {r:t.shirt, R:donker(t.shirt, .3), w:t.accent || '#ffffff', x:'#ffffff', X:'#d4d4de'};
   const pal = {...KL, ...club};
-  const pl = pixelLogo(info.logoImg, 12);
-  const zaalCv = inkleuren(zaal(!!pl), pal), tafelCv = inkleuren(tafel(info.naam || '', !!pl), pal);
+  const pl = info.logoImg, Z = P_SCHERP;
+  const zaalCv = groot(inkleuren(zaal(!!pl), pal), Z), tafelCv = groot(inkleuren(tafel(info.naam || '', !!pl), pal), Z);
   if (pl){ // het echte clublogo op de perswand (om en om) en op het tafelkleed
-    for (let r = 0, ty = 7; ty < 58; ty += 14, r++) for (let tx = 41 + (r % 2) * 10; tx < 204; tx += 20) zetLogo(zaalCv, pl, tx + 2, ty, [39, 5, 176, 59]);
-    zetLogo(tafelCv, pl, 62, TAFEL + 5);
+    for (let r = 0, ty = 8; ty < 58; ty += 28, r++) for (let tx = 43 - (r % 2) * 15; tx < 214; tx += 30) zetLogo(zaalCv, pl, Z, tx, ty, 24, [39, 5, 176, 59]);
+    zetLogo(tafelCv, pl, Z, 62, TAFEL + 4.5, 9);
   }
   const cams = [false, true].map(l => inkleuren(tvCamera(l), pal));
   // jij: in het trainingspak van de club (als trainer: in pak); de persvoorlichter in pak met een das in de clubkleur
@@ -137,30 +132,30 @@ export function maakPers(info){
       let o = img.outline(107); if (flip) o = o.flipX(); cv = inkleuren(o, {...look.kleuren, w:look.kleding === 'pak' ? '#ffffff' : look.kleuren.w}); cache.set(sl, cv); }
     return cv;
   };
-  const pub = RIJ.map(([soort, x, haar, kl]) => {
-    const p = {...KL, h:KL[haar], j:KL[haar === 'h' ? 'j' : haar], v:KL[kl]};
-    return {x, foto:soort === 'f', cv:inkleuren(soort === 'f' ? fotograaf() : journalist(false), p), hand:soort === 'f' ? null : inkleuren(journalist(true), p)};
+  const pub = RIJ.map(([soort, x], i) => {
+    const foto = soort === 'f';
+    return {x, foto, cv:persMens(i, soort), hand:foto ? null : persMens(i, soort, {hand:true})};
   });
   const flitsCv = inkleuren(FLITS, KL);
-  const buf = document.createElement('canvas'); buf.width = PW; buf.height = PH;
-  const g = buf.getContext('2d'); g.imageSmoothingEnabled = false;
+  const buf = document.createElement('canvas'); buf.width = PW * Z; buf.height = PH * Z;
+  const g = buf.getContext('2d'); g.imageSmoothingEnabled = false; g.scale(Z, Z);
 
   // st = {ikX, ikLoop (beeld van de loop, of null), ikZit (0..1), ikPose, pvPose, ikMond/pvMond (0, 1, 2: zie mondBij), handen:Set van plekken in RIJ, flits:[plekken], lamp}
   function teken(st){
-    g.drawImage(zaalCv, 0, 0);
+    g.drawImage(zaalCv, 0, 0, PW, PH);
     g.drawImage(cams[st.lamp ? 1 : 0], -2, VLOER - 44);
     // de persvoorlichter (gespiegeld: kijkt naar links) en jij
     g.drawImage(figuur(pv, POSES[st.pvPose || 'zit'], true, st.pvMond || 0), BX - 40 - 1, DY - 1 + ZIT);
     const zak = Math.round((st.ikZit || 0) * ZIT);
     const ikP = st.ikLoop != null ? LOOP[st.ikLoop % 8] : POSES[st.ikPose || 'staan'];
     g.drawImage(figuur(ik, ikP, false, st.ikMond || 0), Math.round(st.ikX ?? SX) - 40 - 1, DY - 1 + zak);
-    g.drawImage(tafelCv, 0, 0);
+    g.drawImage(tafelCv, 0, 0, PW, PH);
     g.drawImage(cams[st.lamp ? 1 : 0], PW - 24, VLOER - 40);
     // het publiek; wie een vraag wil stellen steekt zijn hand op, fotografen flitsen
     pub.forEach((p, i) => {
-      const hand = p.hand && st.handen && st.handen.has(i), y = PH - 34 + (p.foto ? 0 : 4);
-      g.drawImage(hand ? p.hand : p.cv, p.x, y);
-      if (st.flits && st.flits.includes(i)) g.drawImage(flitsCv, p.x + 6, y - 2);
+      const hand = p.hand && st.handen && st.handen.has(i), y = PH - (p.foto ? 41 : 39) + (i % 3);
+      g.drawImage(hand ? p.hand : p.cv, p.x - 3, y);
+      if (st.flits && st.flits.includes(i)) g.drawImage(flitsCv, p.x + 6, y + 2);
     });
     return buf;
   }

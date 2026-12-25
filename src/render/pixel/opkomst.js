@@ -3,11 +3,12 @@
 // stellen zich op in één rij (met een naambalk), het uitteam schudt de handen van het thuisteam, en tot slot de opstellingen.
 // 216 beelden van 380×200 op 10 fps. In het spel met de echte teams: tenues, namen, rugnummers, aanvoerders, formaties.
 // Alles wordt in sleutels getekend en per onderdeel met een eigen palet ingekleurd (zie ook contract.js).
-import { pixelLogo, zetLogo } from './clublogo.js';
+import { groot, zetLogo } from './clublogo.js';
 import { Doek, GROND, Img, ORIGINEEL, inkleuren, speler, sprite } from './rig.js';
 import { loopCyclus } from './animaties.js';
 import { donker } from './atlas.js';
 import { regelBreedte, tekst } from './font.js';
+import { fans } from './mensen.js';
 
 export const SW = 380, SH = 200, OP_FRAMES = 216, OP_FPS = 10;
 const T2 = 78, T3 = 140, T4 = 176, WACHT = 12, STAP = 6, AFSTAND = 30, TG = 300, TW = TG + 380;
@@ -37,22 +38,8 @@ function hash(a, b, seed){
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); return (h ^ (h >>> 15)) >>> 0;
 }
 
-// ---------- de fans op de tribune ----------
-const FAN = sprite(7, 9, c => { c.rect(2, 0, 3, 1, 'h'); c.rect(2, 1, 3, 3, 's'); c.rect(1, 4, 5, 5, 'r'); });
-const FAN_JUICH = sprite(7, 9, c => { c.stamp(FAN, 0, 0); c.px(0, 1, 's'); c.px(6, 1, 's'); c.px(0, 2, 'r'); c.px(6, 2, 'r'); c.px(1, 3, 'r'); c.px(5, 3, 'r'); });
-const FAN_KLEUR = [{}, {r:'w'}, {r:'R'}, {r:'v', s:'i', h:'n'}, {r:'o', h:'n'}, {r:'c', s:'d', h:'n'}, {h:'y'}, {r:'w', s:'i'}];
 // na de wissel: de clubkleuren krijgen eigen sleutels (1-5), los van het wit en geel van het stadion
 const PLOEG = {r:'1', R:'2', w:'3', v:'4', o:'5'};
-const tegel = (img, sw) => { const o = new Img(img.w, img.h); for (let i = 0; i < img.d.length; i++){ const v = img.d[i]; if (!v){ continue; } const s = String.fromCharCode(v), t = sw[s] || s; o.d[i] = K(PLOEG[t] || t); } return o; };
-const TEGELS = [FAN, FAN_JUICH].map(f => FAN_KLEUR.map(sw => tegel(f, sw)));
-export function fans(c, soort, x, y, w, h, seed, leeg){
-  for (let ty = y; ty < y + h; ty += 9) for (let tx = x; tx < x + w; tx += 7){
-    const r = rng(hash(tx, ty, seed)); r(); const t = TEGELS[soort][Math.floor(r() * FAN_KLEUR.length)];
-    if (leeg && hash(tx, ty, 77) % 3) continue; // (een leeg stadion: maar een derde van de stoelen bezet)
-    const cw = Math.min(7, x + w - tx), ch = Math.min(9, y + h - ty);
-    for (let yy = 0; yy < ch; yy++) for (let xx = 0; xx < cw; xx++){ const v = t.d[yy * 7 + xx]; if (v) c.img.set(tx + xx, ty + yy, v); }
-  }
-}
 const box = (c, x, y, w, h, k) => { for (let xx = x; xx < x + w; xx++){ c.px(xx, y, k); c.px(xx, y + h - 1, k); } for (let yy = y + 1; yy < y + h - 1; yy++){ c.px(x, yy, k); c.px(x + w - 1, yy, k); } };
 
 function stadion(w, info){
@@ -61,7 +48,7 @@ function stadion(w, info){
     for (let x = 40; x < w; x += 290){ c.rect(x, 0, 3, 22, 'b'); c.rect(x - 8, 2, 19, 7, 'M'); c.rect(x - 8, 2, 19, 1, 'w'); }
     c.rect(0, 20, w, 88, 'C');
     for (let y = 28; y < 106; y += 10) c.hline(0, y, w, 'c');
-    fans(c, 0, 0, 19, w, 88, 3, info.leeg); fans(c, 1, 0, 19, w, 88, 9, info.leeg);
+    fans(c, 0, 0, 19, w, 88, 3, {leeg:info.leeg});
     // Finale: een enorme tifo over de bovenste helft van de tribune, in de clubkleuren, met om de zoveel meter FINALE erop
     if (info.finale){
       for (let x = 0; x < w; x += 24){ c.rect(x, 19, 12, 42, '1'); c.rect(x + 12, 19, 12, 42, '3'); }
@@ -217,8 +204,9 @@ export function maakOpkomst(info = {}){
   const OPRIJ = [...zonder('thuis', A.thuis).map(i => 'thuis' + i), 'thuis' + A.thuis, 'ref1', 'ref0', 'ref2', 'uit' + A.uit, ...zonder('uit', A.uit).map(i => 'uit' + i)];
   const RIJ_W = RIJ_MARGE * 2 + (OPRIJ.length - 1) * RIJ_AFSTAND + 40;
   // de achtergronden
-  const tunnelCv = inkleuren(tunnelWereld(info), pal);
-  { const pl = pixelLogo(info.logoImg, 14); if (pl){ zetLogo(tunnelCv, pl, 61, 51); zetLogo(tunnelCv, pl, 201, 51); } } // het echte logo van de thuisclub in de tunnel
+  const Z = info.logoImg ? 3 : 1; // (3× zo groot getekend: dan is het clublogo scherp; de stijlbron op ware grootte)
+  const tunnelCv = groot(inkleuren(tunnelWereld(info), pal), Z);
+  { const pl = info.logoImg; if (pl){ zetLogo(tunnelCv, pl, Z, 54, 45, 26); zetLogo(tunnelCv, pl, Z, 198, 45, 26); } } // het echte logo van de thuisclub in de tunnel
   const breedImg = stadion(RIJ_W, info), breedCv = inkleuren(breedImg, pal);
   const rijCv = document.createElement('canvas'); rijCv.width = RIJ_W; rijCv.height = SH;
   { const g = rijCv.getContext('2d'); g.drawImage(breedCv, 0, 0); OPRIJ.forEach((id, j) => g.drawImage(sp[id]('staan'), RIJ_MARGE + 20 + j * RIJ_AFSTAND - 35 - 1, RIJ_VOET - GROND - 1)); }
@@ -251,15 +239,15 @@ export function maakOpkomst(info = {}){
   const finBalk = FIN && balk(`FINALE  -  ${info.finale.naam}`, 'o');
   let camNu = 0, breedNu = SW; // (waar de camera staat, voor de vuurpotten)
 
-  const binnen = document.createElement('canvas'); binnen.width = SW; binnen.height = SH;
-  const b = binnen.getContext('2d'); b.imageSmoothingEnabled = false;
+  const binnen = document.createElement('canvas'); binnen.width = SW * Z; binnen.height = SH * Z;
+  const b = binnen.getContext('2d'); b.imageSmoothingEnabled = false; b.scale(Z, Z);
   function tekenBasis(f){
     b.clearRect(0, 0, SW, SH); camNu = 0; breedNu = SW;
     let spot = -1; if (EXTRA && f >= T3){ if (f < T3 + EXTRA) spot = f - T3; else f -= EXTRA; } // (de close-up van jou zit tussen de rij en het handjes schudden)
     if (f < T2){
       // 1. de tunnel: wachten, dan naar buiten; de camera loopt mee met de kop van de stoet
       const gelopen = Math.max(0, f - WACHT) * STAP, camX = Math.max(0, Math.min(TW - SW, BAAN.achter.start + gelopen - 200)); camNu = camX - TG; breedNu = TW - TG;
-      b.drawImage(tunnelCv, -camX, 0);
+      b.drawImage(tunnelCv, -camX, 0, TW, SH);
       for (const baan of [BAAN.achter, BAAN.voor]) baan.ids.forEach((id, i) => {
         const x = baan.start - i * AFSTAND + gelopen - camX; if (x < -40 || x > SW + 40) return;
         b.drawImage(sp[id](f < WACHT ? 'zstaan' : 'l' + ((f + i * 3) % 8)), Math.round(x) - 36, baan.voet - GROND - 1);
@@ -316,11 +304,11 @@ export function maakOpkomst(info = {}){
       if (FIN && ff < T2 && ff > WACHT) confetti(b, ff, finKleur, 25);
     }
     // de omlijning om het hele beeld, zoals pxl (de hoeken blijven leeg)
-    g.clearRect(0, 0, SW + 2, SH + 2); g.fillStyle = STIJL.k; g.fillRect(1, 0, SW, SH + 2); g.fillRect(0, 1, SW + 2, SH); g.drawImage(binnen, 1, 1);
+    g.save(); g.imageSmoothingEnabled = false; g.scale(Z, Z); g.clearRect(0, 0, SW + 2, SH + 2); g.fillStyle = STIJL.k; g.fillRect(1, 0, SW, SH + 2); g.fillRect(0, 1, SW + 2, SH); g.drawImage(binnen, 1, 1, SW, SH); g.restore();
   }
   const flitsenBasis = f => (f < T2 && FLITS3.some(([ff]) => ff === f)) || (EXTRA > 0 && f === T3 + 2);
   const flitsen = f => FIN && f < FIN ? f === 3 || f === 17 || f === 30 : flitsenBasis(f - FIN) || (FIN > 0 && f - FIN >= T2 && f - FIN < T3 && (f - FIN) % 13 === 0);
-  return {teken, flitsen, W:SW + 2, H:SH + 2, frames:OP_FRAMES + EXTRA + FIN, intro:FIN};
+  return {teken, flitsen, W:(SW + 2) * Z, H:(SH + 2) * Z, frames:OP_FRAMES + EXTRA + FIN, intro:FIN};
 }
 // voor het spel: de breedte van een tekst (om lange namen in te korten)
 export const breedte = s => regelBreedte(s);

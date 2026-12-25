@@ -114,7 +114,7 @@ function opkomstInfo(M, ploeg, P){
   return {thuis:team(th), uit:team(ui), scheids, leeg:o23, finale:M.beker && M.beker.finale ? {naam:zonderAccent(M.beker.naam || 'Beker').toUpperCase().slice(0, 40)} : null,
     reclame:[[spons(th), 'y'], [spons(ui), 'o'], ['GOAL!', 'w']],
     titel:zonderAccent(`${th.naam}  -  ${ui.naam}`), tunnelNaam:zonderAccent(th.naam).slice(0, 17),
-    kleuren:{1:th.tenue.shirt, 2:donker(th.tenue.shirt, .3), 3:th.tenue.accent || '#ffffff', 4:ui.tenue.shirt, 5:ui.tenue.accent || '#ffffff'}};
+    kleuren:{1:th.tenue.shirt, 2:donker(th.tenue.shirt, .3), 3:th.tenue.accent || '#ffffff', 4:(ui.tenue.logoKl || [ui.tenue.shirt])[0], 5:(ui.tenue.logoKl || [0, ui.tenue.accent])[1] || '#ffffff'}}; // (4/5: de uitfans, in hun clubkleuren)
 }
 
 async function speel(M){
@@ -123,11 +123,11 @@ async function speel(M){
   const laag = maakLaag({tag:'Live', label:'Animatie: de teams komen het veld op'});
   try {
     const P = ploegen(), ploeg = ploegInfo(M, P);
-    const info = opkomstInfo(M, ploeg, P); info.logoImg = await laadLogoBron(ploeg.thuis.id); // (het logo zonder tekst: als scherp pixellogo in de tunnel)
+    const info = opkomstInfo(M, ploeg, P); info.logoImg = await laadLogoBron(ploeg.thuis.id); // (hangt in de tunnel)
     if (laag.weg) return;
     const op = maakOpkomst(info);
     if (laag.weg) return;
-    const cv = document.createElement('canvas'); cv.width = op.W; cv.height = op.H; cv.className = 'cs-pixel'; cv.setAttribute('aria-hidden', 'true');
+    const cv = document.createElement('canvas'); cv.width = op.W; cv.height = op.H; cv.className = 'cs-pixel cs-scherp'; cv.setAttribute('aria-hidden', 'true');
     laag.vak.prepend(cv); const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
     // een klein label bovenin zolang de spelers in de tunnel staan: wat voor wedstrijd het is
     const tags = [M.derby ? 'Derby' : '', M.rivaal ? 'Tegen je rivaal' : '', M.reunie ? 'Weerzien met je oude club' : '', M.beker && M.beker.finale ? 'Finale' : ''].filter(Boolean);

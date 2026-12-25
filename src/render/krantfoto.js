@@ -5,7 +5,7 @@ import { CLUBS } from '../data/gegevens.js';
 import { ploegen } from './pitch.js';
 import { STANDAARD, clubTenue } from '../data/tenues.js';
 import { maakPixelFoto } from './pixel/krantfoto.js';
-import { krantItem, krantPagina, rubriekVan, draaiBeeld, DRAAI_FRAMES, DRAAI_FPS } from './pixel/krant.js';
+import { kf, krantItem, krantPagina, rubriekVan, draaiBeeld, DRAAI_FRAMES, DRAAI_FPS } from './pixel/krant.js';
 import { maakContract } from './pixel/contract.js';
 import { jijTattoo, uiterlijkVoor } from './pixel/uiterlijk.js';
 import { laadLogoBron, logoBron, logoGeladen } from './pixel/clublogo.js';
@@ -77,19 +77,19 @@ function krantFoto(item){
   if (!(S && S.sp)) return null;
   const ctx = {...fotoCtx(), coach:coachKleding(item)}; // (trainer of eigenaar: in pak of trainingspak, zie coachKleding)
   // (item.foto.wie: de foto is van een ander, zoals een speler van jouw ploeg als je trainer bent: zijn eigen uiterlijk, niet het jouwe)
-  if (item.foto && FOTO_SOORTEN[item.foto.soort]) return {cv:maakPixelFoto(item.foto.soort, {...ctx, ...clubVanFoto(item.foto), ...(item.foto.wie ? {wie:item.foto.wie, coach:null, kleding:null, band:false, naam:item.foto.naam || ''} : {}), foto:item.foto}, {w:180, h:72, canvas:true}), onder:item.foto.onder, door:PAPARAZZO.includes(item.foto.soort) ? 'Paparazzo' : 'Studio Doorbraak'};
+  if (item.foto && FOTO_SOORTEN[item.foto.soort]) return {cv:maakPixelFoto(item.foto.soort, {...ctx, ...clubVanFoto(item.foto), ...(item.foto.wie ? {wie:item.foto.wie, coach:null, kleding:null, band:false, naam:item.foto.naam || ''} : {}), foto:item.foto}, {w:180, h:72, canvas:true, schaal:kf()}), onder:item.foto.onder, door:PAPARAZZO.includes(item.foto.soort) ? 'Paparazzo' : 'Studio Doorbraak'};
   // Een nieuw rugnummer (rugnummers.js: "X krijgt rugnummer 10") of een transfer: jij met je shirt omhoog, met je naam en het nummer op de rug
   const rugKop = String(item.kop || '').match(/krijgt rugnummer (\d+)/);
   if (!ctx.coach && (rugKop || rubriekVan(item) === 'TRANSFERNIEUWS') && String(item.kop).includes(S.sp.naam) && !S.sp.clubloos && S.sp.club != null){
     let nr = rugKop ? +rugKop[1] : null; if (nr == null) try { nr = shirtNummer(); } catch (e){}
     const delen = String(S.sp.naam).trim().split(/\s+/), naam = delen.length > 1 ? delen.slice(1).join(' ') : delen[0];
-    const {uitsnede} = maakContract({uit:uiterlijkVoor('jij|' + ctx.sleutel, {...(S.sp.uiterlijk || {}), vrouw:!!S.sp.vrouw}), tenue:ctx.tenue, nr, naam, logoImg:ctx.logo, alleenUitsnede:true}); // (met het echte clublogo op de sponsorwand)
+    const {uitsnede} = maakContract({uit:uiterlijkVoor('jij|' + ctx.sleutel, {...(S.sp.uiterlijk || {}), vrouw:!!S.sp.vrouw}), tenue:ctx.tenue, nr, naam, logoImg:ctx.logo, alleenUitsnede:true, schaal:kf()}); // (met het echte clublogo op de sponsorwand)
     return {cv:uitsnede(), onder:`${S.sp.naam} toont ${ik.zijn} nieuwe shirt${nr ? ` met rugnummer ${nr}` : ''}.`, door:'Pixel Pers'};
   }
   // Geen eigen foto? Dan beslist de krant zelf of er een foto bij hoort (alleen bij een artikel over jou) en welke
   const f = autoFoto(item);
-  if (f && f.vriend) return {cv:maakPixelFoto(f.soort, {...ctx, ...vriendCtx(), foto:f}, {w:180, h:72, canvas:true}), onder:f.onder, door:'Studio Doorbraak'};
-  if (f) return {cv:maakPixelFoto(f.soort, {...ctx, foto:f}, {w:180, h:72, canvas:true}), onder:f.onder, door:PAPARAZZO.includes(f.soort) ? 'Paparazzo' : 'Studio Doorbraak'};
+  if (f && f.vriend) return {cv:maakPixelFoto(f.soort, {...ctx, ...vriendCtx(), foto:f}, {w:180, h:72, canvas:true, schaal:kf()}), onder:f.onder, door:'Studio Doorbraak'};
+  if (f) return {cv:maakPixelFoto(f.soort, {...ctx, foto:f}, {w:180, h:72, canvas:true, schaal:kf()}), onder:f.onder, door:PAPARAZZO.includes(f.soort) ? 'Paparazzo' : 'Studio Doorbraak'};
   return null;
 }
 // Hoort de foto bij een andere club dan je huidige (het ererondje bij je oude club na een transfer)? Dan het tenue, de naam en het logo van die club

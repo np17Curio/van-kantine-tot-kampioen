@@ -1,13 +1,12 @@
 import { outfitVoor } from '../game/prive/kleding.js';
 import { hashGetal, uiterlijkVoor } from './pixel/uiterlijk.js';
-import { BX, JOURNALISTEN, PH, PW, P_FPS, SX, DEUR, maakPers, mondBij } from './pixel/pers.js';
+import { BX, JOURNALISTEN, PH, PW, P_FPS, P_SCHERP, SX, DEUR, maakPers, mondBij } from './pixel/pers.js';
 import { ploegen } from './pitch.js';
 import { S, club } from '../core/state.js';
 import { esc } from '../core/utils.js';
 import { CLUBS } from '../data/gegevens.js';
 import { clubTenue } from '../data/tenues.js';
 import { logoURL } from '../data/logos.js';
-import { laadLogoBron } from './pixel/clublogo.js';
 import { ACHTERNAMEN, VOORL } from '../game/competitie/spelers.js';
 import { KRANTEN } from '../game/media/nieuws.js';
 import { social, volgersTxt } from '../game/prive/social.js';
@@ -60,7 +59,7 @@ async function speel(o){
   const sp = S.sp, c = CLUBS[o.clubId]; if (!c) return;
   const laag = maakLaag({tag:o.tag, label:'Animatie: persconferentie. Kies je antwoorden met de knoppen of met 1, 2 en 3.', interactief:true});
   try {
-    const tenue = clubTenue(o.clubId), logoImg = await laadPlaatje(logoURL(o.clubId, 256)), logoBron = await laadLogoBron(o.clubId);
+    const tenue = clubTenue(o.clubId), logoImg = await laadPlaatje(logoURL(o.clubId, 256));
     if (laag.weg) return;
     const info = {club:c.n, naam:sp.naam, tenue, logoImg, trainer:o.trainer,
       voorlichter:`${VOORL[hashGetal('pvv|' + c.n) % VOORL.length]}. ${ACHTERNAMEN[hashGetal('pva|' + c.n) % ACHTERNAMEN.length]}`};
@@ -69,10 +68,10 @@ async function speel(o){
     let sleutel = sp.naam; try { sleutel = ploegen().jij || sleutel; } catch (e){}
     const delen = String(sp.naam || '').trim().split(/\s+/), achternaam = delen.length > 1 ? delen.slice(1).join(' ') : delen[0] || '';
     const zaal = maakPers({uit:uiterlijkVoor('jij|' + sleutel, {...(sp.uiterlijk || {}), vrouw:!!sp.vrouw}), uitPv:uiterlijkVoor('persvoorlichter|' + c.n),
-      tenue, trainer:o.trainer, naam:achternaam, logoImg:logoBron, outfit:outfitVoor(sp.kleding, 'pers')}); // (in de pixelscène: het logo zonder tekst, als scherp pixellogo)
-    const Z = 3, cv = document.createElement('canvas'); cv.width = PW * Z; cv.height = PH * Z; cv.className = 'cs-pixel';
+      tenue, trainer:o.trainer, naam:achternaam, logoImg, outfit:outfitVoor(sp.kleding, 'pers')});
+    const Z = P_SCHERP, cv = document.createElement('canvas'); cv.width = PW * Z; cv.height = PH * Z; cv.className = 'cs-pixel cs-scherp';
     cv.setAttribute('aria-hidden', 'true'); laag.vak.prepend(cv);
-    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
 
     // ---------- teksten en knoppen ----------
     laag.geladen();
@@ -166,7 +165,7 @@ async function speel(o){
       if (t > flitsTot) flitsen = [];
       st.flits = flitsen;
       const beeld = zaal.teken(st), [x, y, w, h] = zetCamera(dt);
-      g.drawImage(beeld, x, y, w, h, 0, 0, cv.width, cv.height);
+      g.drawImage(beeld, x * Z, y * Z, w * Z, h * Z, 0, 0, cv.width, cv.height);
     });
   } finally {
     laag.sluit();

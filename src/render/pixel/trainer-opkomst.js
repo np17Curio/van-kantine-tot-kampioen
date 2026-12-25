@@ -6,7 +6,7 @@
 // staat (DERBY, FINALE, TITELSTRIJD …). 98 beelden van 220×124 op 10 fps.
 import { Doek, GROND, Img, inkleuren, speler, sprite } from './rig.js';
 import { donker, lookVan } from './atlas.js';
-import { fans } from './opkomst.js';
+import { fans } from './mensen.js';
 import { loopCyclus } from './animaties.js';
 import { regelBreedte, tekst, zonderAccent } from './font.js';
 import { vertaalPixel } from '../../core/taal.js';
@@ -30,7 +30,7 @@ function stadion(info, zaad){
     for (let i = 0; i < 22; i++) c.px((i * 47 + 11) % TW, (i * 13 + 3) % 20, 'w');                                          // sterren
     for (const x of [30, 140]){ c.rect(x, 0, 2, 20, 'b'); c.rect(x - 6, 1, 14, 5, 'M'); c.hline(x - 6, 1, 14, 'w'); }       // lichtmasten
     c.rect(0, 22, TW, 42, 'C'); for (let y = 28; y < 62; y += 8) c.hline(0, y, TW, 'c');
-    fans(c, 0, 0, 23, TW, 40, 7 + zaad); fans(c, 1, 0, 23, TW, 40, 23 + zaad * 3);                                         // de volle tribune
+    fans(c, zaad % 2, 0, 23, TW, 40, 7);                                         // de volle tribune
     // het spandoek: wat er vandaag op het spel staat, in de clubkleuren
     const sd = vertaalPixel(info.spandoek || ''), schaal = regelBreedte(sd, {scale:2}) + 14 <= 148 ? 2 : 1;
     if (sd){ const bw = Math.max(60, regelBreedte(sd, {scale:schaal}) + 14), x0 = Math.round(80 - bw / 2), y0 = schaal === 2 ? 27 : 30, bh = schaal === 2 ? 15 : 10;
@@ -50,8 +50,8 @@ function stadion(info, zaad){
     for (const [x, k] of [[36, '1'], [150, '4']]){ c.rect(x, 70, 38, 2, 'm'); c.rect(x, 72, 2, 12, 'm'); c.rect(x + 36, 72, 2, 12, 'm'); c.rect(x + 2, 72, 34, 12, 'e'); c.rect(x + 3, 78, 32, 3, k); c.hline(x + 2, 84, 34, 'z'); }
   });
 }
-// een bestuurslid in de loge (klein, zoals de fans): een hoofd, een pak en een das
-const BAAS = sprite(7, 9, c => { c.rect(2, 0, 3, 1, 'n'); c.rect(2, 1, 3, 3, 's'); c.rect(1, 4, 5, 5, 'z'); c.px(3, 4, 'w'); c.vline(3, 5, 3, 't'); });
+// een bestuurslid in de loge (klein, zoals de fans): een hoofd met een gezicht, een pak en een das
+const BAAS = sprite(9, 11, c => { c.rect(1, 0, 7, 2, 'n'); c.rect(1, 1, 7, 5, 's'); c.hline(1, 1, 7, 'n'); c.px(1, 2, 'n'); c.px(7, 2, 'n'); c.px(3, 3, 'k'); c.px(6, 3, 'k'); c.hline(4, 5, 2, 'k'); c.rect(0, 7, 9, 4, 'z'); c.rect(1, 6, 7, 1, 'z'); c.rect(3, 6, 3, 2, 'w'); c.vline(4, 7, 4, 't'); });
 
 // ---------- de figuren ----------
 const POSE = {

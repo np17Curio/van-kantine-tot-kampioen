@@ -6,7 +6,7 @@
 // tekent beeld f (f mag blijven oplopen). De figuren en stroken worden één keer in sleutels getekend en ingekleurd.
 import { Doek, Img, inkleuren, speler, sprite, vuist } from './rig.js';
 import { donker, licht, lookVan } from './atlas.js';
-import { fans } from './opkomst.js';
+import { fans } from './mensen.js';
 import { regelBreedte, tekst, zonderAccent } from './font.js';
 import { vertaalPixel } from '../../core/taal.js';
 
@@ -27,7 +27,7 @@ const STIJL = {k:'#1a1414', w:'#ffffff', L:'#8fd3ff', l:'#c8ecff', Z:'#fff3b0', 
 
 // ---------- de stad (één strook die naadloos herhaalt) ----------
 const KORREL = n => { let h = (n * 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; return (h ^ (h >>> 13)) >>> 0; };
-const STAD_W = 330, CROWD_W = 308; // (de fans staan op een rooster van 7 breed: 308 = 44 × 7, zo sluit de strook naadloos)
+const STAD_W = 330, CROWD_W = 308; // (de fans staan op een rooster van 11 breed: 308 = 28 × 11, zo sluit de strook naadloos)
 const GEVELS = [['A', 'a'], ['E', 'e'], ['F', 'f'], ['A', 'a'], ['E', 'e']];
 function stad(){
   return sprite(STAD_W, WEG, c => {
@@ -54,7 +54,7 @@ function stad(){
 // De fans langs de weg (twee versies om en om juichend), met sjaals boven het hoofd en vlaggen aan een stok
 function publiek(juich, seed, sjaals){
   return sprite(CROWD_W, 22, c => {
-    fans(c, juich, 0, 4, CROWD_W, 18, seed); fans(c, juich ? 0 : 1, 3, 13, CROWD_W - 7, 9, seed + 4);
+    fans(c, juich, 0, 2, CROWD_W, 20, seed);
     for (let x = 4 + seed % 9; x < CROWD_W - 12; x += 17 + (x * 7) % 9){
       const j = (x + juich * 5) % 3, y = juich && j ? 0 : 2;
       if ((x >> 2) % 3 === 0){ c.vline(x, y, 12, 'd'); for (let r = 0; r < 5; r++) c.hline(x + 1, y + r, 7 - (juich ? r % 2 : 0), r === 2 ? '3' : '1'); } // vlag

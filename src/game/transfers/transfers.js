@@ -13,7 +13,7 @@ import { social } from '../prive/social.js';
 import { seizoenDeel, startNieuwSeizoen } from '../seizoen/seizoen.js';
 import { huurClubs, huurNodig, huurOuder, terugVanHuur } from '../speler/o23.js';
 import { startStatus, statusNaam, statusNiveau, statusPunten } from '../speler/status.js';
-import { buitenlandseBods, ck, clubInfo, isBuitenland, wisselLand, winterInhalen } from './buitenland.js';
+import { wereldsterBods, buitenlandseBods, ck, clubInfo, isBuitenland, wisselLand, winterInhalen } from './buitenland.js';
 import { agentDeelTeken, agentNaam, agentReset, doelBod, doelInfo, doelVan, infoVan, isDoel, isHier, sleutel } from './zaakwaarnemer.js';
 import { fans, modFans, rivaal, zetFans } from '../wedstrijd/fans-pers.js';
 import { bewaarVertrek } from '../wedstrijd/reunie.js';
@@ -186,6 +186,9 @@ export function openVenster(soort){
     const hc = clubInfo(terug.koop);
     bods.unshift({...terug.koop, salaris:Math.round(salarisVoor(hc.t, ovr(sp), hc.s) / 100) * 100, jaren:randInt(2, 3), som:somVoor(sp, hc, .9), huurKoop:true}); // (de koopoptie: een vooraf afgesproken prijs)
   }
+  let ster = false; // (een wereldster: de topclubs komen altijd, ook in je eerste jaar bij je club; alleen niet als je nog lang geblesseerd bent)
+  if (!zwaar){ const heeft = new Set(bods.map(b => (b.land || '') + b.club)), ws = wereldsterBods(modus, soort === 'winter').filter(b => !heeft.has(b.land + b.club));
+    if (ws.length){ ster = true; bods = ws.concat(bods); intro += ` Je bent een van de beste ${ik.spelers || 'spelers'} van de wereld, en dat weten de grootste clubs van Europa ook: ${ws.map(b => `${clubInfo(b).n} (${b.land || thuisLand()})`).join(', ')} willen je hebben!`; } }
   let verlenging = null, blijven = false;
   if (modus === 'normaal'){
     if (soort === 'zomer' && sp.contract <= 0) verlenging = {club:sp.club, salaris:Math.round(salarisVoor(club().t, ovr(sp), club().s) * (statusNiveau() >= LEGENDE ? 1.2 : 1) / 100) * 100, jaren: sp.leeftijd >= 31 ? 1 : randInt(2, 3), verlenging:true};
@@ -193,7 +196,8 @@ export function openVenster(soort){
   }
   if ((modus === 'weg' || modus === 'vrij' || modus === 'clubloos') && !bods.length) intro += modus === 'clubloos' ? ' Maar er is nog steeds geen club die je wil hebben. Blijf trainen en houd je fit.' : ' Je zaakwaarnemer belt rond, maar geen enkele club wil je hebben. Je zit zonder club.';
   else if (modus === 'clubloos') intro += ' Deze clubs willen je een kans geven:';
-  if (eerste) intro += ` Je speelt je eerste seizoen bij ${club().n}. De club laat je nog niet gaan: vanaf de zomer kunnen clubs een bod op je doen.`;
+  if (eerste && ster) intro += ` Je speelt nog maar kort bij ${club().n}, maar voor zo'n bod laat de club je gaan.`;
+  else if (eerste) intro += ` Je speelt je eerste seizoen bij ${club().n}. De club laat je nog niet gaan: vanaf de zomer kunnen clubs een bod op je doen.`;
   else if (modus === 'normaal' && !bods.length && !huurNodig() && !sp.huurWens) intro += ' Er meldt zich geen enkele club. Gewoon doorwerken en laten zien wat je kan!';
   if (agentBod != null) intro += ` Je zaakwaarnemer heeft goed nieuws: ${doelInfo().n}${dd.land ? ` uit ${dd.land}` : ''} wil je hebben!`;
   // Zelf om een huurperiode gevraagd (vertrek.js): niet als je contract nu afloopt
@@ -205,7 +209,7 @@ export function openVenster(soort){
   if (huurOpties && huurOpties.length) intro = (eigenHuur ? `Je vroeg om een huurperiode. ${club().n} heeft deze clubs gevonden. ` : `${club().n} wil je verhuren, zodat je elders wedstrijden speelt en jezelf kunt bewijzen. `) + intro;
   if (zwaar) intro = (modus === 'normaal' ? '' : intro + ' ') + `Je bent nog ${blesWk} weken geblesseerd${sp.blesSoort && sp.blesSoort.kort ? ` (${sp.blesSoort.kort})` : ''}. Geen enkele club durft een bod te doen op een ${ik.speler} die nog zo lang uit de roulatie is. ${modus === 'normaal' ? (verlenging ? `${club().n} wil je contract wel verlengen.` : `Je blijft bij ${club().n} en werkt aan je herstel.`) : 'Eerst herstellen, dan zien we verder.'}`;
   if (terug) intro = terug.tekst + (terug.koop != null ? ` ${clubInfo(terug.koop).n}${terug.koop.land ? ` uit ${terug.koop.land}` : ''} wil de koopoptie lichten en je definitief overnemen!` : '') + ' ' + (stil ? '' : intro);
-  if (modus !== 'clubloos' && !eerste && !stil){ const bl = buitenlandseBods(modus, soort === 'winter'); if (bl.length){ bods = bods.concat(bl); const gs = bl.find(b => b.gescout); intro += `${gs ? ` ${clubInfo(gs).n} uit ${gs.land} heeft je het hele seizoen gevolgd en doet een bod!` : ''} Er is ook interesse uit het buitenland: ${[...new Set(bl.map(b => b.land))].join(' en ')}!`; } sp.scout = null; }
+  if (modus !== 'clubloos' && !eerste && !stil){ const bl = buitenlandseBods(modus, soort === 'winter').filter(b => !bods.some(x => x.club === b.club && x.land === b.land)); if (bl.length){ bods = bods.concat(bl); const gs = bl.find(b => b.gescout); intro += `${gs ? ` ${clubInfo(gs).n} uit ${gs.land} heeft je het hele seizoen gevolgd en doet een bod!` : ''} Er is ook interesse uit het buitenland: ${[...new Set(bl.map(b => b.land))].join(' en ')}!`; } sp.scout = null; }
   if (bods.some(b => b.o23Uit)) intro += ` Je zaakwaarnemer heeft clubs gevonden waar je meteen bij het eerste elftal hoort, in plaats van bij de O23.`;
   else if (sp.o23 && sp.o23.zoek && modus === 'normaal' && !stil) intro += ' Je zaakwaarnemer heeft rondgebeld, maar nog geen club gevonden waar je goed genoeg bent voor het eerste elftal. Hij blijft zoeken.';
   if (rvTekst) intro += ' ' + rvTekst;

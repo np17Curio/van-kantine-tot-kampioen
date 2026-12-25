@@ -256,7 +256,7 @@ function bereid(){
   const L = {opp:W.opp, thuis:W.thuis, beker:W.beker, T, O, fact, a:0, b:0, doelen:[], scorers:[], zijNamen:[], keuzes:[], wissels:[], fase:null, tk, tr, bs,
     regelsVoor:[vervangen.length ? `Niet beschikbaar: ${vervangen.join(', ')}. Hun vervangers stonden in de basis.` : null, advies ? `Je assistent ${T0.assistent.naam} zette de opstelling klaar (${advies.f}${advies.tactiek ? `, ${TACTIEK[advies.tactiek].n.toLowerCase()}` : ''}).` : null, trainingTekst].filter(Boolean)};
   // het veld: de wedstrijd als animatie (zoals bij je eigen wedstrijden als speler)
-  S.M = {trainer:true, o23:!!T0.o23, opp:W.opp, thuis:W.thuis, wij:T0.o23 ? `${c.n} O23` : c.n, zij:T0.o23 ? `${opp.n} O23` : opp.n, us:0, them:0, min:0, animQ:[]};
+  S.M = {trainer:true, o23:!!T0.o23, opp:W.opp, thuis:W.thuis, bekerduel:!!W.beker, wij:T0.o23 ? `${c.n} O23` : c.n, zij:T0.o23 ? `${opp.n} O23` : opp.n, us:0, them:0, min:0, animQ:[]};
   return L;
 }
 // Een stuk van de wedstrijd (van-tot in minuten): goals naar de krachtverhouding, met de namen van wie er nu staat

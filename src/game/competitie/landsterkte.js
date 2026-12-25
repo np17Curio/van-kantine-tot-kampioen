@@ -13,6 +13,12 @@ import { clubVerloopSeizoen } from './clubverloop.js';
 export const landSterkte = land => { const L = leagueInfo(land, 1); return L ? L.gem : 0; };
 // (alle: ook Mexico en de VS, voor het overzicht; zonder: alleen Europa, voor de plaatsen in de Europese bekers)
 export const landenRanking = (alle = false) => (alle ? SPEEL_LANDEN : EUROPA_LANDEN).map(land => ({land, gem:landSterkte(land)})).sort((a, b) => b.gem - a.gem).map((x, i) => ({...x, plek:i + 1}));
+// Hoe zwaar telt een seizoen in de hoogste competitie van dit land voor de Gouden Bal? De drie sterkste competities van Europa (en wie daar
+// bijna even goed is) helemaal, een zwakkere steeds minder. Frankrijk zo'n 80%, Nederland zo'n 55%, een klein land 35%
+export function landFactor(land = thuisLand()){
+  const top = landenRanking().slice(0, 3), ref = top.reduce((t, x) => t + x.gem, 0) / Math.max(1, top.length);
+  return Math.round(clamp(1 - (ref - landSterkte(land) - 1.5) * .08, .35, 1) * 100) / 100;
+}
 // Europese bonus voor de gastclubs van dit seizoen: halve finale +1, finale +2, winst +3 (geld en aanzien)
 function europaBonus(){
   const B = S.ss && S.ss.bekers, uit = {}; if (!B) return uit;

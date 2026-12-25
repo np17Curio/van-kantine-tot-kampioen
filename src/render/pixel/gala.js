@@ -10,6 +10,7 @@ import { Doek, Img, inkleuren, opGrond, speler, sprite, vuist } from './rig.js';
 import { loopCyclus } from './animaties.js';
 import { lookVan } from './atlas.js';
 import { regelBreedte, tekst, zonderAccent } from './font.js';
+import { persMens } from './mensen.js';
 
 export const GW = 220, GH = 124, G_FRAMES = 104, G_FPS = 8, G_LUS = 16;
 // Belangrijke beelden (voor de teksten en de flitsen in galascene.js)
@@ -87,11 +88,9 @@ const HAREN = ['#2a1f1c', '#140e0c', '#b5541c', '#e7c36a', '#6b4a2a', '#8e8e9a']
 const DASSEN = ['#16171c', '#a3161b', '#d4a72c', '#1e5bd6'];
 
 // ---------- het publiek vooraan (op de rug gezien) en de fotografen (zoals in contract.js) ----------
-const publiek = () => sprite(20, 18, c => { c.ellipse(10, 15, 9, 5, 'v'); c.rect(1, 15, 19, 3, 'v'); c.circ(10, 6, 5, 'h'); c.px(8, 3, 'j'); c.px(9, 3, 'j'); });
-const fotograaf = () => sprite(20, 26, c => { c.stamp(publiek(), 0, 8); c.rect(5, 0, 10, 6, 'z'); c.rect(9, 1, 3, 3, 'k'); c.rect(6, 1, 2, 1, 'X'); c.rect(4, 5, 3, 6, 's'); c.rect(14, 5, 3, 6, 's'); });
 const FLITSBEELD = sprite(9, 9, c => { c.line(4, 0, 4, 8, 'w'); c.line(0, 4, 8, 4, 'w'); c.rect(3, 3, 3, 3, 'w'); c.px(4, 4, 'y'); c.px(2, 2, 'y'); c.px(6, 2, 'y'); c.px(2, 6, 'y'); c.px(6, 6, 'y'); });
-// [sprite, x, haar, kleding]
-const RIJ = [['p', -6, 0, 0], ['f', 12, 2, 1], ['p', 30, 4, 2], ['p', 48, 1, 3], ['f', 66, 3, 0], ['p', 84, 0, 4], ['f', 124, 1, 2], ['p', 146, 5, 0], ['f', 172, 2, 3], ['p', 196, 4, 1]];
+// [soort, x]
+const RIJ = [['p', -6], ['f', 12], ['p', 30], ['p', 48], ['f', 66], ['p', 84], ['f', 124], ['p', 146], ['f', 172], ['p', 196]];
 
 // ---------- vaste "willekeur" (elke keer hetzelfde) ----------
 const KORREL = n => { let h = (n * 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; return (h ^ (h >>> 13)) >>> 0; };
@@ -209,7 +208,7 @@ export function maakGala(info = {}){
     const pal = {...STIJL, v:vrouw ? JURKEN[KORREL(i + 40) % JURKEN.length] : PAKKEN[KORREL(i + 40) % PAKKEN.length], w:'#ffffff', t:DASSEN[KORREL(i + 60) % DASSEN.length],
       s:HUIDEN[KORREL(i + 80) % HUIDEN.length], h:HAREN[KORREL(i + 90) % HAREN.length], e:'#1a1414'};
     return {x:x - 9, y:y - 15, cv:[0, 1, 2].map(k => inkleuren(gast(vrouw, k), pal))}; });
-  const rij = RIJ.map(([soort, x, h, v]) => ({x, foto:soort === 'f', cv:inkleuren(soort === 'f' ? fotograaf() : publiek(), {...STIJL, h:HAREN[h], j:HAREN[(h + 3) % HAREN.length], v:PAKKEN[v], s:HUIDEN[(h + v) % HUIDEN.length]})}));
+  const rij = RIJ.map(([soort, x], i) => ({x, foto:soort === 'f', cv:persMens(i, soort, {net:true})}));
   const flitsCv = inkleuren(FLITSBEELD, STIJL), balCv = inkleuren(BAL.img.outline(107), {...STIJL, ...GOUD});
   const SCH = new Map(), schermCv = f => { const k = f < M.envelop ? 'g' : f < M.naam ? 'w' + Math.min(3, Math.floor((f - M.envelop) / 4)) : 'n' + (f < M.naam + 8 ? f % 2 : 0);
     if (!SCH.has(k)) SCH.set(k, inkleuren(schermBeeld(f, naam), STIJL)); return SCH.get(k); };
@@ -229,11 +228,11 @@ export function maakGala(info = {}){
     if (f < M.pak) g.drawImage(balCv, SOKKEL - 7, 51 - ((f >> 2) % 2));
     const [x, y] = plek(f); g.drawImage(spelerCv(f), x - 49, y - 75);
     // de rij vooraan; dan het licht: eerst op de presentator met de envelop, dan op jou
-    const ry = p => p.foto ? GH - 20 : GH - 12;
-    rij.forEach(p => g.drawImage(p.cv, p.x, ry(p)));
+    const ry = p => GH - (p.foto ? 34 : 30);
+    rij.forEach(p => g.drawImage(p.cv, p.x - 3, ry(p)));
     licht(g, f, f < M.envelop ? [MIDDEN, PODIUM, 0] : f < M.donker ? [PRES, PODIUM, 16] : f < M.naam ? [PRES, PODIUM, 0] : [x, y, 17]);
     // de flitsen en de confetti over alles heen
-    rij.forEach((p, i) => { if (p.foto && flitst(f, i)) g.drawImage(flitsCv, p.x + 6, ry(p) - 7); });
+    rij.forEach((p, i) => { if (p.foto && flitst(f, i)) g.drawImage(flitsCv, p.x + 6, ry(p) + 2); });
     if (f >= M.boven) g.drawImage(inkleuren(sprite(GW, GH, c => confetti(c, f)), STIJL), 0, 0);
     const cv = document.createElement('canvas'); cv.width = GW + 2; cv.height = GH + 2; const o = cv.getContext('2d');
     o.fillStyle = STIJL.k; o.fillRect(1, 0, GW, GH + 2); o.fillRect(0, 1, GW + 2, GH); o.drawImage(binnen, 1, 1);

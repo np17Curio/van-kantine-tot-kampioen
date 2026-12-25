@@ -6,7 +6,7 @@
 // Alles wordt in sleutels getekend en per onderdeel met een eigen palet ingekleurd (zie ook contract.js).
 import { Doek, Img, inkleuren, opGrond, speler, sprite, vuist } from './rig.js';
 import { donker, lookVan } from './atlas.js';
-import { fans } from './opkomst.js';
+import { fans } from './mensen.js';
 import { regelBreedte, tekst, zonderAccent } from './font.js';
 
 export const HW = 220, HH = 124, H_FRAMES = 48, H_FPS = 8, H_LUS = 16;
@@ -48,7 +48,7 @@ function stadion(naam, titel, juich){
     for (let i = 0; i < 22; i++) c.px((i * 47 + 11) % HW, (i * 13 + 3) % 22, 'w');                                     // sterren
     for (const x of [18, 200]){ c.rect(x, 0, 2, 26, 'b'); c.rect(x - 6, 2, 14, 5, 'M'); c.hline(x - 6, 2, 14, 'w'); }  // lichtmasten
     c.rect(0, 24, HW, 44, 'C'); for (let y = 30; y < 68; y += 8) c.hline(0, y, HW, 'c');
-    fans(c, juich ? 1 : 0, 0, 25, HW, 42, 3); fans(c, juich ? 0 : 1, 0, 25, HW, 42, 11);                                 // de volle tribune
+    fans(c, juich ? 1 : 0, 0, 25, HW, 42, 3);                                 // de volle tribune
     c.rect(0, 66, HW, 8, '1'); c.hline(0, 66, HW, '2'); c.hline(0, 73, HW, '2');                                         // spandoek in de clubkleuren
     { const w = regelBreedte(naam) + 16; for (let x = 4; x < HW; x += w) tekst(c, x, 68, naam, '3'); }
     let y = 74, h = 4, i = 0; while (y < HH){ c.rect(0, y, HW, h, i % 2 ? 'G' : 'g'); y += h; h += 2; i++; }             // gras met banen

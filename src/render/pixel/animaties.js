@@ -89,7 +89,7 @@ export const BAL_VOOR = [15, 14, 13, 17, 20, 21, 19, 17];
 const REN = renCyclus(40);
 // De tegenstander in de stijlbron heeft eigen kleuren (UIT). Hier: zijn sleutels omzetten naar cijfers, die in rig.js ORIGINEEL de UIT-kleuren zijn.
 // (sokken en mouwen in de shirtkleur, het accent geel, de broek wit, zwart haar en zwarte schoenen; het oogwit blijft wit)
-const UIT = {r:'1', R:'2', o:'1', O:'2', w:'3', W:'4', u:'5', U:'6', h:'7', H:'8', j:'9', y:'5', Y:'6', a:'0', A:'!'}; // (witte schoenen, donkere zolen)
+const UIT = {r:'1', R:'2', o:'1', O:'2', w:'3', W:'4', u:'5', U:'6', h:'7', H:'8', j:'9', y:'5', Y:'6', a:'0', A:'!', '\x01':'3', '\x02':'1'}; // (witte schoenen, donkere zolen)
 const UIT_MAP = new Uint8Array(128); for (const k in UIT) UIT_MAP[k.charCodeAt(0)] = UIT[k].charCodeAt(0);
 const alsUit = img => { const o = new Img(img.w, img.h); for (let i = 0; i < img.d.length; i++) o.d[i] = UIT_MAP[img.d[i]] || img.d[i]; return o; };
 // de houdingen van de verdediger (70×90, naar rechts kijkend; de stijlbron stempelt ze gespiegeld)
